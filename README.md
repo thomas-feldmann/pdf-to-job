@@ -58,18 +58,22 @@ PDF-to-Job shows your CV in eight designs right after the upload. Click one to u
 
 **[Watch the video](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data.
 
-**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 1.5 MB)
+**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 3.4 MB)
 
-The app shows the ads from your own PDF-to-Job server: search, filters, status, rating, note, notifications about new ads, and "Apply" with one click. You upload and edit your CV on the web page. It needs a running server and does not work without one.
+Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store. Then choose one of two ways:
+
+**Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, add places nearby, and tap **Find jobs**. The app asks the Federal Employment Agency and Arbeitnow directly and rates the ads with the same rules as the server. Both sites mainly have jobs in Germany. Your CV does not leave the phone and the PDF is not stored. Only the job title is sent to the job search of the Federal Employment Agency.
+
+**With your own server:** You also get the job boards of single companies, your own word rules and the CV editor on the web page.
 
 1. Start the server so that your home network can reach it: `python3 -m pdftojob serve --host 0.0.0.0`. There is no login, so do this only in a network you trust.
-2. Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store.
-3. Enter the address of the server, for example `192.168.1.5:8080`.
-4. For notifications, tap **Settings** and choose from how many stars on you want to hear about a new ad.
+2. Tap **Connect to your own server** and enter its address, for example `192.168.1.5:8080`.
 
-**Notifications:** The app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
+Both ways have search, filters, status, rating, note, notifications about new ads, and "Apply" with one click. For notifications, tap **Settings** and choose from how many stars on you want to hear about a new ad.
 
-The app has no ads and no tracking, and stores only the address of your server and your choice for notifications. Its source code is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
+**Notifications:** Without a server, the app looks for new ads about twice a day. With a server, the app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
+
+The app has no ads and no tracking. Without a server, it stores the job title, skills, places, ads and notes on the phone, and **Delete everything** in the settings removes them. With a server, it stores only its address and your choice for notifications. Reading PDF files uses [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0). The source code of the app is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
 
 ## iPhone app
 

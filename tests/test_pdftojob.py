@@ -604,6 +604,10 @@ class OnlineTest(unittest.TestCase):
 
 
 class PhoneCases(unittest.TestCase):
+    def test_very_narrow_gap_is_no_gutter(self):
+        lines = [(0, 0, 130, 10, "a"), (130, 0, 600, 10, "b")]
+        self.assertIsNone(cvimport.find_gutter(lines, 600))
+
     def test_cases_for_the_phone_apps_are_current(self):
         sys.path.insert(0, str(Path(__file__).parent))
         import make_phone_cases

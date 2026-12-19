@@ -86,7 +86,7 @@ def read_columns(layout):
 
 def find_gutter(lines, width):
     """Return the x position of the empty strip between two columns, or None."""
-    best, start = (0, None), None
+    best, start = (0, 0), None
     steps = range(int(width * 0.2), int(width * 0.8))
     for x in [*steps, None]:
         if x is not None and sum(a < x < b for a, _, b, _, _ in lines) <= len(lines) // 40:
@@ -94,7 +94,7 @@ def find_gutter(lines, width):
         elif start is not None:
             end = (x or steps[-1]) - 1
             best, start = max(best, (end - start, (start + end) / 2)), None
-    if best[1] is None or best[0] < 5:
+    if best[0] < 5:
         return None
     for side in ([x for x in lines if x[0] < best[1]], [x for x in lines if x[0] >= best[1]]):
         # A column of dates belongs to the jobs beside it and must not be read on its own.
