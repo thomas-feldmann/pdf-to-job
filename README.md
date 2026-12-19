@@ -89,7 +89,7 @@ The iPhone app can do the same as the Android app, with or without a server. It 
 
 **Install the finished app:**
 
-**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.4 MB)
+**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.5 MB)
 
 The file has no signature yet. A program on your computer, for example [Sideloadly](https://sideloadly.io/) or [AltStore Classic](https://faq.altstore.io/), signs it with your own Apple account and installs it. These programs are made by others and ask for your Apple account.
 
