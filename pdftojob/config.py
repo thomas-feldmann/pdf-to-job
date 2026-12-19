@@ -8,8 +8,8 @@ import tomllib
 from pathlib import Path
 
 SOURCE_TYPES = ("greenhouse", "lever", "lever-eu", "ashby", "smartrecruiters",
-                "personio", "recruitee", "workable", "workday", "arbeitsagentur", "arbeitnow")
-SEARCHABLE = ("workday", "arbeitsagentur")
+                "personio", "recruitee", "workable", "workday")
+REMOVED = ("arbeitsagentur", "arbeitnow")  # Readers of earlier versions. Such entries in old files are skipped.
 BOARD = r"[A-Za-z0-9._-]+"
 WORKDAY_BOARD = r"[A-Za-z0-9_-]+\.wd\d+/[A-Za-z0-9._-]+"
 HEADER = "# Written by the PDF-to-Job settings page. You can also edit this file by hand.\n"
@@ -49,16 +49,16 @@ def check_source(s):
     for key in ("name", "search"):
         if not isinstance(s.get(key, ""), str):
             raise ConfigError(f"{key} must be a text")
-    if s.get("search") and s["type"] not in SEARCHABLE:
-        raise ConfigError(f"search works only with {' and '.join(SEARCHABLE)}")
-    if s["type"] == "arbeitsagentur" and not s.get("search", "").strip():
-        raise ConfigError("arbeitsagentur needs search, for example a job title")
+    if s.get("search") and not workday:
+        raise ConfigError("search works only with workday")
 
 
 def check(cfg):
     sources = cfg.get("sources", [])
     if not isinstance(sources, list):
         raise ConfigError("sources must be written as [[sources]]")
+    if any(isinstance(s, dict) and s.get("type") in REMOVED for s in sources):
+        sources = cfg["sources"] = [s for s in sources if not (isinstance(s, dict) and s.get("type") in REMOVED)]
     for i, s in enumerate(sources, 1):
         try:
             check_source(s)

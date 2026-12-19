@@ -3,7 +3,6 @@ import base64
 import binascii
 import ipaddress
 import json
-import re
 import shutil
 import sys
 import threading
@@ -27,7 +26,6 @@ MAX_UPLOAD = 14_000_000  # A PDF file of 10 MB, encoded as text.
 BODIES = {"/api/cv": MAX_CV, "/api/cv/use": MAX_CV, "/api/cv/read": MAX_UPLOAD}
 
 
-TITLE_SEARCHES = ("arbeitsagentur", "arbeitnow")
 
 
 class BadRequest(Exception):
@@ -207,19 +205,13 @@ class Handler(BaseHTTPRequestHandler):
         return draft
 
     def use_cv(self, data):
-        """Store the checked draft, fit the rating rules to it and add job searches for the title."""
+        """Store the checked draft, fit the rating rules to it."""
         title = check_wishes(data)
         clean = cv.check(data.get("cv"))
         with self.lock:
             cfg = self.load_config()
             cfg["rating"] = cvimport.rules(cfg["rating"], title, data["titles"], data["skills"], data["near"])
             found = [s for s in cfg.get("sources", []) if s["board"] != "your-board"]  # The example of the template
-            if data.get("search_germany") is True:
-                # Searches of an earlier upload make room for the new title.
-                found = [s for s in found if s["type"] not in TITLE_SEARCHES]
-                label = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "search"
-                found += [{"type": "arbeitsagentur", "board": label, "name": "Bundesagentur für Arbeit", "search": title},
-                          {"type": "arbeitnow", "board": "newest", "name": "Arbeitnow"}]
             cfg["sources"] = found
             path = Path(self.config_path)
             if path.exists():

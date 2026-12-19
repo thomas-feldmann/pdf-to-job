@@ -12,8 +12,6 @@
 #   recruitee        https://<board>.recruitee.com
 #   workable         https://apply.workable.com/<board>
 #   workday          https://company.wd3.myworkdayjobs.com/Careers  is  board = "company.wd3/Careers"
-#   arbeitsagentur   search by job title in Germany:  board = "any-label"  and  search = "Linux Administrator"
-#   arbeitnow        newest ads of arbeitnow.com:  board = "newest"
 # workday:           For companies with more than 1000 ads, add for example  search = "Linux"
 [[sources]]
 type = "greenhouse"

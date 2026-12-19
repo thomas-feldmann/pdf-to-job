@@ -128,16 +128,6 @@ def is_known(con, source):
                             {"s": source}).fetchone())
 
 
-def close_old(con, source, days=21):
-    """For sources that show only their newest ads: close what has not been seen for some time."""
-    limit = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
-    return con.execute("update jobs set closed=1 where source=? and closed=0 and last_seen < ?", (source, limit)).rowcount
-
-
-def has_text(con, key):
-    return bool(con.execute("select 1 from jobs where key=? and text<>''", (key,)).fetchone())
-
-
 def close_removed(con, sources):
     """Close the ads of boards that are no longer in the configuration."""
     for row in con.execute("select distinct source from jobs where closed=0").fetchall():

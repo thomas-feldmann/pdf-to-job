@@ -160,7 +160,7 @@ function ruleRow(rule) {
 function sourceRow(source) {
   const name = el("input", { value: source.name || "" });
   const row = el("div", { className: "source" }, field(`${source.type}: ${source.board}`, name));
-  if (["workday", "arbeitsagentur"].includes(source.type)) {
+  if (source.type === "workday") {
     row.search = el("input", { value: source.search || "" });
     row.append(field("Only ads found with", row.search));
   }

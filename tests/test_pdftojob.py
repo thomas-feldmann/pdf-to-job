@@ -131,29 +131,6 @@ class SourceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             sources.read({"type": "workday", "board": "acme.wd3/Jobs"}, get=lambda *a: page(5000, "A", "/job/A_1"))
 
-    def test_arbeitsagentur(self):
-        hit = {"referenznummer": "1-2-S", "stellenangebotsTitel": "Admin (m/w/d)", "firma": "Acme", "datumErsteVeroeffentlichung": "2026-12-18",
-               "stellenlokationen": [{"adresse": {"ort": "Bonn"}}]}
-        source, calls = {"type": "arbeitsagentur", "board": "admin", "search": "Linux Admin"}, []
-
-        def get(url, **more):
-            calls.append(url)
-            return {"ergebnisliste": [hit]} if "/jobs?" in url else {"stellenangebotsBeschreibung": "Text"}
-        with mock.patch.object(sources.time, "sleep"):
-            job, = sources.read(source, get=get)
-            self.assertEqual((job["company"], job["location"], job["text"], job["posted"]), ("Acme", "Bonn", "Text", "2026-12-18"))
-            self.assertIn("was=Linux+Admin", calls[0])
-            sources.read(source, get=get, has_text=lambda key: key == "arbeitsagentur:admin:1-2-S")
-        self.assertEqual(len(calls), 3)  # The known text was not read again.
-        with self.assertRaises(config.ConfigError):
-            config.check({"sources": [{"type": "arbeitsagentur", "board": "admin"}]})
-
-    def test_arbeitnow_keeps_only_wanted_titles(self):
-        page = {"data": [{"slug": "a", "title": "Admin", "company_name": "Acme", "created_at": 1797688851, "remote": True},
-                         {"slug": "b", "title": "Baker"}], "links": {"next": None}}
-        jobs, _ = self.read("arbeitnow", [page], lambda t: t == "Admin")
-        self.assertEqual([(j["title"], j["company"], j["remote"]) for j in jobs], [("Admin", "Acme", 1)])
-
 
 CV_EN = """Alex Example
 Support specialist
@@ -485,11 +462,11 @@ class WebTest(unittest.TestCase):
         draft = json.loads(answer)
         self.assertEqual((status, draft["title"], draft["near"]), (200, "IT-Systemadministrator", demo.RULES["near"]))
         self.assertEqual(json.loads(self.call("GET", "/api/cv")[1])["cv"]["name"], demo.CV["name"])  # Only a draft
-        use = {"cv": draft["cv"], "title": draft["title"], "titles": draft["titles"], "skills": draft["skills"], "near": [], "search_germany": True}
+        use = {"cv": draft["cv"], "title": draft["title"], "titles": draft["titles"], "skills": draft["skills"], "near": []}
         for _ in range(2):
             self.assertEqual(self.call("POST", "/api/cv/use", json.dumps(use))[0], 200)
         cfg = config.load(self.config)
-        self.assertEqual([(s["type"], s.get("search")) for s in cfg["sources"]], [("arbeitsagentur", "IT-Systemadministrator"), ("arbeitnow", None)])
+        self.assertEqual(cfg["sources"], [])  # The example of the template is gone, nothing is added.
         self.assertEqual((cfg["rating"]["exclude_text"], cfg["notify"]), (demo.RULES["exclude_text"], {"discord_webhook_file": "hidden-name"}))
         self.assertEqual(json.loads(self.call("GET", "/api/cv")[1])["cv"]["name"], "Alex Beispiel")
         for path, bad in (("read", {"pdf": "!!"}), ("read", {"pdf": "PGh0bWw+"}), ("read", {}), ("use", {**use, "title": ""}), ("use", {**use, "skills": "x"})):
@@ -533,6 +510,14 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.call("GET", path)[0], 404, path)
 
 
+class RemovedSourcesTest(unittest.TestCase):
+    def test_old_files_still_work(self):
+        kept = {"type": "lever", "board": "acme"}
+        cfg = config.check({"sources": [{"type": "arbeitsagentur", "board": "x", "search": "Admin"}, kept, {"type": "arbeitnow", "board": "newest"}]})
+        self.assertEqual(cfg["sources"], [kept])
+        self.assertFalse(set(config.REMOVED) & (set(sources.READERS) | set(config.SOURCE_TYPES)))
+
+
 class OnlineTest(unittest.TestCase):
     """The public test page: it must work without a database and must not keep anything."""
 
@@ -559,7 +544,7 @@ class OnlineTest(unittest.TestCase):
         self.assertEqual(json.loads(data), {"cv": cv.EMPTY, "links": {"privacy": "../privacy.html"}})
         self.assertIn("frame-ancestors 'self'", answer.headers["Content-Security-Policy"])
         self.assertEqual(self.call(port, "GET", "/", host="evil.example")[0].status, 403)
-        for path in ("/api/jobs", "/api/settings", "/api/cv"):  # Nothing of the normal interface
+        for path in ("/api/jobs", "/api/settings", "/api/cv", "/api/search"):  # Nothing of the normal interface
             self.assertEqual(self.call(port, "GET", path)[0].status, 404, path)
             self.assertEqual(self.call(port, "POST", path, {"x": 1})[0].status, 404, path)
 
@@ -570,28 +555,6 @@ class OnlineTest(unittest.TestCase):
             self.assertEqual((answer.status, json.loads(data)["title"]), (200, "IT-Systemadministrator"))
             answer, data = self.call(port, "POST", "/api/cv/read", {"pdf": "PGh0bWw+"})
             self.assertEqual((answer.status, json.loads(data)["error"]), (400, "this is not a PDF file"))
-
-    def test_search_keeps_no_title(self):
-        hit = {"referenznummer": "1", "stellenangebotsTitel": "Linux Admin", "firma": "Acme"}
-        asked = []
-
-        def get(url, **more):
-            asked.append(url)
-            if "was=" in url:
-                return {"ergebnisliste": [hit, {**hit, "referenznummer": "2", "stellenangebotsTitel": "Baker"}]}
-            return {"stellenangebotsBeschreibung": "Docker"} if "jobdetails" in url else {"data": []}
-        port = self.start()
-        wishes = {"title": "Linux Admin", "titles": [], "skills": ["Docker"], "near": []}
-        with mock.patch.object(sources, "get_data", get), mock.patch.object(sources.time, "sleep"), \
-                mock.patch.object(online.OnlineHandler, "cache", online.Cache()) as cache:
-            for _ in range(2):
-                found = json.loads(self.call(port, "POST", "/api/search", wishes)[1])
-            self.assertEqual([(j["title"], j["text"], j["shown_stars"]) for j in found["jobs"]], [("Linux Admin", "Docker", 3)])
-            self.assertEqual((found["errors"], "Docker" in found["words"]), ([], True))
-            self.assertEqual(sum("was=" in u for u in asked), 2)  # Asked again, because searches are not kept
-            self.assertEqual(len(asked), 4)
-            self.assertFalse([u for u in cache.found if "Admin" in u])
-        self.assertEqual(self.call(port, "POST", "/api/search", {**wishes, "title": ""})[0].status, 400)
 
     def test_errors_do_not_quote_the_cv(self):
         port = self.start()
@@ -607,13 +570,6 @@ class PhoneCases(unittest.TestCase):
     def test_very_narrow_gap_is_no_gutter(self):
         lines = [(0, 0, 130, 10, "a"), (130, 0, 600, 10, "b")]
         self.assertIsNone(cvimport.find_gutter(lines, 600))
-
-    def test_cases_for_the_phone_apps_are_current(self):
-        sys.path.insert(0, str(Path(__file__).parent))
-        import make_phone_cases
-        with mock.patch.object(sources, "time", sources.time):
-            self.assertEqual(make_phone_cases.FILE.read_text(encoding="utf-8"), make_phone_cases.text(),
-                             "run python3 tests/make_phone_cases.py and change both apps")
 
 
 if __name__ == "__main__":

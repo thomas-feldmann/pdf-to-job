@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2 (2026-12-19)
 
+- Removed the two job sites Arbeitsagentur (German Federal Employment Agency) and Arbeitnow, because there is no permission for this use. Existing entries in `config.toml` are skipped.
+- PDF-to-Job now reads only the job boards of the companies you add.
+- The public test page reads your CV and shows the designs. It no longer looks for jobs.
+- The phone apps need your own server again. The search on the phone used only these two job sites. The update removes the ads and wishes stored by version 1.1.
 - iPhone app: link to the [privacy policy](https://feldmann-thomas.de/pdf-to-job-privacy.html), privacy manifest and a script for the upload to App Store Connect.
 
 ## 1.1 (2026-12-19)

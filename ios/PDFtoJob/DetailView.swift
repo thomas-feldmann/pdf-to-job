@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DetailView: View {
-    let api: any JobSource
+    let api: Api
     let id: Int
     let changed: () -> Void
     @Environment(\.openURL) private var openURL
@@ -49,7 +49,7 @@ struct DetailView: View {
                     Button(asked ? "Open the page again" : "Apply") { if open(d.url) { asked = true } }.bold(!asked)
                 }
             }
-            if let page = api.cvPage(d.job.id) { Button("CV for this job") { open(page) } }
+            Button("CV for this job") { open("\(api.server)/cv?job=\(d.job.id)") }
         }
         Section {
             Picker("Status", selection: Binding(get: { d.job.status }, set: { save(.status($0)) })) {

@@ -17,7 +17,7 @@ def fetch(con, cfg, folder=".", report=print, error=print):
     for source in cfg.get("sources", []):
         label = f"{source['type']}:{source['board']}"
         try:
-            jobs = sources.read(source, wanted, has_text=lambda key: db.has_text(con, key))
+            jobs = sources.read(source, wanted)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             error(f"{label}: failed ({type(e).__name__}: {e})")
             failed += 1
@@ -25,10 +25,7 @@ def fetch(con, cfg, folder=".", report=print, error=print):
         # The first run of a board is only the starting point, so its ads cause no messages.
         first = not db.is_known(con, label)
         new = sum(db.save_job(con, j, notified=first) for j in jobs)
-        if source["type"] in sources.PARTIAL:  # Only the newest hits were read, so a missing ad may still be open.
-            gone = db.close_old(con, label)
-        else:
-            gone = db.close_missing(con, label, {j["key"] for j in jobs})
+        gone = db.close_missing(con, label, {j["key"] for j in jobs})
         db.board_read(con, label)
         con.commit()
         report(f"{label}: {len(jobs)} ads, {new} new, {gone} closed")

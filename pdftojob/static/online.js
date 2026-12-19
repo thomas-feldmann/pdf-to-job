@@ -15,16 +15,6 @@ async function ask(path, body) {
     : response.status === 413 ? "This file is too large" : `The server answered with ${response.status}`));
 }
 
-function search(wishes) {
-  const mine = memory;
-  mine.fetch = { running: true, done: 0, total: 1, errors: [] };
-  ask("api/search", wishes).then((found) => {
-    mine.jobs = found.jobs.map((job, i) => ({ ...job, id: i + 1, status: "new", closed: 0, places: 1, own_stars: null, note: "", others: [] }));
-    mine.words = found.words;
-    mine.fetch = { running: false, done: 1, total: 1, errors: found.errors };
-  }, (e) => { mine.fetch = { running: false, done: 0, total: 1, errors: [e.message] }; });
-}
-
 function jobOf(id) {
   const job = memory.jobs.find((j) => j.id === Number(id));
   if (!job) throw new Error("unknown ad");
@@ -39,7 +29,6 @@ window.pdfToJobOnline = async (path, body) => {
   if (url.pathname === "/api/cv/use") {
     memory.cv = { "": copy(body.cv) };
     memory.jobs = [];
-    if (body.search_germany) search({ title: body.title, titles: body.titles, skills: body.skills, near: body.near });
     return {};
   }
   if (url.pathname === "/api/fetch") return { ...memory.fetch, demo: false };
@@ -78,13 +67,13 @@ const TEXTS = german ? {
   promise: ["Dein Lebenslauf wird nicht gespeichert.", " Er bleibt in diesem Browser-Tab und ist gelöscht, sobald du die Seite schließt."],
   wipe: "Jetzt löschen", more: "Einzelheiten", source: "GitHub", privacy: "Datenschutz", imprint: "Impressum",
   explain: ["Der Server liest deine PDF nur im Arbeitsspeicher, schickt das Ergebnis an deinen Browser zurück und vergisst beides sofort. Er hat keine Datenbank und legt keine Dateien an. Das Auslesen geht nach festen Regeln, ohne KI.",
-    "Für die Suche gehen Jobtitel, frühere Titel, Kenntnisse und Orte an diesen Server. Nur den aktuellen Jobtitel schickt er weiter, als Suchbegriff an die Bundesagentur für Arbeit.",
+    "Diese Testseite sucht keine Stellen. Dafür installierst du PDF-to-Job bei dir (siehe GitHub) und trägst die Firmen ein, die dich interessieren.",
     "Beim Neuladen ist ebenfalls alles weg. Speichere dein Ergebnis vorher als PDF. Die Oberfläche ist auf Englisch."],
 } : {
   promise: ["Your CV is not stored.", " It stays in this browser tab and is deleted as soon as you close the page."],
   wipe: "Delete now", more: "Details", source: "GitHub", privacy: "Privacy", imprint: "Legal notice",
   explain: ["The server reads your PDF only in its memory, sends the result back to your browser and forgets both at once. It has no database and creates no files. Reading works with plain rules, without AI.",
-    "For the search, your job title, earlier titles, skills and places go to this server. It passes on only the current job title, as a search term to the German Federal Employment Agency.",
+    "This test page does not look for jobs. For that, install PDF-to-Job on your own computer (see GitHub) and add the companies that interest you.",
     "Reloading the page deletes everything as well. Save your result as a PDF first."],
 };
 
