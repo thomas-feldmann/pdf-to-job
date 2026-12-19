@@ -1284,7 +1284,13 @@
    "workingnomads",
    "arbetsformedlingen",
    "germantechjobs",
-   "berlinstartupjobs"
+   "berlinstartupjobs",
+   "swissdevjobs",
+   "devitjobs-uk",
+   "devitjobs-us",
+   "devitjobs-fr",
+   "devitjobs-nl",
+   "feinaactiva"
   ],
   "DE": [
    "himalayas",
@@ -1305,7 +1311,22 @@
    "himalayas",
    "jobicy",
    "remoteok",
-   "workingnomads"
+   "workingnomads",
+   "devitjobs-us"
+  ],
+  "CH": [
+   "himalayas",
+   "jobicy",
+   "remoteok",
+   "workingnomads",
+   "swissdevjobs"
+  ],
+  "ES": [
+   "himalayas",
+   "jobicy",
+   "remoteok",
+   "workingnomads",
+   "feinaactiva"
   ]
  },
  "search": {
@@ -1474,6 +1495,12 @@
     ]
    },
    "https://germantechjobs.de/rss": "<rss><channel><title>x</title><item><title><![CDATA[Linux Administrator (m/w/d)\n @ Beispiel [IT] GmbH & Co. KG [50.000 - 80.000 €]]]></title><link>https://germantechjobs.de/jobs/Beispiel-Linux?utm_source=our_rss_feed&amp;utm_medium=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[<b>Technologies:</b><ul><li>Docker</li></ul>]]></description></item><item><title><![CDATA[Linux Administrator]]></title><link>https://germantechjobs.de/jobs/no-company</link><pubDate></pubDate><description></description></item><item><title><![CDATA[Cook @ Kitchen [? - ? €]]]></title><link>https://germantechjobs.de/jobs/cook</link><pubDate></pubDate><description></description></item></channel></rss>",
+   "https://swissdevjobs.ch/rss": "<rss><channel><item><title>Linux Administrator 80% @ Acme [CHF 115'000 - 130'000]</title><link>https://swissdevjobs.ch/jobs/Acme-Linux?utm_source=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[Docker]]></description></item></channel></rss>",
+   "https://devitjobs.uk/rss": "<rss><channel><item><title>Linux Administrator 80% @ Acme [£35,000 - 60,000]</title><link>https://devitjobs.uk/jobs/Acme-Linux?utm_source=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[Docker]]></description></item></channel></rss>",
+   "https://devitjobs.com/rss": "<rss><channel><item><title>Linux Administrator 80% @ Acme [$49,920 - 62,400]</title><link>https://devitjobs.com/jobs/Acme-Linux?utm_source=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[Docker]]></description></item></channel></rss>",
+   "https://devitjobs.fr/rss": "<rss><channel><item><title>Linux Administrator 80% @ Acme [40 000 - 57 000 €]</title><link>https://devitjobs.fr/jobs/Acme-Linux?utm_source=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[Docker]]></description></item></channel></rss>",
+   "https://devitjobs.nl/rss": "<rss><channel><item><title>Linux Administrator 80% @ Acme [€33.732 - 43.732]</title><link>https://devitjobs.nl/jobs/Acme-Linux?utm_source=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[Docker]]></description></item></channel></rss>",
+   "https://feinaactiva.gencat.cat/api/offers/offers-xml": "<ofertes><feinaactiva><ad><id>FA1</id><url>https://feinaactiva.gencat.cat/search/offers/detail/FA1</url><title>LINUX ADMINISTRATOR (H/D)</title><content>Tasques d&apos;un equip\nDocker</content><company>Sol &amp; Mar, SL</company><experience></experience><requirements>català</requirements><studies/><contract>Indefinit</contract><workingHours></workingHours><date>05/11/2026</date><salaryMin>1500</salaryMin><city>SANT QUIRZE DEL VALLÈS</city><region>BARCELONA</region></ad><ad><id>FA2</id><url>https://feinaactiva.gencat.cat/search/offers/detail/FA2</url><title>Cook</title><content></content><company></company><date></date><city></city></ad></feinaactiva></ofertes>",
    "https://berlinstartupjobs.com/feed/": "<rss><channel><item><title>Linux Administrator (f/m/d) // Start &amp; Up &#8211; Berlin</title><link>https://berlinstartupjobs.com/engineering/linux-start-up/</link><pubDate>Tue, 5 Jan 2027 13:00:52 +0000</pubDate><description><![CDATA[<p>Debian</p>]]></description></item></channel></rss>",
    "https://berlinstartupjobs.com/feed/?paged=2": "<rss><channel></channel></rss>",
    "https://berlinstartupjobs.com/feed/?paged=3": "<rss><channel></channel></rss>"
@@ -1601,6 +1628,78 @@
      "posted": "",
      "text": "",
      "remote": 1
+    }
+   ],
+   "swissdevjobs": [
+    {
+     "key": "swissdevjobs:online:Acme-Linux",
+     "title": "Linux Administrator 80%",
+     "company": "Acme",
+     "location": "Switzerland",
+     "url": "https://swissdevjobs.ch/jobs/Acme-Linux?utm_source=our_rss_feed",
+     "posted": "2026-12-19",
+     "text": "Docker",
+     "remote": 0
+    }
+   ],
+   "devitjobs-uk": [
+    {
+     "key": "devitjobs-uk:online:Acme-Linux",
+     "title": "Linux Administrator 80%",
+     "company": "Acme",
+     "location": "United Kingdom",
+     "url": "https://devitjobs.uk/jobs/Acme-Linux?utm_source=our_rss_feed",
+     "posted": "2026-12-19",
+     "text": "Docker",
+     "remote": 0
+    }
+   ],
+   "devitjobs-us": [
+    {
+     "key": "devitjobs-us:online:Acme-Linux",
+     "title": "Linux Administrator 80%",
+     "company": "Acme",
+     "location": "United States",
+     "url": "https://devitjobs.com/jobs/Acme-Linux?utm_source=our_rss_feed",
+     "posted": "2026-12-19",
+     "text": "Docker",
+     "remote": 0
+    }
+   ],
+   "devitjobs-fr": [
+    {
+     "key": "devitjobs-fr:online:Acme-Linux",
+     "title": "Linux Administrator 80%",
+     "company": "Acme",
+     "location": "France",
+     "url": "https://devitjobs.fr/jobs/Acme-Linux?utm_source=our_rss_feed",
+     "posted": "2026-12-19",
+     "text": "Docker",
+     "remote": 0
+    }
+   ],
+   "devitjobs-nl": [
+    {
+     "key": "devitjobs-nl:online:Acme-Linux",
+     "title": "Linux Administrator 80%",
+     "company": "Acme",
+     "location": "Netherlands",
+     "url": "https://devitjobs.nl/jobs/Acme-Linux?utm_source=our_rss_feed",
+     "posted": "2026-12-19",
+     "text": "Docker",
+     "remote": 0
+    }
+   ],
+   "feinaactiva": [
+    {
+     "key": "feinaactiva:online:FA1",
+     "title": "LINUX ADMINISTRATOR (H/D)",
+     "company": "Sol & Mar, SL",
+     "location": "Sant Quirze Del Vallès, Catalonia, Spain",
+     "url": "https://feinaactiva.gencat.cat/search/offers/detail/FA1",
+     "posted": "2026-11-05",
+     "text": "Tasques d'un equip\nDocker\n\ncatalà\n\nIndefinit",
+     "remote": 0
     }
    ]
   }

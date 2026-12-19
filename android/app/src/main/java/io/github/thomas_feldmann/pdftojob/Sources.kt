@@ -58,6 +58,8 @@ class Site(val type: String, val name: String, val onlyIn: String = "")
 val Sites = listOf(
     Site("himalayas", "Himalayas"), Site("jobicy", "Jobicy"), Site("remoteok", "Remote OK"), Site("workingnomads", "Working Nomads"),
     Site("arbetsformedlingen", "Arbetsförmedlingen", "SE"), Site("germantechjobs", "GermanTechJobs", "DE"), Site("berlinstartupjobs", "Berlin Startup Jobs", "DE"),
+    Site("swissdevjobs", "SwissDevJobs", "CH"), Site("devitjobs-uk", "DevITjobs UK", "GB"), Site("devitjobs-us", "DevITjobs US", "US"),
+    Site("devitjobs-fr", "DevITjobs FR", "FR"), Site("devitjobs-nl", "DevITjobs NL", "NL"), Site("feinaactiva", "Feina Activa", "ES"),
 )
 
 /** The sites that have jobs for a country. Without a country these are all. */
@@ -85,8 +87,9 @@ fun readSite(site: Site, search: String, country: String, wanted: (String) -> Bo
     "remoteok" -> newest("remoteok", "https://remoteok.com/api", "position", "company", "date", country, wanted, get)
     "workingnomads" -> newest("workingnomads", "https://www.workingnomads.com/api/exposed_jobs/", "title", "company_name", "pub_date", country, wanted, get)
     "arbetsformedlingen" -> arbetsformedlingen(search, wanted, get)
-    "germantechjobs" -> germanTechJobs(wanted, get)
-    else -> berlinStartupJobs(wanted, get, pause)
+    "berlinstartupjobs" -> berlinStartupJobs(wanted, get, pause)
+    "feinaactiva" -> feinaActiva(wanted, get)
+    else -> techJobs(site.type, wanted, get)
 }
 
 private fun siteAd(
@@ -153,14 +156,33 @@ private fun arbetsformedlingen(search: String, wanted: (String) -> Boolean, get:
 
 private val FeedTitle = Regex("\\s*(.+?)\\s+@ (.+) \\[([^\\[\\]]*)]\\s*", RegexOption.DOT_MATCHES_ALL)
 
-private fun germanTechJobs(wanted: (String) -> Boolean, get: Getter) = sequence {
-    for (item in feed(get("https://germantechjobs.de/rss"))) {
+/** IT job sites of one family with the same feed: address and place. */
+private val TechSites = mapOf(
+    "germantechjobs" to ("germantechjobs.de" to "Germany"), "swissdevjobs" to ("swissdevjobs.ch" to "Switzerland"), "devitjobs-uk" to ("devitjobs.uk" to "United Kingdom"),
+    "devitjobs-us" to ("devitjobs.com" to "United States"), "devitjobs-fr" to ("devitjobs.fr" to "France"), "devitjobs-nl" to ("devitjobs.nl" to "Netherlands"),
+)
+
+private fun techJobs(type: String, wanted: (String) -> Boolean, get: Getter) = sequence {
+    val (host, country) = TechSites.getValue(type)
+    for (item in feed(get("https://$host/rss"))) {
         val (name, company) = FeedTitle.matchEntire(item("title"))?.destructured ?: continue
         val title = plain(name)
         if (!wanted(title)) continue
         val link = item("link")
-        yield(Ad("germantechjobs:online:${link.substringBefore("?").substringAfterLast('/')}", title, plain(company), "Germany", link,
+        yield(Ad("$type:online:${link.substringBefore("?").substringAfterLast('/')}", title, plain(company), country, link,
             feedDay(item("pubDate")), plain(item("description")), isRemote(title)))
+    }
+}
+
+private fun feinaActiva(wanted: (String) -> Boolean, get: Getter) = sequence {
+    for (ad in feed(get("https://feinaactiva.gencat.cat/api/offers/offers-xml"), "ad")) {
+        val title = plain(ad("title"))
+        if (!wanted(title)) continue
+        val text = listOf("content", "experience", "requirements", "studies", "contract", "workingHours").map { plain(ad(it)) }.filter { it.isNotEmpty() }
+        val city = Regex("\\p{L}+").replace(ad("city")) { it.value.lowercase().replaceFirstChar(Char::titlecase) }
+        yield(Ad("feinaactiva:online:${ad("id")}", title, plain(ad("company")).ifEmpty { "Unknown employer" },
+            listOf(city, "Catalonia, Spain").filter { it.isNotEmpty() }.joinToString(", "), ad("url"), ad("date").split("/").reversed().joinToString("-"),
+            text.joinToString("\n\n"), isRemote(title)))
     }
 }
 
@@ -178,11 +200,11 @@ private fun berlinStartupJobs(wanted: (String) -> Boolean, get: Getter, pause: (
     }
 }
 
-/** The entries of an RSS feed. Each of them gives the text of a field. */
-private fun feed(xml: String): Sequence<(String) -> String> {
-    if ("<rss" !in xml.take(500)) throw IOException("no feed")
-    return generateSequence(xml.indexOf("<item>")) { xml.indexOf("<item>", it + 6) }.takeWhile { it >= 0 }.map { start ->
-        val end = xml.indexOf("</item>", start).let { if (it < 0) xml.length else it }
+/** The entries of an RSS feed or of a similar XML file. Each of them gives the text of a field. */
+private fun feed(xml: String, entry: String = "item"): Sequence<(String) -> String> {
+    if (listOf("<rss", "<ofertes").none { it in xml.take(500) }) throw IOException("no feed")
+    return generateSequence(xml.indexOf("<$entry>")) { xml.indexOf("<$entry>", it + 1) }.takeWhile { it >= 0 }.map { start ->
+        val end = xml.indexOf("</$entry>", start).let { if (it < 0) xml.length else it }
         val field = { name: String ->
             val from = xml.indexOf("<$name>", start)
             val to = if (from < 0) -1 else xml.indexOf("</$name>", from)

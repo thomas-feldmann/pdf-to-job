@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
 
 private const val PRIVACY = "Your CV stays on this phone. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen."
 private const val ALL = "All countries"
-private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), Arbetsförmedlingen (Sweden)."
+private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia)."
 
 /** A screen with a title bar and text that scrolls. */
 @Composable

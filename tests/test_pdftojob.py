@@ -142,6 +142,12 @@ class SourceTest(unittest.TestCase):
         feed = sources.parse_xml("<rss><item><title>Admin @ A [B] GmbH [50.000 - 80.000 €]</title><link>https://germantechjobs.de/jobs/x?utm=1</link></item></rss>".encode())
         job, = sources.read({"type": "germantechjobs", "board": "newest"}, get=lambda url, parse: feed)
         self.assertEqual((job["company"], job["salary_from"], job["salary_to"], job["key"]), ("A [B] GmbH", 50000, 80000, "germantechjobs:newest:x"))
+        for kind, pay, expected in (("swissdevjobs", "CHF 115'000 - 130'000", (115000, 130000, "CHF")), ("devitjobs-uk", "£35,000 - 60,000", (35000, 60000, "GBP")),
+                                    ("devitjobs-us", "$49,920.50 - 62,400", (49920, 62400, "USD")), ("devitjobs-fr", "40\u202f000 - 57\u202f000 €", (40000, 57000, "EUR")),
+                                    ("devitjobs-nl", "€33.732 - 33.732", (33732, 33732, "EUR")), ("germantechjobs", "? - ? €", (None, None, None))):
+            feed = sources.parse_xml(f"<rss><item><title>Admin @ A [{pay}]</title><link>https://a.example/jobs/x</link></item></rss>".encode())
+            job, = sources.read({"type": kind, "board": "newest"}, get=lambda url, parse: feed)
+            self.assertEqual((job["salary_from"], job["salary_to"], job["currency"]), expected, kind)
         for bad in ({"type": "himalayas", "board": "x"}, {**source, "country": "Germany"}, {"type": "lever", "board": "x", "country": "DE"},
                     {"type": "remoteok", "board": "x", "search": "Admin"}):
             with self.assertRaises(config.ConfigError, msg=bad):
@@ -490,7 +496,7 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.call("POST", "/api/cv/use", json.dumps(use))[0], 200)
         cfg = config.load(self.config)
         self.assertEqual(cfg["sources"], [])  # The example of the template is gone, nothing is added.
-        for country, kinds in (("DE", 6), ("US", 4), ("", 7)):  # A new search replaces the old one.
+        for country, kinds in (("DE", 6), ("US", 5), ("", 13)):  # A new search replaces the old one.
             self.assertEqual(self.call("POST", "/api/cv/use", json.dumps({**use, "search": True, "country": country}))[0], 200)
             found = config.load(self.config)["sources"]
             self.assertEqual((len(found), found[0]["search"], found[0].get("country", "")), (kinds, "IT-Systemadministrator", country))
@@ -593,7 +599,7 @@ class OnlineTest(unittest.TestCase):
                                                    "applicationLink": "https://himalayas.app/companies/acme/jobs/1?utm_source=api", "description": "Docker"}]}
             if "jobicy" in url:
                 raise OSError("down")
-            return []
+            return sources.parse_xml(b"<rss/>") if url.endswith("/rss") else []
         port = self.start()
         wishes = {"title": "Linux Admin", "titles": [], "skills": ["Docker"], "near": [], "country": "US"}
         with mock.patch.object(sources, "get_data", get), mock.patch.object(online.OnlineHandler, "cache", online.Cache()) as cache:
@@ -602,8 +608,8 @@ class OnlineTest(unittest.TestCase):
             self.assertEqual([(j["title"], j["site"], j["shown_stars"]) for j in found["jobs"]], [("Linux Admin", "Himalayas", 4)])
             self.assertEqual((found["errors"], "Docker" in found["words"]), (["Jobicy did not answer (OSError)"], True))
             self.assertEqual(sum("Linux" in u for u in asked), 4)  # Asked again, because searches are not kept
-            self.assertEqual(sorted(cache.found), ["https://remoteok.com/api", "https://www.workingnomads.com/api/exposed_jobs/"])
-            self.assertEqual(len(asked), 6)
+            self.assertEqual(sorted(cache.found), ["https://devitjobs.com/rss", "https://remoteok.com/api", "https://www.workingnomads.com/api/exposed_jobs/"])
+            self.assertEqual(len(asked), 7)
         for bad in ({"title": ""}, {"country": "XX"}):
             self.assertEqual(self.call(port, "POST", "/api/search", {**wishes, **bad})[0].status, 400)
 

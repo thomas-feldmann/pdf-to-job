@@ -241,7 +241,7 @@ function checkBox(box, message) {
     el("label", {}, "Places you can reach, one per line. Leave empty for everywhere", near),
     el("label", {}, "Country you want to work from", country),
     el("label", { className: "check" }, search, "Search for this title on job sites"),
-    el("p", { className: "muted", textContent: "Himalayas, Jobicy, Remote OK and Working Nomads list remote jobs worldwide. GermanTechJobs and Berlin Startup Jobs cover Germany, Arbetsförmedlingen covers Sweden. "
+    el("p", { className: "muted", textContent: "Himalayas, Jobicy, Remote OK and Working Nomads list remote jobs worldwide. Some countries have more sites with jobs on site: Germany, Switzerland, the UK, the USA, France, the Netherlands, Sweden and Spain (Catalonia). "
       + (online ? "If you run PDF-to-Job yourself, it also reads the job boards of the companies you choose." : "You can add the job boards of companies under Settings.") }),
     el("p", { className: "muted", hidden: Boolean(online), textContent: "This replaces your general CV and your rating rules with positive points. The old settings are kept in config.toml.before-cv." }),
     el("div", { className: "row" }, go, button("Cancel", "", () => { draft = null; build(); draw(); })), message);

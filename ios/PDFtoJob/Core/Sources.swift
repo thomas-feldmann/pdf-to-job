@@ -17,7 +17,8 @@ typealias Getter = @Sendable (_ url: String) async throws -> Data
 
 /// The job sites. The raw value is the name in the configuration of the Python program.
 enum Source: String, CaseIterable, Sendable {
-    case himalayas, jobicy, remoteok, workingnomads, arbetsformedlingen, germantechjobs, berlinstartupjobs
+    case himalayas, jobicy, remoteok, workingnomads, arbetsformedlingen, germantechjobs, berlinstartupjobs, swissdevjobs
+    case devitjobsUK = "devitjobs-uk", devitjobsUS = "devitjobs-us", devitjobsFR = "devitjobs-fr", devitjobsNL = "devitjobs-nl", feinaactiva
 
     /// The name that must be shown with every ad of the site.
     var name: String {
@@ -29,6 +30,12 @@ enum Source: String, CaseIterable, Sendable {
         case .arbetsformedlingen: "Arbetsförmedlingen"
         case .germantechjobs: "GermanTechJobs"
         case .berlinstartupjobs: "Berlin Startup Jobs"
+        case .swissdevjobs: "SwissDevJobs"
+        case .devitjobsUK: "DevITjobs UK"
+        case .devitjobsUS: "DevITjobs US"
+        case .devitjobsFR: "DevITjobs FR"
+        case .devitjobsNL: "DevITjobs NL"
+        case .feinaactiva: "Feina Activa"
         }
     }
 
@@ -38,6 +45,12 @@ enum Source: String, CaseIterable, Sendable {
         switch self {
         case .arbetsformedlingen: "SE"
         case .germantechjobs, .berlinstartupjobs: "DE"
+        case .swissdevjobs: "CH"
+        case .devitjobsUK: "GB"
+        case .devitjobsUS: "US"
+        case .devitjobsFR: "FR"
+        case .devitjobsNL: "NL"
+        case .feinaactiva: "ES"
         default: nil
         }
     }
@@ -55,7 +68,13 @@ enum Source: String, CaseIterable, Sendable {
         case .remoteok: try await newest("https://remoteok.com/api", "position", "company", "date", country, wanted, get)
         case .workingnomads: try await newest("https://www.workingnomads.com/api/exposed_jobs/", "title", "company_name", "pub_date", country, wanted, get)
         case .arbetsformedlingen: try await Self.readArbetsformedlingen(title, wanted, get)
-        case .germantechjobs: try await Self.readGermanTechJobs(wanted, get)
+        case .germantechjobs: try await readTechJobs("germantechjobs.de", "Germany", wanted, get)
+        case .swissdevjobs: try await readTechJobs("swissdevjobs.ch", "Switzerland", wanted, get)
+        case .devitjobsUK: try await readTechJobs("devitjobs.uk", "United Kingdom", wanted, get)
+        case .devitjobsUS: try await readTechJobs("devitjobs.com", "United States", wanted, get)
+        case .devitjobsFR: try await readTechJobs("devitjobs.fr", "France", wanted, get)
+        case .devitjobsNL: try await readTechJobs("devitjobs.nl", "Netherlands", wanted, get)
+        case .feinaactiva: try await Self.readFeinaActiva(wanted, get)
         case .berlinstartupjobs: try await Self.readBerlinStartupJobs(wanted, pause, get)
         }
     }
@@ -109,16 +128,30 @@ enum Source: String, CaseIterable, Sendable {
         }
     }
 
-    private static func readGermanTechJobs(_ wanted: (String) -> Bool, _ get: Getter) async throws -> [FoundAd] {
-        try Feed.read(await get("https://germantechjobs.de/rss")).compactMap { item in
+    /// IT job sites of one family with the same feed.
+    private func readTechJobs(_ host: String, _ country: String, _ wanted: (String) -> Bool, _ get: Getter) async throws -> [FoundAd] {
+        try Feed.read(await get("https://\(host)/rss")).compactMap { item in
             // Like "Linux Engineer (m/w/d) @ Example GmbH [50.000 - 80.000 €]"
             let both = item.title.stripped
             guard both.hasSuffix("]"), let end = both.range(of: " [", options: .backwards), let middle = Pattern(#"\s+@ "#).first(in: both),
                   middle.upperBound < end.lowerBound else { return nil }
             let title = plain(String(both[..<middle.lowerBound]))
             guard wanted(title) else { return nil }
-            return Self.germantechjobs.ad(lastPart(item.link.components(separatedBy: "?")[0]), title, plain(String(both[middle.upperBound..<end.lowerBound])), "Germany",
-                                          item.link, feedDay(item.day), item.text, remote: isRemote(title))
+            return ad(lastPart(item.link.components(separatedBy: "?")[0]), title, plain(String(both[middle.upperBound..<end.lowerBound])), country,
+                      item.link, feedDay(item.day), item.text, remote: Self.isRemote(title))
+        }
+    }
+
+    private static func readFeinaActiva(_ wanted: (String) -> Bool, _ get: Getter) async throws -> [FoundAd] {
+        try Feed.read(await get("https://feinaactiva.gencat.cat/api/offers/offers-xml"), entry: "ad").compactMap { item in
+            let title = plain(item.title)
+            guard wanted(title) else { return nil }
+            let text = ["content", "experience", "requirements", "studies", "contract", "workingHours"].map { plain(item[$0]) }.filter { !$0.isEmpty }
+            let places = [item["city"].lowercased().capitalized, "Catalonia, Spain"].filter { !$0.isEmpty }
+            var ad = Self.feinaactiva.ad(item["id"], title, plain(item["company"]), places.joined(separator: ", "), item["url"],
+                                         item["date"].components(separatedBy: "/").reversed().joined(separator: "-"), "", remote: isRemote(title))
+            ad.text = text.joined(separator: "\n\n")
+            return ad
         }
     }
 
@@ -214,40 +247,43 @@ private struct Fields {
 
 /// The entries of an RSS feed.
 private final class Feed: NSObject, XMLParserDelegate {
-    struct Item { var title = "", link = "", day = "", text = "" }
+    struct Item {
+        var fields: [String: String] = [:]
+        subscript(_ name: String) -> String { (fields[name] ?? "").stripped }
+        var title: String { fields["title"] ?? "" }
+        var link: String { self["link"] }
+        var day: String { self["pubDate"] }
+        var text: String { self["description"] }
+    }
 
+    private let entry: String
     private var items: [Item] = [], item: Item?, field = "", value = ""
 
-    static func read(_ data: Data) throws -> [Item] {
-        let feed = Feed(), parser = XMLParser(data: data)
+    private init(_ entry: String) { self.entry = entry }
+
+    /// The entries of an RSS feed or of a similar XML file.
+    static func read(_ data: Data, entry: String = "item") throws -> [Item] {
+        let feed = Feed(entry), parser = XMLParser(data: data)
         parser.delegate = feed
         guard parser.parse() else { throw URLError(.cannotParseResponse) }
         return feed.items
     }
 
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String] = [:]) {
-        if name == "item" { item = Item() }
+        if name == entry { item = Item() }
         (field, value) = (name, "")
     }
 
-    private var isWanted: Bool { item != nil && ["title", "link", "pubDate", "description"].contains(field) }
+    private var isWanted: Bool { item != nil && field != "" }
 
     func parser(_ parser: XMLParser, foundCharacters text: String) { if isWanted { value += text } }
 
     func parser(_ parser: XMLParser, foundCDATA data: Data) { if isWanted { value += String(decoding: data, as: UTF8.self) } }
 
     func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
-        if name == field {
-            switch name {
-            case "title": item?.title = value
-            case "link": item?.link = value.stripped
-            case "pubDate": item?.day = value
-            case "description": item?.text = value
-            default: break
-            }
-        }
+        if name == field { item?.fields[name] = value }
         field = ""
-        if name == "item", let done = item {
+        if name == entry, let done = item {
             items.append(done)
             item = nil
         }

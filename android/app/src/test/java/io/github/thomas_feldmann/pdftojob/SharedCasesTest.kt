@@ -77,7 +77,7 @@ class SharedCasesTest {
         val file = File(folder.root, "jobs.json")
         val get: Getter = { url ->
             if ("himalayas" in url && !siteWorks) throw IOException("off")
-            if (gone && "himalayas" !in url) (if ("rss" in url || "feed" in url) "<rss></rss>" else if ("jobicy" in url) "{}" else "[]") else answer(url)
+            if (gone && "himalayas" !in url) (if (Regex("rss|feed|feina") in url) "<rss></rss>" else if ("jobicy" in url) "{}" else "[]") else answer(url)
         }
         var jobs = LocalJobs(file, get) {}
         jobs.setWishes(Wishes(search.getString("title"), listOf("Linux Administrator"), listOf("Docker"), emptyList(), country))
@@ -120,7 +120,7 @@ class SharedCasesTest {
             .put("reasons", org.json.JSONArray()).put("status", "new").put("note", "")
         val wishes = JSONObject().put("title", search.getString("title")).put("titles", org.json.JSONArray()).put("skills", org.json.JSONArray()).put("near", org.json.JSONArray())
         file.writeText(JSONObject().put("seen", 1).put("ids", JSONObject().put("arbeitnow:online:x", 1)).put("ads", org.json.JSONArray().put(old)).put("wishes", wishes).toString())
-        val jobs = LocalJobs(file, { if ("rss" in it || "feed" in it) "<rss></rss>" else if ("remoteok" in it || "nomads" in it) "[]" else "{}" }) {}
+        val jobs = LocalJobs(file, { if (Regex("rss|feed|feina") in it) "<rss></rss>" else if ("remoteok" in it || "nomads" in it) "[]" else "{}" }) {}
         assertEquals("", jobs.wishes()?.country)
         assertEquals(1, jobs.jobs("", 0, "").size)
         assertEquals(emptyList<String>(), jobs.search())

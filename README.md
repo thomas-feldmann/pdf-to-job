@@ -63,7 +63,7 @@ PDF-to-Job shows your CV in eight designs right after the upload. Click one to u
 
 Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store. Then choose one of two ways:
 
-**Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, choose the country you want to work from, and tap **Find jobs**. The app asks the [job sites](#job-sites) directly and rates the ads with the same rules as the server. One search loads up to about 5 MB for Germany, so use WiFi if your data plan is small. Your CV does not leave the phone and the PDF is not stored. Only the job title and the country are sent.
+**Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, choose the country you want to work from, and tap **Find jobs**. The app asks the [job sites](#job-sites) directly and rates the ads with the same rules as the server. One search loads up to about 5 MB for Germany and more for Spain or all countries, so use WiFi if your data plan is small. Your CV does not leave the phone and the PDF is not stored. Only the job title and the country are sent.
 
 **With your own server:** You also get the job boards of single companies, your own word rules and the CV editor on the web page.
 
@@ -204,6 +204,8 @@ The search by job title uses sites whose terms I read on 19 December 2026. Every
 | [Remote OK](https://remoteok.com) (`remoteok`) | The newest 100 remote jobs worldwide | The [API](https://remoteok.com/api) allows it with a link and the name of the site |
 | [Arbetsförmedlingen](https://arbetsformedlingen.se) (`arbetsformedlingen`) | All kinds of jobs in Sweden | [Open data](https://data.arbetsformedlingen.se) of the Swedish Public Employment Service |
 | [GermanTechJobs](https://germantechjobs.de) (`germantechjobs`) | IT jobs in Germany, also on site | Public [RSS feed](https://germantechjobs.de/rss) of the site, no terms of use found |
+| [SwissDevJobs](https://swissdevjobs.ch) (`swissdevjobs`), DevITjobs [UK](https://devitjobs.uk) (`devitjobs-uk`), [US](https://devitjobs.com) (`devitjobs-us`), [FR](https://devitjobs.fr) (`devitjobs-fr`) and [NL](https://devitjobs.nl) (`devitjobs-nl`) | IT jobs in Switzerland, the UK, the USA, France and the Netherlands, also on site | Public RSS feeds (`/rss`) by the makers of GermanTechJobs, no terms of use found |
+| [Feina Activa](https://feinaactiva.gencat.cat) (`feinaactiva`) | All kinds of jobs in Catalonia, Spain | Open data of the Generalitat de Catalunya, its [legal notice](https://web.gencat.cat/ca/avis-legal) allows reuse with the source |
 | [Berlin Startup Jobs](https://berlinstartupjobs.com) (`berlinstartupjobs`) | The newest jobs at start-ups in Berlin | Public [RSS feed](https://berlinstartupjobs.com/feed/) of the site, no terms of use for readers found |
 | [Working Nomads](https://www.workingnomads.com) (`workingnomads`) | The newest remote jobs worldwide | Public [API](https://www.workingnomads.com/api/exposed_jobs/) linked on the site, its [terms](https://www.workingnomads.com/terms-and-conditions) do not mention it |
 
@@ -241,7 +243,8 @@ At the end, all ads are rated with your rules and messages are sent.
 |---|---|---|
 | Himalayas | Up to 3 | The best 60 hits, with the yearly salary if given. Ads past their end date are skipped |
 | Jobicy, Remote OK, Working Nomads, Arbetsförmedlingen | 1 | Only ads with a wanted title are stored |
-| GermanTechJobs | 1 | A large feed (2 MB compressed) with the yearly salary. It does not name the place |
+| GermanTechJobs, SwissDevJobs, DevITjobs | 1 | Feeds of 0.2 to 2 MB (compressed) with the yearly salary. They do not name the place |
+| Feina Activa | 1 | One file with all ads (7 MB). The salary is mostly monthly, so it is not used |
 | Berlin Startup Jobs | 3 | Only the first sentences of each ad |
 | Greenhouse | 1 per board | The date is the last update, not the first publication |
 | Lever (global and EU) | 1 per board | Also gives the yearly salary, if the company entered one |
@@ -258,7 +261,7 @@ At the end, all ads are rated with your rules and messages are sent.
 
 **Same job in several places:** Ads of one company are grouped if their titles are the same apart from the place and additions such as "(m/f/d)". Two different jobs with exactly the same title are grouped as well. You can open each of them from the ad.
 
-**Limits:** It does not find companies on its own, you add them. The job sites mainly have remote jobs; jobs on site come from Germany, Sweden and the companies you add. It cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
+**Limits:** It does not find companies on its own, you add them. The job sites mainly have remote jobs; jobs on site come from the eight countries with own sites in the table above and from the companies you add. It cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
 
 **Adding a provider:** Write a reader in `pdftojob/sources.py`, add it to `READERS` there and to `SOURCE_TYPES` in `pdftojob/config.py`. To recognise its addresses, extend `detect` in `pdftojob/boards.py`.
 
@@ -307,7 +310,7 @@ Suggestions are welcome as an [issue](https://github.com/thomas-feldmann/pdf-to-
 - On a home server, the page opens under an IP address or `localhost`. For any other name, start it with `serve --hostname jobs.lan`. This protects you from websites that try to reach the page through your browser.
 - `config.toml` and the database stay out of git, because they contain your job search.
 - The rating is a filter, not a judgement. Read the ads yourself.
-- Salary counts only if the job board gives it as a separate yearly value. Lever, Recruitee, Himalayas, Jobicy, Remote OK and GermanTechJobs do.
+- Salary counts only if the job board gives it as a separate yearly value. Lever, Recruitee, Himalayas, Jobicy, Remote OK, GermanTechJobs, SwissDevJobs and DevITjobs do.
 
 ### Project folder on a network drive (NFS)
 
@@ -330,7 +333,7 @@ Many other projects do more than this one. The table is based on their own descr
 
 | Project | Where the ads come from | How ads are rated | Runs with | Strong at |
 |---|---|---|---|---|
-| **PDF-to-Job** | 8 providers, including Personio and Workday, and 7 job sites | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
+| **PDF-to-Job** | 8 providers, including Personio and Workday, and 13 job sites | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
 | [boardwatch](https://github.com/mit112/boardwatch) | 10 providers, including Workday and Workable, plus Amazon, Apple and TikTok | Match with your profile, with reasons; AI optional | Python or Docker, SQLite | Quotes hard requirements such as visa or degree, sends notifications |
 | [jobHunt](https://github.com/xcarolan/jobhunt) | Greenhouse, Lever, Ashby, Workday | Formula based on skills and experience | Docker, PostgreSQL | Finds a company's job board, email and Slack alerts, contacts |
 | [JobSync](https://github.com/Gsync/jobsync) | Greenhouse, Lever, Ashby, with a company directory | Local score first, then AI | Docker, PostgreSQL | Tracking applications, interviews, contacts and resumes |

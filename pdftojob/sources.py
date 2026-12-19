@@ -1,9 +1,10 @@
-"""Read job ads from the public job feeds of eight applicant tracking systems and seven job sites.
+"""Read job ads from the public job feeds of eight applicant tracking systems and thirteen job sites.
 
 Only feeds that need no login are used, and no HTML pages are scraped. The terms of the job sites were read on
 19 December 2026, see "Job sites" in the README. Every ad links to its page there and names the site. Workday does not
 document its feed officially: it is the one that its own career pages use."""
 import datetime
+import functools
 import gzip
 import html
 import io
@@ -24,8 +25,15 @@ WORKDAY_MAX = 1000
 HIMALAYAS_PAGES = 3
 # Job sites for all companies. They show only a part of their ads, so a missing ad may still be open.
 SITES = {"himalayas": "Himalayas", "jobicy": "Jobicy", "remoteok": "Remote OK", "workingnomads": "Working Nomads",
-         "arbetsformedlingen": "Arbetsförmedlingen", "germantechjobs": "GermanTechJobs", "berlinstartupjobs": "Berlin Startup Jobs"}
-ONLY_IN = {"arbetsformedlingen": "SE", "germantechjobs": "DE", "berlinstartupjobs": "DE"}
+         "arbetsformedlingen": "Arbetsförmedlingen", "germantechjobs": "GermanTechJobs", "berlinstartupjobs": "Berlin Startup Jobs",
+         "swissdevjobs": "SwissDevJobs", "devitjobs-uk": "DevITjobs UK", "devitjobs-us": "DevITjobs US", "devitjobs-fr": "DevITjobs FR",
+         "devitjobs-nl": "DevITjobs NL", "feinaactiva": "Feina Activa"}
+ONLY_IN = {"arbetsformedlingen": "SE", "germantechjobs": "DE", "berlinstartupjobs": "DE", "swissdevjobs": "CH", "devitjobs-uk": "GB",
+           "devitjobs-us": "US", "devitjobs-fr": "FR", "devitjobs-nl": "NL", "feinaactiva": "ES"}
+# IT job sites of one family with the same feed: address, place and currency.
+TECH_SITES = {"germantechjobs": ("germantechjobs.de", "Germany", "EUR"), "swissdevjobs": ("swissdevjobs.ch", "Switzerland", "CHF"),
+              "devitjobs-uk": ("devitjobs.uk", "United Kingdom", "GBP"), "devitjobs-us": ("devitjobs.com", "United States", "USD"),
+              "devitjobs-fr": ("devitjobs.fr", "France", "EUR"), "devitjobs-nl": ("devitjobs.nl", "Netherlands", "EUR")}
 BERLIN_PAGES = 3
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -308,17 +316,29 @@ def feed_day(text):
     return f"{found[3]}-{MONTHS.index(found[2]) + 1:02}-{int(found[1]):02}" if found and found[2] in MONTHS else ""
 
 
-def germantechjobs(board, name, wanted, get):
-    """IT jobs in Germany, from the RSS feed of the site. The feed does not name the place."""
-    for item in get("https://germantechjobs.de/rss", parse=parse_xml).iter("item"):
+def tech_jobs(kind, board, name, wanted, get):
+    """IT jobs in one country, from the RSS feed of the site. The feed does not name the place."""
+    host, country, currency = TECH_SITES[kind]
+    for item in get(f"https://{host}/rss", parse=parse_xml).iter("item"):
         # Like "Linux Engineer (m/w/d) @ Example GmbH [50.000 - 80.000 €]"
         found = re.fullmatch(r"(?s)\s*(.+?)\s+@ (.+) \[([^\[\]]*)\]\s*", item.findtext("title") or "")
         if found and wanted(plain(found[1])):
-            low, _, high = re.sub(r",\d+|[^\d-]", "", found[3]).partition("-")
+            low, _, high = re.sub(r"[.,]\d\d?(?!\d)|[^\d-]", "", found[3]).partition("-")
             link = item.findtext("link").strip()
-            yield job("germantechjobs", board, plain(found[2]), link.split("?")[0].rsplit("/", 1)[-1], found[1], location="Germany", url=link,
+            yield job(kind, board, plain(found[2]), link.split("?")[0].rsplit("/", 1)[-1], found[1], location=country, url=link,
                       posted=feed_day(item.findtext("pubDate")), text=plain(item.findtext("description")), remote=is_remote(found[1]),
-                      **salary(low, high, "EUR", True))
+                      **salary(low, high, currency, True))
+
+
+def feinaactiva(board, name, wanted, get):
+    """All kinds of jobs in Catalonia, from the open data of its public employment service."""
+    for ad in get("https://feinaactiva.gencat.cat/api/offers/offers-xml", parse=parse_xml).iter("ad"):
+        field = {part.tag: (part.text or "").strip() for part in ad}
+        title = plain(field["title"])
+        if wanted(title):
+            text = "\n\n".join(filter(None, (plain(field.get(key)) for key in ("content", "experience", "requirements", "studies", "contract", "workingHours"))))
+            yield job("feinaactiva", board, plain(field.get("company")) or "Unknown employer", field["id"], title, url=field["url"], text=text,
+                      location=place(field.get("city", "").title(), "Catalonia, Spain"), posted="-".join(reversed(field.get("date", "").split("/"))), remote=is_remote(title))
 
 
 def berlinstartupjobs(board, name, wanted, get):
@@ -346,7 +366,8 @@ READERS = {"greenhouse": greenhouse, "lever": lever, "lever-eu": lever_eu,
            "ashby": ashby, "smartrecruiters": smartrecruiters,
            "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday,
            "himalayas": himalayas, "jobicy": jobicy, "remoteok": remoteok, "workingnomads": workingnomads,
-           "arbetsformedlingen": arbetsformedlingen, "germantechjobs": germantechjobs, "berlinstartupjobs": berlinstartupjobs}
+           "arbetsformedlingen": arbetsformedlingen, "berlinstartupjobs": berlinstartupjobs, "feinaactiva": feinaactiva,
+           **{kind: functools.partial(tech_jobs, kind) for kind in TECH_SITES}}
 
 
 def ads(source, wanted=lambda title: True, get=get_data):

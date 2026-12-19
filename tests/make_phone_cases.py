@@ -142,6 +142,16 @@ ANSWERS = {
          "Sat, 19 Dec 2026 18:44:27 GMT", "<![CDATA[<b>Technologies:</b><ul><li>Docker</li></ul>]]>"),
         ("<![CDATA[Linux Administrator]]>", "https://germantechjobs.de/jobs/no-company", "", ""),
         ("<![CDATA[Cook @ Kitchen [? - ? €]]]>", "https://germantechjobs.de/jobs/cook", "", ""))) + "</channel></rss>",
+    **{f"https://{host}/rss": "<rss><channel>" + ITEM.format(f"Linux Administrator 80% @ Acme [{pay}]", f"https://{host}/jobs/Acme-Linux?utm_source=our_rss_feed",
+                                                            "Sat, 19 Dec 2026 18:44:27 GMT", "<![CDATA[Docker]]>") + "</channel></rss>"
+       for host, pay in (("swissdevjobs.ch", "CHF 115'000 - 130'000"), ("devitjobs.uk", "£35,000 - 60,000"), ("devitjobs.com", "$49,920 - 62,400"),
+                         ("devitjobs.fr", "40\u202f000 - 57\u202f000 €"), ("devitjobs.nl", "€33.732 - 43.732"))},
+    "https://feinaactiva.gencat.cat/api/offers/offers-xml": "<ofertes><feinaactiva>"
+        "<ad><id>FA1</id><url>https://feinaactiva.gencat.cat/search/offers/detail/FA1</url><title>LINUX ADMINISTRATOR (H/D)</title><content>Tasques d&apos;un equip\nDocker</content>"
+        "<company>Sol &amp; Mar, SL</company><experience></experience><requirements>català</requirements><studies/><contract>Indefinit</contract><workingHours></workingHours>"
+        "<date>05/11/2026</date><salaryMin>1500</salaryMin><city>SANT QUIRZE DEL VALLÈS</city><region>BARCELONA</region></ad>"
+        "<ad><id>FA2</id><url>https://feinaactiva.gencat.cat/search/offers/detail/FA2</url><title>Cook</title><content></content><company></company><date></date><city></city></ad>"
+        "</feinaactiva></ofertes>",
     "https://berlinstartupjobs.com/feed/": "<rss><channel>" + ITEM.format(
         "Linux Administrator (f/m/d) // Start &amp; Up &#8211; Berlin", "https://berlinstartupjobs.com/engineering/linux-start-up/", "Tue, 5 Jan 2027 13:00:52 +0000",
         "<![CDATA[<p>Debian</p>]]>") + "</channel></rss>",
@@ -184,7 +194,7 @@ def make():
     sources.time = type("NoPause", (), {"sleep": staticmethod(lambda seconds: None)})
     wanted = lambda text: bool(rating.find(WORDS, text))  # noqa: E731
     found = {}
-    for source in sources.site_searches(TITLE, COUNTRY) + [s for s in sources.site_searches(TITLE, "SE") if s["type"] == "arbetsformedlingen"]:
+    for source in sources.site_searches(TITLE, COUNTRY) + [s for s in sources.site_searches(TITLE) if sources.ONLY_IN.get(s["type"], COUNTRY) != COUNTRY]:
         ads = sources.read({**source, "board": "online"}, wanted, answer)
         found[source["type"]] = [{k: ad[k] for k in ("key", "title", "company", "location", "url", "posted", "text", "remote")} for ad in ads]
     return {
@@ -193,7 +203,7 @@ def make():
         "html": [{"html": h, "text": sources.plain(h)} for h in HTML],
         "ratings": [rate(*case) for case in RATINGS],
         "places": [{"location": p, "country": c, "open": countries.is_open(p, c)} for p in PLACES for c in ("", "DE", "US", "GB", "CR", "CH", "IN", "PG")],
-        "sites": {c: [s["type"] for s in sources.site_searches(TITLE, c)] for c in ("", "DE", "SE", "US")},
+        "sites": {c: [s["type"] for s in sources.site_searches(TITLE, c)] for c in ("", "DE", "SE", "US", "CH", "ES")},
         "search": {"title": TITLE, "wanted": WORDS, "country": COUNTRY, "answers": ANSWERS, "found": found},
     }
 

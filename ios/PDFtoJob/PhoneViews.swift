@@ -76,7 +76,7 @@ struct WishesView: View {
             Section {
                 Button("Find jobs", action: find).bold().disabled(busy || wishes.title.count < 3)
             } footer: {
-                Text("The app asks job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), Arbetsförmedlingen (Sweden).")
+                Text("The app asks job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia).")
             }
         }
         .navigationTitle("Your CV")

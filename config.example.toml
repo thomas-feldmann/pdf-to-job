@@ -16,7 +16,8 @@
 #
 # Job sites for all companies, see "Job sites" in the README. The upload of your CV adds them for you.
 #   himalayas, jobicy, arbetsformedlingen  need  search = "Job title"
-#   remoteok, workingnomads, germantechjobs, berlinstartupjobs  give their newest ads
+#   remoteok, workingnomads, germantechjobs, berlinstartupjobs, swissdevjobs, devitjobs-uk, devitjobs-us,
+#   devitjobs-fr, devitjobs-nl, feinaactiva  give their newest ads
 #   himalayas, jobicy, remoteok, workingnomads  also take  country = "DE"  (or any other two letters of a country)
 # board is any name of your choice here, for example  board = "linux-admin"
 [[sources]]

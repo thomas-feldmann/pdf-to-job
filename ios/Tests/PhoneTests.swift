@@ -49,7 +49,7 @@ final class PhoneTests: XCTestCase {
     }
 
     func testSources() async throws {
-        let wanted: (String) -> Bool = { title in self.cases.search.wanted.contains { title.contains($0) } }
+        let wanted: (String) -> Bool = { title in self.cases.search.wanted.contains { title.range(of: $0, options: .caseInsensitive) != nil } }
         for source in Source.allCases {
             let ads = try await source.ads(title: cases.search.title, country: cases.search.country, wanted: wanted, pause: 0, get: Self.fake)
             XCTAssertEqual(ads, cases.search.found[source.rawValue], source.name)
