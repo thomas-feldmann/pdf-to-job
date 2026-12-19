@@ -1,0 +1,114 @@
+import SwiftUI
+
+/// First screen without a server, and later the settings.
+struct ServerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("server") private var server = ""
+    @State private var input = ""
+    @State private var message = ""
+    @State private var busy = false
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        Form {
+            Section {
+                Text("This app shows the ads from your own PDF-to-Job server. Start it on your computer or home server so that your home network can reach it:")
+                Text("python3 -m pdftojob serve --host 0.0.0.0").font(.callout.monospaced()).textSelection(.enabled)
+            }
+            Section("Address of the server") {
+                TextField("192.168.1.5:8080", text: $input)
+                    .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.go).focused($typing).onSubmit(connect)
+                    .accessibilityIdentifier("address")
+                Button("Connect", action: connect).disabled(busy || input.isEmpty)
+                if !message.isEmpty { Text(message) }
+            }
+            if !server.isEmpty { NotificationSection() }
+            Section {
+                Text("PDF-to-Job has no login. Use it only in a network you trust.").foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle(server.isEmpty ? "PDF-to-Job" : "Settings")
+        .toolbar {
+            if !server.isEmpty { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .onAppear { if input.isEmpty { input = server } }
+    }
+
+    private func connect() {
+        guard !busy else { return }
+        typing = false
+        guard let address = cleanAddress(input) else {
+            message = "This is not a valid address."
+            return
+        }
+        busy = true
+        message = "Connecting…"
+        Task {
+            do {
+                _ = try await Api(server: address).fetchState()
+                let changed = address != server
+                message = "Connected."
+                server = address
+                if changed { try await Notifier.serverChanged() }
+                dismiss()
+            } catch {
+                message = error.localizedDescription
+            }
+            busy = false
+        }
+    }
+}
+
+/// Choose from how many stars on a new ad causes a notification.
+private struct NotificationSection: View {
+    @AppStorage("stars") private var stars = 0
+    @State private var message = ""
+
+    var body: some View {
+        Section {
+            Picker("New ads", selection: Binding(get: { stars }, set: choose)) {
+                Text("Off").tag(0)
+                Text("3 stars and up").tag(3)
+                Text("4 stars and up").tag(4)
+                Text("5 stars").tag(5)
+            }
+            if stars > 0 { Button("Check now", action: check) }
+            if !message.isEmpty { Text(message) }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            Text("The app asks your server for new ads every few hours, as long as it can reach it. iOS decides the exact time and may wait much longer if you rarely open the app. The server itself must read the job boards regularly.")
+        }
+    }
+
+    private func choose(_ value: Int) {
+        Task {
+            if value > 0, !(await Notifier.askPermission()) {
+                message = "iOS does not allow notifications for this app. You can change this in the iOS settings."
+                return
+            }
+            do {
+                try await Notifier.choose(value)
+                message = value == 0 ? "Notifications are off." : "Saved. New ads are reported from now on."
+            } catch {
+                message = "Not saved. \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func check() {
+        Task {
+            do {
+                let count = try await Notifier.check()
+                if !(await Notifier.allowed()) {
+                    message = "iOS does not allow notifications for this app."
+                } else {
+                    message = count == 0 ? "No new ads." : "Reported: \(count)"
+                }
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+}
