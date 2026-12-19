@@ -54,9 +54,9 @@ PDF-to-Job shows your CV in eight designs right after the upload. Click one to u
 <img src="docs/android-notification.png" width="30%" alt="Android app: notification about a new ad with four stars">
 </p>
 
-[![Video: the Android app explained in two minutes, with sound](docs/android-video.png)](docs/android-app.mp4)
+[![Video: the Android app explained in two minutes, with sound](docs/android-video.png)](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)
 
-**[Watch the video](docs/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data.
+**[Watch the video](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data.
 
 **[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 1.5 MB)
 
