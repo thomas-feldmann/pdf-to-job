@@ -6,6 +6,13 @@ enum Phone {
     static let privacy = "Your CV stays on this phone and is not stored. Only the job title is sent to the job search of the Federal Employment Agency."
 }
 
+/// Apple wants the privacy policy to be reachable in the app.
+struct PrivacyLink: View {
+    var body: some View {
+        Link("Privacy policy", destination: URL(string: "https://feldmann-thomas.de/pdf-to-job-privacy.html")!)
+    }
+}
+
 /// First screen: with a CV on this phone, or with a server.
 struct StartView: View {
     var body: some View {
@@ -21,6 +28,7 @@ struct StartView: View {
             } footer: {
                 Text("For people who run PDF-to-Job on a computer at home. It reads the job boards of single companies, too.")
             }
+            Section { PrivacyLink() }
         }
         .navigationTitle("PDF-to-Job")
     }
@@ -152,6 +160,7 @@ struct PhoneSettings: View {
             } footer: {
                 Text("Deletes your CV data, all ads and your notes from this phone.")
             }
+            Section { PrivacyLink() }
         }
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

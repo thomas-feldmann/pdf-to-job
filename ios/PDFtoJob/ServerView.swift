@@ -28,6 +28,7 @@ struct ServerView: View {
             if isSettings {
                 NotificationSection(explanation: "The app asks your server for new ads every few hours, as long as it can reach it. iOS decides the exact time and may wait much longer if you rarely open the app. The server itself must read the job boards regularly.")
                 Section { NavigationLink("Use your CV without a server") { WishesView() } }
+                Section { PrivacyLink() }
             }
             Section {
                 Text("PDF-to-Job has no login. Use it only in a network you trust.").foregroundStyle(.secondary)

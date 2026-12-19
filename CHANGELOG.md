@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- iPhone app: link to the [privacy policy](https://feldmann-thomas.de/pdf-to-job-privacy.html), privacy manifest and a script for the upload to App Store Connect.
+
 ## 1.1 (2026-12-19)
 
 - The phone apps work without a server: choose the PDF of your CV on the phone and get rated ads. The CV does not leave the phone.
