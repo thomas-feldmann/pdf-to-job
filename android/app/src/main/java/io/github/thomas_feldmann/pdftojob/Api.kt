@@ -24,14 +24,16 @@ data class Details(
 
 data class FetchState(val running: Boolean, val done: Int, val total: Int, val errors: List<String>)
 
-/** Talks to the JSON interface of a PDF-to-Job server. Nothing is stored on the phone except its address. */
-class Api(private val server: String) {
-    suspend fun jobs(search: String, stars: Int, status: String): List<Job> {
+/** Talks to the JSON interface of a PDF-to-Job server. The app stores only its address. */
+class Api(private val server: String) : Backend {
+    override val local = false
+
+    override suspend fun jobs(search: String, stars: Int, status: String): List<Job> {
         val query = "q=${URLEncoder.encode(search, "UTF-8")}&stars=$stars&status=$status"
         return request("/api/jobs?$query") { JSONArray(it).objects().map(::job) }
     }
 
-    suspend fun details(id: Long): Details = request("/api/jobs/$id") { body ->
+    override suspend fun details(id: Long): Details = request("/api/jobs/$id") { body ->
         val o = JSONObject(body)
         val salary = listOf("salary_from", "salary_to").filter { !o.isNull(it) && o.getLong(it) > 0 }
             .map { "%,d".format(java.util.Locale.ENGLISH, o.getLong(it)) }.distinct().joinToString(" to ")
@@ -48,13 +50,15 @@ class Api(private val server: String) {
         )
     }
 
-    suspend fun change(id: Long, field: String, value: Any?) {
+    override suspend fun change(id: Long, field: String, value: Any?) {
         request("/api/jobs/$id", JSONObject().put(field, value ?: JSONObject.NULL)) { }
     }
 
-    suspend fun startFetch(): FetchState = request("/api/fetch", JSONObject(), ::fetchState)
+    override suspend fun startFetch(): FetchState = request("/api/fetch", JSONObject(), ::fetchState)
 
-    suspend fun fetchState(): FetchState = request("/api/fetch", null, ::fetchState)
+    override suspend fun fetchState(): FetchState = request("/api/fetch", null, ::fetchState)
+
+    override fun cvPage(id: Long) = "$server/cv?job=$id"
 
     private fun fetchState(body: String): FetchState {
         val o = JSONObject(body)
@@ -108,7 +112,3 @@ fun cleanAddress(input: String): String? {
         null
     }
 }
-
-private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
-
-private fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObject(it) }

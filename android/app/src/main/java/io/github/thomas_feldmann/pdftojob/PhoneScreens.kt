@@ -1,0 +1,215 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package io.github.thomas_feldmann.pdftojob
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val PRIVACY = "Your CV stays on this phone. Only the job title is sent to the job search of the Federal Employment Agency."
+private const val SOURCES = "The ads come from the German Federal Employment Agency and from Arbeitnow. These sources mainly cover Germany."
+
+/** A screen with a title bar and text that scrolls. */
+@Composable
+private fun Sheet(title: String, back: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    Scaffold(topBar = {
+        TopAppBar(title = { Text(title) }, navigationIcon = { if (back != null) TextButton(back) { Text("Back") } })
+    }) { inner ->
+        Column(
+            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
+        )
+    }
+}
+
+@Composable
+private fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+
+@Composable
+private fun Small(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun WelcomeScreen(useCv: () -> Unit, useServer: () -> Unit) = Sheet("PDF-to-Job", null) {
+    Title("Find jobs that fit your CV")
+    Text("Choose the PDF of your CV. The app finds job ads for it and rates them with up to five stars.")
+    Button(useCv, Modifier.fillMaxWidth()) { Text("Use your CV") }
+    Small(PRIVACY)
+    Small(SOURCES)
+    Text("Do you run PDF-to-Job on your own computer or home server? Then the app can show the ads from there.", Modifier.padding(top = 18.dp))
+    OutlinedButton(useServer, Modifier.fillMaxWidth()) { Text("Connect to your own server") }
+}
+
+/** Choose a PDF and check what was found in it. With edit, only the fields are shown. */
+@Composable
+fun CvScreen(current: Wishes?, edit: Boolean, back: () -> Unit, save: (Wishes) -> Unit) {
+    val context = LocalContext.current
+    var checking by rememberSaveable { mutableStateOf(edit) }
+    var file by rememberSaveable { mutableStateOf<String?>(null) }
+    var message by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf(current?.title ?: "") }
+    var titles by rememberSaveable { mutableStateOf(current?.titles.lines()) }
+    var skills by rememberSaveable { mutableStateOf(current?.skills.lines()) }
+    var near by rememberSaveable { mutableStateOf(current?.near.lines()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) file = it.toString() }
+
+    // The address of the file is remembered, so that reading starts again if the phone is turned.
+    LaunchedEffect(file) {
+        val uri = file ?: return@LaunchedEffect
+        try {
+            val found = readCv(context, Uri.parse(uri))
+            title = found.title
+            titles = found.titles.lines()
+            skills = found.skills.lines()
+            message = if (found.title.isEmpty()) "No job title was found. Please enter it." else ""
+        } catch (e: PdfError) {
+            message = "${e.message} You can fill in the fields yourself."
+        }
+        checking = true
+        file = null
+    }
+    fun pick() {
+        try {
+            picker.launch(arrayOf("application/pdf"))
+        } catch (e: ActivityNotFoundException) {
+            message = "This phone has no app to choose files. You can fill in the fields yourself."
+            checking = true
+        }
+    }
+
+    if (file != null || !checking) {
+        Sheet("PDF-to-Job", back) {
+            Title("Use your CV")
+            Text("Choose the PDF of your CV. The app looks for your job titles and skills, and you can correct them before the search.")
+            Button(::pick, enabled = file == null) { Text("Choose PDF") }
+            if (file != null) Text("Reading your CV…")
+            TextButton({ checking = true }, enabled = file == null) { Text("Fill in the fields without a PDF") }
+            Small(PRIVACY)
+        }
+        return
+    }
+    Sheet("PDF-to-Job", back) {
+        Title(if (edit) "Change your wishes" else "Check what was found")
+        if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Job title") },
+            supportingText = { Text("The search uses this title.") })
+        Lines("Earlier job titles", "One per line", titles) { titles = it }
+        Lines("Skills", "One per line. Every skill named in an ad adds a little to its rating.", skills) { skills = it }
+        Lines("Places nearby (optional)", "One per line. Ads from other places get at most 3 stars.", near) { near = it }
+        Button({
+            val wishes = Wishes(title.oneLine(), titles.entries(), skills.entries(), near.entries())
+            if (wishes.title.size !in 3..100) message = "Please enter a job title with 3 to 100 letters."
+            else if (listOf(wishes.titles, wishes.skills, wishes.near).any { it.size > 100 }) message = "Please enter at most 100 lines in each field."
+            else save(wishes)
+        }) { Text("Find jobs") }
+        Small(PRIVACY)
+        Small(SOURCES)
+    }
+}
+
+@Composable
+private fun Lines(label: String, help: String, value: String, change: (String) -> Unit) {
+    OutlinedTextField(value, change, Modifier.fillMaxWidth(), label = { Text(label) }, supportingText = { Text(help) }, minLines = 2, maxLines = 10)
+}
+
+private fun List<String>?.lines() = orEmpty().joinToString("\n")
+
+private fun String.entries() = lines().map { it.oneLine() }.filter { it.isNotEmpty() }.distinct()
+
+private suspend fun readCv(context: Context, uri: Uri): Wishes {
+    val data = try {
+        withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { readLimited(it, MAX_PDF_BYTES) ?: throw PdfError("The file is larger than 20 MB.") } }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: PdfError) {
+        throw e
+    } catch (e: Exception) { // Other apps deliver the file, and their errors can be of any kind.
+        null
+    } ?: throw PdfError("The file cannot be opened.")
+    val text = pdfText(context, data)
+    return withContext(Dispatchers.Default) { parseCv(text) }
+}
+
+/** The settings of the mode without a server. */
+@Composable
+fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, choosePdf: () -> Unit, useServer: () -> Unit, licences: () -> Unit, deleted: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val wishes by produceState<Wishes?>(null, jobs) { value = try { jobs.wishes() } catch (e: ApiError) { null } }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    Sheet("Settings", back) {
+        Title("Your wishes")
+        wishes?.let { Text(listOf(it.title, count(it.titles.size, "earlier title"), count(it.skills.size, "skill"), count(it.near.size, "place")).joinToString(" · ")) }
+        Button(change) { Text("Change your wishes") }
+        OutlinedButton(choosePdf) { Text("Choose another PDF") }
+        Messages(local = true)
+        Text("Server", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Text("The app can also show the ads from your own PDF-to-Job server. The ads on this phone are kept.")
+        OutlinedButton(useServer) { Text("Connect to your own server") }
+        Text("Your data", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Text("$PRIVACY The app does not keep the PDF. It stores your wishes and the ads, and no backup contains them.")
+        OutlinedButton({ asking = true }) { Text("Delete everything") }
+        TextButton(licences) { Text("Licences") }
+    }
+    if (asking) AlertDialog(
+        { asking = false }, title = { Text("Delete everything?") },
+        text = { Text("Your wishes, all ads, status, ratings and notes are deleted from this phone.") },
+        confirmButton = {
+            TextButton({
+                asking = false
+                scope.launch {
+                    Notify.forget(context.applicationContext)
+                    jobs.deleteAll()
+                    deleted()
+                }
+            }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton({ asking = false }) { Text("Cancel") } },
+    )
+}
+
+private fun count(number: Int, what: String) = "$number $what${if (number == 1) "" else "s"}"
+
+@Composable
+fun LicencesScreen(back: () -> Unit) = Sheet("Licences", back) {
+    val context = LocalContext.current
+    val text = remember { context.resources.openRawResource(R.raw.licences).use { it.readBytes().decodeToString() } }
+    text.split("\n\n").forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+}

@@ -27,7 +27,10 @@ const val SHOW_LIST = -1L
 
 fun settings(context: Context): SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-/** Asks the server every three hours for new ads. There is no push service and no other company involved. */
+/**
+ * Looks for new ads: asks the own server every three hours, or searches without a server every twelve hours.
+ * There is no push service and no other company involved.
+ */
 object Notify {
     fun allowed(context: Context): Boolean =
         context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() && (Build.VERSION.SDK_INT < 33 ||
@@ -43,30 +46,44 @@ object Notify {
         }
         val newest = newest(context, stars)
         settings(context).edit().putInt("stars", stars).putLong("newest", newest).apply()
-        val request = PeriodicWorkRequestBuilder<NewAdsWorker>(3, TimeUnit.HOURS).setInitialDelay(3, TimeUnit.HOURS)
+        val hours = if (backend(context)?.local == true) 12L else 3L // The public job sites are asked less often.
+        val request = PeriodicWorkRequestBuilder<NewAdsWorker>(hours, TimeUnit.HOURS).setInitialDelay(hours, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    /** Another server counts its ads differently, so start again from what is there. */
-    suspend fun serverChanged(context: Context) = choose(context, settings(context).getInt("stars", 0))
+    /** Another server or this phone counts its ads differently, so start again from what is there. */
+    suspend fun sourceChanged(context: Context) = choose(context, settings(context).getInt("stars", 0))
 
     private suspend fun newest(context: Context, stars: Int): Long {
-        val server = settings(context).getString("server", null) ?: return 0
-        return Api(server).jobs("", stars, "").maxOfOrNull { it.id } ?: 0
+        val ads = backend(context) ?: return 0
+        if (ads is LocalJobs) ads.markSeen() // It keeps the number itself.
+        return ads.jobs("", stars, "").maxOfOrNull { it.id } ?: 0
+    }
+
+    /** Stops the messages and forgets all settings. */
+    fun forget(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK)
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        settings(context).edit().clear().apply()
     }
 
     /** Reports new ads and returns their number. */
     suspend fun check(context: Context): Int {
         val store = settings(context)
-        val server = store.getString("server", null) ?: return 0
+        val ads = backend(context) ?: return 0
         val stars = store.getInt("stars", 0)
         if (stars == 0) return 0
         val last = store.getLong("newest", 0)
-        val found = Api(server).jobs("", stars, "").filter { it.id > last && it.status == "new" }
+        val found = if (ads is LocalJobs) {
+            val errors = ads.search()
+            ads.unseen(stars).also { if (it.isEmpty() && errors.isNotEmpty()) throw ApiError(errors.joinToString("; ") + ". Is the phone online?") }
+        } else {
+            ads.jobs("", stars, "").filter { it.id > last && it.status == "new" }
+        }
         if (found.isEmpty() || !allowed(context)) return 0
         show(context, found)
-        store.edit().putLong("newest", found.maxOf { it.id }).apply()
+        if (ads is LocalJobs) ads.markSeen() else store.edit().putLong("newest", found.maxOf { it.id }).apply()
         return found.size
     }
 
@@ -96,7 +113,7 @@ class NewAdsWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
         try {
             Notify.check(applicationContext)
         } catch (e: ApiError) {
-            // Not at home or the server is off. The next run will find the same ads.
+            // No network, not at home, or the server is off. The next run will find the same ads.
         }
         return Result.success()
     }
