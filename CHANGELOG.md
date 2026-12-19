@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The video about the Android app has a more natural voice.
+
 ## 1.0 (2026-12-19)
 
 First version under the new name.
