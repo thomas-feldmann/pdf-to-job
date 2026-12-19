@@ -25,28 +25,46 @@ final class Navigation: ObservableObject {
     static let shared = Navigation()
     @Published var path: [Int] = []
     @Published var showSettings = false
+    @Published private(set) var round = 0
+
+    /// Shows a fresh list, for example after a change of the server or the CV.
+    func startAgain() {
+        showSettings = false
+        path = []
+        round += 1
+    }
+}
+
+/// Where the ads come from at the moment, or nil on the first start.
+func currentSource() -> (any JobSource)? {
+    let store = UserDefaults.standard
+    if store.bool(forKey: "phone") { return Phone.jobs }
+    return store.string(forKey: "server").flatMap { $0.isEmpty ? nil : Api(server: $0) }
 }
 
 struct RootView: View {
     @AppStorage("server") private var server = ""
+    @AppStorage("phone") private var phone = false
     @ObservedObject private var navigation = Navigation.shared
     @State private var changes = 0
 
     var body: some View {
         Group {
-            if server.isEmpty {
-                NavigationStack { ServerView() }
-            } else {
+            if let source = phone ? Phone.jobs : server.isEmpty ? nil : Api(server: server) as any JobSource {
                 NavigationStack(path: $navigation.path) {
-                    ListView(api: Api(server: server), changes: changes)
+                    ListView(api: source, changes: changes)
                         .navigationDestination(for: Int.self) { id in
-                            DetailView(api: Api(server: server), id: id) { changes += 1 }
+                            DetailView(api: source, id: id) { changes += 1 }
                         }
                 }
-                .id(server) // Another server: start with a fresh list.
+                .id(navigation.round)
                 .sheet(isPresented: $navigation.showSettings) {
-                    NavigationStack { ServerView() }
+                    NavigationStack {
+                        if phone { PhoneSettings() } else { ServerView(isSettings: true) }
+                    }
                 }
+            } else {
+                NavigationStack { StartView() }
             }
         }
         .tint(.accentColor)

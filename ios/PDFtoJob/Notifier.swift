@@ -2,7 +2,7 @@ import BackgroundTasks
 import SwiftUI
 import UserNotifications
 
-/// Asks the server for new ads from time to time. There is no push service and no other company involved.
+/// Looks for new ads from time to time, on the server or by itself. There is no push service and no other company involved.
 enum Notifier {
     static let task = "io.github.thomas-feldmann.pdftojob.newads"
     private static var store: UserDefaults { .standard }
@@ -30,23 +30,47 @@ enum Notifier {
     static func serverChanged() async throws { try await choose(stars) }
 
     private static func newest(_ stars: Int) async throws -> Int {
-        guard let server = store.string(forKey: "server") else { return 0 }
-        return try await Api(server: server).jobs(stars: stars).map(\.id).max() ?? 0
+        try await currentSource()?.jobs(search: "", stars: stars, status: "").map(\.id).max() ?? 0
     }
 
-    /// iOS decides when the check really happens. Three hours is the earliest time.
+    static func turnOff() {
+        for key in ["stars", "newest", "searched"] { store.removeObject(forKey: key) }
+        planNextCheck()
+    }
+
+    /// The phone itself has looked for ads while the app was open, so the user has seen them.
+    static func searched() {
+        guard store.bool(forKey: "phone") else { return }
+        store.set(Date().timeIntervalSince1970, forKey: "searched")
+        Task { if let newest = try? await newest(0) { store.set(newest, forKey: "newest") } }
+    }
+
+    /// iOS decides when the check really happens. A server is asked after three hours at the earliest. Without one,
+    /// the app asks the job sites itself and waits twelve hours, to be gentle with them.
     static func planNextCheck() {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: task)
         guard stars > 0 else { return }
         let request = BGAppRefreshTaskRequest(identifier: task)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: 3 * 3600)
+        request.earliestBeginDate = store.bool(forKey: "phone")
+            ? max(Date(timeIntervalSince1970: store.double(forKey: "searched") + 12 * 3600), Date(timeIntervalSinceNow: 900))
+            : Date(timeIntervalSinceNow: 3 * 3600)
         try? BGTaskScheduler.shared.submit(request)
     }
 
     /// Reports new ads and returns their number.
     static func check() async throws -> Int {
-        guard stars > 0, let server = store.string(forKey: "server") else { return 0 }
-        let found = adsToReport(try await Api(server: server).jobs(stars: stars), newest: store.integer(forKey: "newest"))
+        guard stars > 0, let source = currentSource() else { return 0 }
+        if let phone = source as? LocalJobs {
+            let isFirst = await phone.lastSearch == nil
+            let state = try await phone.fetchAndWait()
+            if state.done == 0 { throw ApiError(message: state.errors.isEmpty ? "The search was stopped." : state.errors.joined(separator: "; ")) }
+            store.set(Date().timeIntervalSince1970, forKey: "searched")
+            if isFirst { // These ads are the starting point.
+                store.set(try await newest(0), forKey: "newest")
+                return 0
+            }
+        }
+        let found = adsToReport(try await source.jobs(search: "", stars: stars, status: ""), newest: store.integer(forKey: "newest"))
         guard let first = found.first, await allowed() else { return 0 }
         let content = UNMutableNotificationContent()
         content.sound = .default

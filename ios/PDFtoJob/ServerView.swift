@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// First screen without a server, and later the settings.
+/// Connects to a server. Later these are the settings.
 struct ServerView: View {
+    var isSettings = false
     @Environment(\.dismiss) private var dismiss
     @AppStorage("server") private var server = ""
+    @AppStorage("phone") private var phone = false
     @State private var input = ""
     @State private var message = ""
     @State private var busy = false
@@ -12,7 +14,7 @@ struct ServerView: View {
     var body: some View {
         Form {
             Section {
-                Text("This app shows the ads from your own PDF-to-Job server. Start it on your computer or home server so that your home network can reach it:")
+                Text("The app can show the ads from your own PDF-to-Job server. Start it on your computer or home server so that your home network can reach it:")
                 Text("python3 -m pdftojob serve --host 0.0.0.0").font(.callout.monospaced()).textSelection(.enabled)
             }
             Section("Address of the server") {
@@ -23,14 +25,17 @@ struct ServerView: View {
                 Button("Connect", action: connect).disabled(busy || input.isEmpty)
                 if !message.isEmpty { Text(message) }
             }
-            if !server.isEmpty { NotificationSection() }
+            if isSettings {
+                NotificationSection(explanation: "The app asks your server for new ads every few hours, as long as it can reach it. iOS decides the exact time and may wait much longer if you rarely open the app. The server itself must read the job boards regularly.")
+                Section { NavigationLink("Use your CV without a server") { WishesView() } }
+            }
             Section {
                 Text("PDF-to-Job has no login. Use it only in a network you trust.").foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(server.isEmpty ? "PDF-to-Job" : "Settings")
+        .navigationTitle(isSettings ? "Settings" : "Your own server")
         .toolbar {
-            if !server.isEmpty { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            if isSettings { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .onAppear { if input.isEmpty { input = server } }
     }
@@ -47,11 +52,12 @@ struct ServerView: View {
         Task {
             do {
                 _ = try await Api(server: address).fetchState()
-                let changed = address != server
+                let changed = phone || address != server
                 message = "Connected."
                 server = address
+                phone = false
                 if changed { try await Notifier.serverChanged() }
-                dismiss()
+                Navigation.shared.startAgain()
             } catch {
                 message = error.localizedDescription
             }
@@ -61,9 +67,11 @@ struct ServerView: View {
 }
 
 /// Choose from how many stars on a new ad causes a notification.
-private struct NotificationSection: View {
+struct NotificationSection: View {
+    let explanation: String
     @AppStorage("stars") private var stars = 0
     @State private var message = ""
+    @State private var checking = false
 
     var body: some View {
         Section {
@@ -73,12 +81,12 @@ private struct NotificationSection: View {
                 Text("4 stars and up").tag(4)
                 Text("5 stars").tag(5)
             }
-            if stars > 0 { Button("Check now", action: check) }
+            if stars > 0 { Button("Check now", action: check).disabled(checking) }
             if !message.isEmpty { Text(message) }
         } header: {
             Text("Notifications")
         } footer: {
-            Text("The app asks your server for new ads every few hours, as long as it can reach it. iOS decides the exact time and may wait much longer if you rarely open the app. The server itself must read the job boards regularly.")
+            Text(explanation)
         }
     }
 
@@ -98,7 +106,10 @@ private struct NotificationSection: View {
     }
 
     private func check() {
+        checking = true
+        message = "Looking for new ads…"
         Task {
+            defer { checking = false }
             do {
                 let count = try await Notifier.check()
                 if !(await Notifier.allowed()) {

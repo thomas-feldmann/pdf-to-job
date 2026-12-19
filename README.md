@@ -8,7 +8,7 @@ PDF-to-Job collects job ads from company job boards, rates them from 0 to 5 star
 
 Nothing to install, no account. Your CV is not stored: it stays in your browser tab and is deleted as soon as you close the page.
 
-[Run it yourself](#run-it-yourself-with-your-cv) · [Download the Android app](#android-app) · Formerly called Job Scout
+[Run it yourself](#run-it-yourself-with-your-cv) · [Download the Android app](#android-app) · [iPhone app](#iphone-app) · Formerly called Job Scout
 
 ![Upload of a CV: job titles and skills that were found, ready to check](docs/upload.png)
 
@@ -70,6 +70,21 @@ The app shows the ads from your own PDF-to-Job server: search, filters, status, 
 **Notifications:** The app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
 
 The app has no ads and no tracking, and stores only the address of your server and your choice for notifications. Its source code is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
+
+## iPhone app
+
+<p>
+<img src="docs/iphone-list.png" width="30%" alt="iPhone app: list of rated ads">
+<img src="docs/iphone-ad.png" width="30%" alt="iPhone app: an opened ad with the Apply button">
+</p>
+
+The iPhone app can do the same as the Android app, with or without a server. It is not in the App Store, so you build it yourself. You need a Mac with Xcode 16 or newer and a free Apple account:
+
+1. Open [`ios/PDFtoJob.xcodeproj`](ios) in Xcode.
+2. Under **Signing & Capabilities**, choose your own team.
+3. Connect your iPhone and press **Run**. With a free account, Apple lets the app run for seven days. After that, press **Run** again.
+
+It needs iOS 17 or newer. It was tested in the iPhone simulator, not yet on a real iPhone. iOS decides when the app may look for new ads in the background, which can take much longer than on Android.
 
 ## What it does
 
