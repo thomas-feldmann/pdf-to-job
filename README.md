@@ -51,6 +51,34 @@ The container runs as user 1000, which needs write access to `data`. Use cron or
 - **Instead of JSON:** TOML allows comments, so the example file can explain every setting. JSON has no comments, and one extra comma makes the whole file invalid.
 - **Instead of YAML:** Python 3.11 and newer can read TOML without extra packages. YAML needs one, and a wrong indentation can break the file or change its meaning.
 
+## How the crawler works
+
+It is a small API reader rather than a classic web crawler. It does not follow links, read HTML pages, log in or get around any blocks. It only asks the job boards you entered in `config.toml`, through the public JSON addresses the providers offer for this.
+
+`python3 -m jobscout fetch` does this for each board, one after another:
+
+1. **Read the list of ads.** Every provider names its fields differently, so each one has its own small reader in [`jobscout/sources.py`](jobscout/sources.py).
+2. **Bring them into one form:** title, company, location, link, date, full text, remote or not, and salary if given. HTML becomes plain text.
+3. **Store them** in a SQLite database. Each ad has a fixed key made of provider, board and ad number, so a known ad is updated and not stored twice.
+4. **Mark missing ads as closed.** This happens only if the board was read completely. An error never closes ads by mistake.
+
+At the end, all ads are rated with your rules.
+
+| Provider | Requests per run | Details |
+|---|---|---|
+| Greenhouse | 1 per board | The date is the last update, not the first publication |
+| Lever (global and EU) | 1 per board | Also gives the yearly salary, if the company entered one |
+| Ashby | 1 per board | Says directly whether a job is remote |
+| SmartRecruiters | 1 per 100 ads, plus 1 per matching ad | The full text is read only if the title matches one of your rules with positive points and no excluded word |
+
+**Being polite:** It sends one request at a time, waits half a second between boards and between SmartRecruiters requests, and identifies itself as `job-scout (personal job search tool)`.
+
+**When something fails:** A request may wait up to 30 seconds for an answer, and answers over 60 MB are rejected. If a board fails, the error is shown, its stored ads stay as they are, and the next board follows. There is no automatic retry. `fetch` then ends with exit code 1, so cron or a script can notice it.
+
+**Limits:** It does not find companies for you, and it cannot read LinkedIn, Indeed, StepStone or companies' own career pages. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
+
+**Adding a provider:** Write a reader in `jobscout/sources.py`, add it to `READERS` there and to `SOURCE_TYPES` in `jobscout/config.py`.
+
 ## Good to know
 
 - **There is no login.** The page is reachable only from your own computer by default. Do not open it to the internet.
