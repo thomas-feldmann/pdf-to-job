@@ -5,6 +5,7 @@ import json
 import re
 import os
 import sqlite3
+import sys
 import tempfile
 import threading
 import time
@@ -599,6 +600,16 @@ class OnlineTest(unittest.TestCase):
             answer, data = self.call(port, "POST", "/api/cv/read", {"text": CV_DE})
         self.assertEqual((answer.status, "Beispiel" in log.getvalue()), (500, False))
         self.assertIn("RuntimeError", log.getvalue())
+
+
+
+class PhoneCases(unittest.TestCase):
+    def test_cases_for_the_phone_apps_are_current(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import make_phone_cases
+        with mock.patch.object(sources, "time", sources.time):
+            self.assertEqual(make_phone_cases.FILE.read_text(encoding="utf-8"), make_phone_cases.text(),
+                             "run python3 tests/make_phone_cases.py and change both apps")
 
 
 if __name__ == "__main__":
