@@ -44,6 +44,13 @@ docker compose exec jobscout python -m jobscout --config /data/config.toml --db 
 
 The container runs as user 1000, which needs write access to `data`. Use cron or a systemd timer to run `fetch` regularly. Once or twice a day is enough.
 
+### Why TOML for the settings?
+
+`config.toml` holds your job boards, places and rating rules. TOML is a plain text format for settings.
+
+- **Instead of JSON:** TOML allows comments, so the example file can explain every setting. JSON has no comments, and one extra comma makes the whole file invalid.
+- **Instead of YAML:** Python 3.11 and newer can read TOML without extra packages. YAML needs one, and a wrong indentation can break the file or change its meaning.
+
 ## Good to know
 
 - **There is no login.** The page is reachable only from your own computer by default. Do not open it to the internet.

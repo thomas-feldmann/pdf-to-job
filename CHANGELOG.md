@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: explain why the settings use TOML and not JSON or YAML.
+
 ## 0.1.0 (2026-12-19)
 
 - First public version, written anew from a private tool.
