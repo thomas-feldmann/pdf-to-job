@@ -101,6 +101,40 @@ This comes from Git and the network drive, not from Job Scout. I have not found 
 
 Keep the database on a local disk too, for example with `--db ~/jobs.db`. SQLite [advises against network drives](https://www.sqlite.org/useovernet.html), because unreliable file locking can damage the database.
 
+## Other tools you can host yourself
+
+Many other projects do more than this one. The table is based on their own descriptions as of 19 December 2026. I have not installed them for this comparison, so check their pages before you decide.
+
+| Project | Where the ads come from | How ads are rated | Runs with | Strong at |
+|---|---|---|---|---|
+| **Job Scout** | Greenhouse, Lever, Ashby, SmartRecruiters | Your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed |
+| [boardwatch](https://github.com/mit112/boardwatch) | 10 providers, including Workday and Workable, plus Amazon, Apple and TikTok | Match with your profile, with reasons; AI optional | Python or Docker, SQLite | Quotes hard requirements such as visa or degree, sends notifications |
+| [jobHunt](https://github.com/xcarolan/jobhunt) | Greenhouse, Lever, Ashby, Workday | Formula based on skills and experience | Docker, PostgreSQL | Finds a company's job board, email and Slack alerts, contacts |
+| [JobSync](https://github.com/Gsync/jobsync) | Greenhouse, Lever, Ashby, with a company directory | Local score first, then AI | Docker, PostgreSQL | Tracking applications, interviews, contacts and resumes |
+| [JobOps](https://github.com/DaKheera47/job-ops) | LinkedIn, Indeed, Glassdoor and more than 10 others | AI, 0 to 100 | Docker | Many large job sites, tailored CVs, reads replies from Gmail |
+| [JobSentinel](https://github.com/cboyd0319/JobSentinel) | Public feeds, career pages, regional boards | On your computer; external AI optional | Desktop app | Signs of fake or outdated ads, salary, alerts |
+| [career-ops](https://github.com/career-ops-hq/career-ops) | Ashby, Greenhouse, Lever and a shared map of companies | AI, 1 to 5 | AI tools such as Claude Code | CVs, cover letters and interview preparation |
+
+**Job Scout fits if** you already know which companies interest you, want to see exactly why an ad got its stars, and do not want to set up AI, accounts or a database server.
+
+**Another tool fits better if** you want to search LinkedIn or Indeed, get alerts, or have CVs and cover letters written.
+
+### What is still missing here
+
+These are gaps, not promises:
+
+- **Alerts:** no message by email, Discord or similar when a good new ad appears.
+- **More sources:** Workday, Workable, Personio and Recruitee, for example.
+- **Finding boards:** you have to look up each board name yourself. Pasting the address of a careers page is not enough.
+- **Built-in schedule:** regular runs need cron or a systemd timer.
+- **Settings in the browser:** boards and rules can only be changed in `config.toml`.
+- **Duplicates:** the same job posted once per city appears several times.
+- **More about applications:** no dates for interviews or reminders, no contacts, no files and no statistics.
+- **Export and backup:** there is no button for it. To back up, stop the program and copy the database file.
+- **Login:** there is none, so the page is not meant for several people or the open internet.
+- **Easy installation:** no package on PyPI and no ready-made Docker image.
+- **Retries:** a board that fails is read again only on the next run.
+
 ## How it was made
 
 I built this with AI tools (Claude Code) for my own job search. I decided what it should do, set the rules and use it. The AI wrote the code, and I am still learning Python. The version I use at home has more sources and is tailored to me. This one was written anew to share.
