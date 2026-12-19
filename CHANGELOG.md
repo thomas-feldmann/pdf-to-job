@@ -3,6 +3,7 @@
 ## Unreleased
 
 - README: explain why the settings use TOML and not JSON or YAML.
+- README: describe the occasional Git error on NFS shares and recommend a local disk for the database.
 
 ## 0.1.0 (2026-12-19)
 

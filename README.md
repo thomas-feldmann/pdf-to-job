@@ -58,6 +58,21 @@ The container runs as user 1000, which needs write access to `data`. Use cron or
 - The rating is a filter, not a judgement. Read the ads yourself.
 - Salary counts only if the job board gives it as a separate yearly value. At the moment only Lever does.
 
+### Project folder on a network drive (NFS)
+
+I keep this folder on an NFS share. Now and then, Git stops there with this message:
+
+```
+fatal: Unable to read current working directory: No such file or directory
+```
+
+This comes from Git and the network drive, not from Job Scout. I have not found the exact cause. Two things helped me:
+
+- Run Git from a local folder: `git -C /path/to/job-scout status`
+- Or work in a clone on a local disk.
+
+Keep the database on a local disk too, for example with `--db ~/jobs.db`. SQLite [advises against network drives](https://www.sqlite.org/useovernet.html), because unreliable file locking can damage the database.
+
 ## How it was made
 
 I built this with AI tools (Claude Code) for my own job search. I decided what it should do, set the rules and use it. The AI wrote the code, and I am still learning Python. The version I use at home has more sources and is tailored to me. This one was written anew to share.
