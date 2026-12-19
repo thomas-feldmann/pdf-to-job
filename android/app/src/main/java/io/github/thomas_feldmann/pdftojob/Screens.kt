@@ -69,13 +69,12 @@ import kotlinx.coroutines.launch
 private val Statuses = listOf("new", "saved", "applied", "interview", "offer", "rejected", "hidden")
 
 @Composable
-fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit) {
+fun ServerScreen(current: String, first: Boolean, cancel: () -> Unit, withoutServer: () -> Unit, save: (String) -> Unit) {
     var input by rememberSaveable { mutableStateOf(current) }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    val context = LocalContext.current.applicationContext
     fun connect() {
         focus.clearFocus() // Closes the keyboard, which would cover the message below.
         val address = cleanAddress(input)
@@ -89,7 +88,6 @@ fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit)
             try {
                 Api(address).fetchState()
                 save(address)
-                if (address != current) Notify.serverChanged(context)
             } catch (e: ApiError) {
                 message = e.message ?: ""
             }
@@ -101,7 +99,7 @@ fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit)
             Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(if (cancel == null) "Connect to your server" else "Server", style = MaterialTheme.typography.headlineSmall)
+            Text(if (first) "Connect to your server" else "Server", style = MaterialTheme.typography.headlineSmall)
             Text("This app shows the ads from your own PDF-to-Job server. Start it on your computer or home server so that your home network can reach it:")
             Text("python3 -m pdftojob serve --host 0.0.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(
@@ -112,22 +110,24 @@ fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(::connect, enabled = !busy && input.isNotBlank()) { Text("Connect") }
-                if (cancel != null) TextButton(cancel) { Text("Cancel") }
+                TextButton(cancel) { Text("Cancel") }
             }
             if (message.isNotEmpty()) Text(message)
-            if (cancel != null) Messages()
+            if (!first) Messages(local = false)
             Text("PDF-to-Job has no login. Use it only in a network you trust.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!first) OutlinedButton(withoutServer) { Text("Use your CV without a server") }
         }
     }
 }
 
 /** Choose from how many stars on a new ad causes a notification. */
 @Composable
-private fun Messages() {
+fun Messages(local: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var stars by remember { mutableIntStateOf(settings(context).getInt("stars", 0)) }
     var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
     var asked by rememberSaveable { mutableIntStateOf(0) }
     fun choose(value: Int) {
         scope.launch {
@@ -144,7 +144,8 @@ private fun Messages() {
         if (granted) choose(asked) else message = "Android does not allow notifications for this app. You can change this in the Android settings."
     }
     Text("Notifications", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-    Text("The app asks your server every three hours for new ads, as long as it can reach it. The server itself must read the job boards regularly.")
+    Text(if (local) "The app searches by itself about twice a day and reports new ads. Android decides the exact moment."
+    else "The app asks your server every three hours for new ads, as long as it can reach it. The server itself must read the job boards regularly.")
     Choice(if (stars == 0) "Off" else "New ads: $stars stars and up", listOf(0 to "Off", 3 to "3 stars and up", 4 to "4 stars and up", 5 to "5 stars")) {
         asked = it
         if (it == 0 || Notify.allowed(context)) choose(it)
@@ -153,6 +154,8 @@ private fun Messages() {
     }
     if (stars > 0) OutlinedButton({
         scope.launch {
+            busy = true
+            message = if (local) "Searching…" else ""
             message = try {
                 val count = Notify.check(context.applicationContext)
                 if (!Notify.allowed(context)) "Android does not allow notifications for this app."
@@ -160,13 +163,14 @@ private fun Messages() {
             } catch (e: ApiError) {
                 e.message ?: ""
             }
+            busy = false
         }
-    }) { Text("Check now") }
+    }, enabled = !busy) { Text("Check now") }
     if (message.isNotEmpty()) Text(message)
 }
 
 @Composable
-fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) -> Unit) {
+fun ListScreen(api: Backend, changes: Int, openSettings: () -> Unit, open: (Long) -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     var stars by rememberSaveable { mutableIntStateOf(0) }
     var status by rememberSaveable { mutableStateOf("") }
@@ -188,11 +192,14 @@ fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) ->
         }
         refreshing = false
     }
+    // "Find jobs" started a search. It may be over already, for example without a network.
+    LaunchedEffect(Unit) { if (api.local && api.fetchState().total > 0) fetching = true }
     LaunchedEffect(fetching) {
         try {
             while (fetching) {
                 val s = api.fetchState()
-                progress = if (s.running) "Reading job boards… ${s.done + s.errors.size} of ${s.total} done."
+                progress = if (s.total == 0 && api.local) "" // The app was closed during the search.
+                else if (s.running) "Reading job boards… ${s.done + s.errors.size} of ${s.total} done."
                 else "Finished: ${s.done} of ${s.total} sources read." + if (s.errors.isEmpty()) "" else " Problems: ${s.errors.joinToString("; ")}"
                 reload++
                 if (s.running) delay(2_000) else fetching = false
@@ -215,7 +222,7 @@ fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) ->
                     }
                 }
             }) { Text("Look for new ads") }
-            TextButton(changeServer) { Text("Settings") }
+            TextButton(openSettings) { Text("Settings") }
         })
     }) { inner ->
         PullToRefreshBox(refreshing, { refreshing = true; reload++ }, Modifier.padding(top = inner.calculateTopPadding()).fillMaxSize()) {
@@ -236,6 +243,8 @@ fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) ->
                             error.ifEmpty { if (count == null) "Loading…" else if (count == 1) "1 ad" else "$count ads" },
                             color = if (error.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                         )
+                        if (api.local && count == 0 && !fetching && error.isEmpty() && search.isEmpty() && stars == 0 && status.isEmpty())
+                            Text("Tap \"Look for new ads\" to search again, or change your job title in the settings.")
                     }
                 }
                 items(jobs.orEmpty(), key = { it.id }) { job -> JobCard(job) { open(job.id) } }
@@ -255,7 +264,7 @@ private fun JobCard(job: Job, open: () -> Unit) {
             Text(listOf(job.company, job.location).filter { it.isNotBlank() }.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Stars(job.stars)
-                val tags = listOfNotNull(job.status.takeIf { it != "new" }, "+${job.places - 1} more".takeIf { job.places > 1 }, "closed".takeIf { job.closed })
+                val tags = listOfNotNull(job.status.takeIf { it != "new" }, "+${job.places - 1} more".takeIf { job.places > 1 }, "closed".takeIf { job.closed }, job.site.ifEmpty { null })
                 if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
@@ -271,7 +280,7 @@ private fun Stars(count: Int) {
 }
 
 @Composable
-private fun <T> Choice(label: String, options: List<Pair<T, String>>, choose: (T) -> Unit) {
+internal fun <T> Choice(label: String, options: List<Pair<T, String>>, choose: (T) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ expanded = true }) { Text("$label ▾") }
@@ -282,7 +291,7 @@ private fun <T> Choice(label: String, options: List<Pair<T, String>>, choose: (T
 }
 
 @Composable
-fun DetailScreen(api: Api, server: String, id: Long, close: () -> Unit, show: (Long) -> Unit, changed: () -> Unit) {
+fun DetailScreen(api: Backend, id: Long, close: () -> Unit, show: (Long) -> Unit, changed: () -> Unit) {
     var details by remember(id) { mutableStateOf<Details?>(null) }
     var message by remember(id) { mutableStateOf("Loading…") }
     val scope = rememberCoroutineScope()
@@ -322,14 +331,14 @@ fun DetailScreen(api: Api, server: String, id: Long, close: () -> Unit, show: (L
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (message.isNotEmpty()) Text(message)
-                details?.let { Ad(it, server, show, ::save, ::hint) }
+                details?.let { AdPage(it, api.cvPage(id), show, ::save, ::hint) }
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.Ad(d: Details, server: String, show: (Long) -> Unit, save: (String, Any?, String) -> Unit, say: (String) -> Unit) {
+private fun ColumnScope.AdPage(d: Details, cvPage: String?, show: (Long) -> Unit, save: (String, Any?, String) -> Unit, say: (String) -> Unit) {
     val context = LocalContext.current
     var asked by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable(d.note) { mutableStateOf(d.note) }
@@ -337,6 +346,7 @@ private fun ColumnScope.Ad(d: Details, server: String, show: (Long) -> Unit, sav
 
     Text(d.job.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
     Text(d.facts, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (d.job.site.isNotEmpty() && d.url.isNotEmpty()) TextButton({ page(d.url) }, contentPadding = PaddingValues(0.dp)) { Text("Source: ${d.job.site}") }
     Stars(d.job.stars)
     val applied = d.job.status !in listOf("new", "saved", "hidden")
     if (asked && !applied) {
@@ -349,7 +359,7 @@ private fun ColumnScope.Ad(d: Details, server: String, show: (Long) -> Unit, sav
             else if (!asked) Button({ if (page(d.url)) asked = true }) { Text("Apply") }
             else OutlinedButton({ page(d.url) }) { Text("Open the page again") }
         }
-        OutlinedButton({ page("$server/cv?job=${d.job.id}") }) { Text("CV for this job") }
+        if (cvPage != null) OutlinedButton({ page(cvPage) }) { Text("CV for this job") }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Choice("Status: ${d.job.status}", Statuses.map { it to it }) { save("status", it, "") }

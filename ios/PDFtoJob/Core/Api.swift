@@ -10,12 +10,12 @@ struct ApiError: LocalizedError, Equatable {
 
 struct Job: Decodable, Identifiable, Equatable, Sendable {
     let id: Int
-    let title, company, location, status: String
+    let title, company, location, status, site: String
     let stars, places: Int
     let closed: Bool
 
     enum Key: String, CodingKey {
-        case id, title, company, location, status, places, closed
+        case id, title, company, location, status, site, places, closed
         case stars = "shown_stars"
     }
 
@@ -26,6 +26,7 @@ struct Job: Decodable, Identifiable, Equatable, Sendable {
         company = try c.text(.company)
         location = try c.text(.location)
         status = try c.text(.status)
+        site = try c.text(.site)
         stars = min(max(try c.decode(Int.self, forKey: .stars), 0), 5)
         places = try c.decodeIfPresent(Int.self, forKey: .places) ?? 1
         closed = try c.decodeIfPresent(Int.self, forKey: .closed) == 1
@@ -33,7 +34,7 @@ struct Job: Decodable, Identifiable, Equatable, Sendable {
 
     /// The small line next to the stars, for example "saved · +2 more · closed".
     var tags: String {
-        [status == "new" ? nil : status, places > 1 ? "+\(places - 1) more" : nil, closed ? "closed" : nil]
+        [status == "new" ? nil : status, places > 1 ? "+\(places - 1) more" : nil, closed ? "closed" : nil, site.isEmpty ? nil : site]
             .compactMap { $0 }.joined(separator: " · ")
     }
 }

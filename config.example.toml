@@ -13,6 +13,12 @@
 #   workable         https://apply.workable.com/<board>
 #   workday          https://company.wd3.myworkdayjobs.com/Careers  is  board = "company.wd3/Careers"
 # workday:           For companies with more than 1000 ads, add for example  search = "Linux"
+#
+# Job sites for all companies, see "Job sites" in the README. The upload of your CV adds them for you.
+#   himalayas, jobicy, arbetsformedlingen  need  search = "Job title"
+#   remoteok, workingnomads, germantechjobs, berlinstartupjobs  give their newest ads
+#   himalayas, jobicy, remoteok, workingnomads  also take  country = "DE"  (or any other two letters of a country)
+# board is any name of your choice here, for example  board = "linux-admin"
 [[sources]]
 type = "greenhouse"
 board = "your-board"

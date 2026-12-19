@@ -25,7 +25,10 @@ def fetch(con, cfg, folder=".", report=print, error=print):
         # The first run of a board is only the starting point, so its ads cause no messages.
         first = not db.is_known(con, label)
         new = sum(db.save_job(con, j, notified=first) for j in jobs)
-        gone = db.close_missing(con, label, {j["key"] for j in jobs})
+        if source["type"] in sources.SITES:  # Only a part of the ads was read, so a missing one may still be open.
+            gone = db.close_old(con, label)
+        else:
+            gone = db.close_missing(con, label, {j["key"] for j in jobs})
         db.board_read(con, label)
         con.commit()
         report(f"{label}: {len(jobs)} ads, {new} new, {gone} closed")

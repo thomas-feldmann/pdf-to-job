@@ -132,6 +132,29 @@ class SourceTest(unittest.TestCase):
             sources.read({"type": "workday", "board": "acme.wd3/Jobs"}, get=lambda *a: page(5000, "A", "/job/A_1"))
 
 
+    def test_job_sites(self):
+        """What the readers make of the answers is in tests/shared/phone_cases.json. Here are the parts that the phones do not have."""
+        ad = {"title": "Admin", "companyName": "Acme", "guid": "https://himalayas.app/companies/a/jobs/b", "applicationLink": "https://himalayas.app/x?utm_source=api",
+              "minSalary": 50000, "maxSalary": 60000, "currency": "USD", "salaryPeriod": "annual"}
+        source = {"type": "himalayas", "board": "admin", "search": "Admin", "country": "DE"}
+        job, = sources.read(source, get=lambda url: {"jobs": [ad, {**ad, "expiryDate": 1}], "totalCount": 2})  # The second one is over.
+        self.assertEqual((job["salary_to"], job["currency"], job["url"]), (60000, "USD", ad["applicationLink"]))
+        feed = sources.parse_xml("<rss><item><title>Admin @ A [B] GmbH [50.000 - 80.000 €]</title><link>https://germantechjobs.de/jobs/x?utm=1</link></item></rss>".encode())
+        job, = sources.read({"type": "germantechjobs", "board": "newest"}, get=lambda url, parse: feed)
+        self.assertEqual((job["company"], job["salary_from"], job["salary_to"], job["key"]), ("A [B] GmbH", 50000, 80000, "germantechjobs:newest:x"))
+        for bad in ({"type": "himalayas", "board": "x"}, {**source, "country": "Germany"}, {"type": "lever", "board": "x", "country": "DE"},
+                    {"type": "remoteok", "board": "x", "search": "Admin"}):
+            with self.assertRaises(config.ConfigError, msg=bad):
+                config.check({"sources": [bad]})
+
+    def test_missing_ads_of_job_sites_stay_for_some_days(self):
+        with tempfile.TemporaryDirectory() as folder, db.connect(Path(folder) / "jobs.db") as con:
+            for key, day in (("remoteok:newest:1", "2026-01-01"), ("remoteok:newest:2", db.today())):
+                db.save_job(con, {"key": key, "source": "remoteok:newest", "title": "x", "company": "y"})
+                con.execute("update jobs set last_seen=? where key=?", (day, key))
+            self.assertEqual(db.close_old(con, "remoteok:newest"), 1)
+
+
 CV_EN = """Alex Example
 Support specialist
 alex@example.com  +49 170 1234567
@@ -467,9 +490,13 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.call("POST", "/api/cv/use", json.dumps(use))[0], 200)
         cfg = config.load(self.config)
         self.assertEqual(cfg["sources"], [])  # The example of the template is gone, nothing is added.
+        for country, kinds in (("DE", 6), ("US", 4), ("", 7)):  # A new search replaces the old one.
+            self.assertEqual(self.call("POST", "/api/cv/use", json.dumps({**use, "search": True, "country": country}))[0], 200)
+            found = config.load(self.config)["sources"]
+            self.assertEqual((len(found), found[0]["search"], found[0].get("country", "")), (kinds, "IT-Systemadministrator", country))
         self.assertEqual((cfg["rating"]["exclude_text"], cfg["notify"]), (demo.RULES["exclude_text"], {"discord_webhook_file": "hidden-name"}))
         self.assertEqual(json.loads(self.call("GET", "/api/cv")[1])["cv"]["name"], "Alex Beispiel")
-        for path, bad in (("read", {"pdf": "!!"}), ("read", {"pdf": "PGh0bWw+"}), ("read", {}), ("use", {**use, "title": ""}), ("use", {**use, "skills": "x"})):
+        for path, bad in (("read", {"pdf": "!!"}), ("read", {"pdf": "PGh0bWw+"}), ("read", {}), ("use", {**use, "title": ""}), ("use", {**use, "country": "XX"}), ("use", {**use, "country": ["DE"]}), ("use", {**use, "skills": "x"})):
             self.assertEqual(self.call("POST", "/api/cv/" + path, json.dumps(bad))[0], 400, bad)
 
     def test_fetch_in_the_background(self):
@@ -544,7 +571,7 @@ class OnlineTest(unittest.TestCase):
         self.assertEqual(json.loads(data), {"cv": cv.EMPTY, "links": {"privacy": "../privacy.html"}})
         self.assertIn("frame-ancestors 'self'", answer.headers["Content-Security-Policy"])
         self.assertEqual(self.call(port, "GET", "/", host="evil.example")[0].status, 403)
-        for path in ("/api/jobs", "/api/settings", "/api/cv", "/api/search"):  # Nothing of the normal interface
+        for path in ("/api/jobs", "/api/settings", "/api/cv"):  # Nothing of the normal interface
             self.assertEqual(self.call(port, "GET", path)[0].status, 404, path)
             self.assertEqual(self.call(port, "POST", path, {"x": 1})[0].status, 404, path)
 
@@ -555,6 +582,30 @@ class OnlineTest(unittest.TestCase):
             self.assertEqual((answer.status, json.loads(data)["title"]), (200, "IT-Systemadministrator"))
             answer, data = self.call(port, "POST", "/api/cv/read", {"pdf": "PGh0bWw+"})
             self.assertEqual((answer.status, json.loads(data)["error"]), (400, "this is not a PDF file"))
+
+    def test_search_keeps_no_title(self):
+        asked = []
+
+        def get(url, **more):
+            asked.append(url)
+            if "himalayas" in url:
+                return {"totalCount": 1, "jobs": [{"title": "Linux Admin", "companyName": "Acme", "guid": "https://himalayas.app/companies/acme/jobs/1",
+                                                   "applicationLink": "https://himalayas.app/companies/acme/jobs/1?utm_source=api", "description": "Docker"}]}
+            if "jobicy" in url:
+                raise OSError("down")
+            return []
+        port = self.start()
+        wishes = {"title": "Linux Admin", "titles": [], "skills": ["Docker"], "near": [], "country": "US"}
+        with mock.patch.object(sources, "get_data", get), mock.patch.object(online.OnlineHandler, "cache", online.Cache()) as cache:
+            for _ in range(2):
+                found = json.loads(self.call(port, "POST", "/api/search", wishes)[1])
+            self.assertEqual([(j["title"], j["site"], j["shown_stars"]) for j in found["jobs"]], [("Linux Admin", "Himalayas", 4)])
+            self.assertEqual((found["errors"], "Docker" in found["words"]), (["Jobicy did not answer (OSError)"], True))
+            self.assertEqual(sum("Linux" in u for u in asked), 4)  # Asked again, because searches are not kept
+            self.assertEqual(sorted(cache.found), ["https://remoteok.com/api", "https://www.workingnomads.com/api/exposed_jobs/"])
+            self.assertEqual(len(asked), 6)
+        for bad in ({"title": ""}, {"country": "XX"}):
+            self.assertEqual(self.call(port, "POST", "/api/search", {**wishes, **bad})[0].status, 400)
 
     def test_errors_do_not_quote_the_cv(self):
         port = self.start()
@@ -570,6 +621,13 @@ class PhoneCases(unittest.TestCase):
     def test_very_narrow_gap_is_no_gutter(self):
         lines = [(0, 0, 130, 10, "a"), (130, 0, 600, 10, "b")]
         self.assertIsNone(cvimport.find_gutter(lines, 600))
+
+    def test_cases_for_the_phone_apps_are_current(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import make_phone_cases
+        with mock.patch.object(sources, "time", sources.time):
+            for file, text in make_phone_cases.files().items():
+                self.assertEqual(file.read_text(encoding="utf-8"), text, "run python3 tests/make_phone_cases.py and change both apps")
 
 
 if __name__ == "__main__":

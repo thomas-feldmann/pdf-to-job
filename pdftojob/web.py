@@ -10,7 +10,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import boards, collect, config, cv, cvimport, db, notify, rating
+from . import boards, collect, config, countries, cv, cvimport, db, notify, rating, sources
 
 STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
@@ -46,6 +46,13 @@ def check_wishes(data):
         if not isinstance(data.get(key), list) or len(data[key]) > 100 or not config.is_words([*data[key], "x"]):
             raise BadRequest(f"{key} must be a list of words")
     return " ".join(data["title"].split())
+
+
+def check_country(data):
+    country = data.get("country", "")
+    if not isinstance(country, str) or country and country not in countries.COUNTRIES:
+        raise BadRequest("please choose a country from the list")
+    return country
 
 
 def parse_change(data):
@@ -127,6 +134,7 @@ class Handler(BaseHTTPRequestHandler):
         cfg = self.load_config()
         # Only what the page can change. File names of secrets and mail settings stay in the file.
         return {"sources": cfg.get("sources", []), "rating": cfg["rating"], "types": config.SOURCE_TYPES,
+                "searches": ("workday", *config.SEARCHES), "with_country": config.WITH_COUNTRY, "countries": countries.CHOICES,
                 "min_stars": cfg["notify"].get("min_stars", 4), "messages": notify.is_on(cfg["notify"])}
 
     def save_settings(self, data):
@@ -202,16 +210,19 @@ class Handler(BaseHTTPRequestHandler):
             draft["near"] = [] if untouched else cfg["rating"].get("near", [])
         except (BadRequest, config.ConfigError):
             draft["near"] = []
+        draft["countries"] = countries.CHOICES
         return draft
 
     def use_cv(self, data):
         """Store the checked draft, fit the rating rules to it."""
-        title = check_wishes(data)
+        title, country = check_wishes(data), check_country(data)
         clean = cv.check(data.get("cv"))
         with self.lock:
             cfg = self.load_config()
             cfg["rating"] = cvimport.rules(cfg["rating"], title, data["titles"], data["skills"], data["near"])
             found = [s for s in cfg.get("sources", []) if s["board"] != "your-board"]  # The example of the template
+            if data.get("search") is True:  # The searches of an earlier upload make room for the new title.
+                found = [s for s in found if s["type"] not in sources.SITES] + sources.site_searches(title, country)
             cfg["sources"] = found
             path = Path(self.config_path)
             if path.exists():
@@ -258,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise BadRequest("invalid filter")
             with db.connect(self.db_path) as con:
                 rows = db.search(con, q.get("q", "")[:200], int(stars), status, q.get("remote") == "1")
-            return self.answer(200, [{k: r[k] for k in SUMMARY} for r in rows])
+            return self.answer(200, [{k: r[k] for k in SUMMARY} | {"site": sources.site_of(r["source"])} for r in rows])
         if url.path == "/api/fetch":
             return self.answer(200, {**self.worker.state(), "demo": self.demo})
         if url.path == "/api/cv":
@@ -274,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                     from jobs j left join mine m on m.key = j.key where j.id=?""", (job_id,)).fetchone()
                 others = [dict(r) for r in db.other_places(con, job_id)]
             if row:
-                return self.answer(200, {**{k: row[k] for k in DETAIL}, "others": others})
+                return self.answer(200, {**{k: row[k] for k in DETAIL}, "others": others, "site": sources.site_of(row["source"])})
         self.answer(404, {"error": "not found"})
 
     def body(self):

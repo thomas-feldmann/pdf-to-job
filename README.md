@@ -1,12 +1,12 @@
 # PDF-to-Job
 
-PDF-to-Job collects job ads from company job boards, rates them from 0 to 5 stars by your own rules, and keeps track of your applications. It runs on your own computer or home server.
+PDF-to-Job collects job ads from job sites and company job boards worldwide, rates them from 0 to 5 stars by your own rules, and keeps track of your applications. It runs on your own computer or home server.
 
-**Upload your CV as a PDF, add the companies that interest you, and PDF-to-Job shows which of their jobs fit.**
+**Upload your CV as a PDF, choose your country, and PDF-to-Job finds the jobs that fit.**
 
 ### [Try it online with your own CV](https://feldmannthomas.de/pdf-to-job/?ref=github)
 
-Nothing to install, no account. Your CV is not stored: it stays in your browser tab and is deleted as soon as you close the page. The test page reads your CV and shows it in eight designs. It does not look for jobs: for that, run PDF-to-Job yourself.
+Nothing to install, no account. Your CV is not stored: it stays in your browser tab and is deleted as soon as you close the page. The test page finds jobs for your title and shows your CV in eight designs.
 
 [Run it yourself](#run-it-yourself-with-your-cv) · [Download the Android app](#android-app) · [iPhone app](#iphone-app) · Formerly called Job Scout
 
@@ -26,14 +26,14 @@ python3 -m pdftojob serve
 
 1. Open http://127.0.0.1:8080/cv and choose your CV as a PDF, or paste its text.
 2. Check what was found: current and earlier job titles, skills and places you can reach. Correct what is wrong.
-3. Under **Settings**, add companies by the address of their careers page, or copy some from the [list below](#ideas-for-more-sources).
-4. Press **Use this CV and find jobs**. PDF-to-Job reads the job boards you added. This can take a few minutes.
+3. Choose the country you want to work from and press **Use this CV and find jobs**. PDF-to-Job searches the [job sites](#job-sites) that have jobs for this country, and the job boards you added.
+4. Under **Settings**, you can add companies by the address of their careers page, or copy some from the [list below](#ideas-for-more-sources).
 
 ![List of rated ads next to the opened ad](docs/desktop.png)
 
 **Rating:** Ads with exactly your current title get the most points, similar and earlier titles fewer, and every skill named in the ad adds a little. Your exclusions and minimum salary stay as they are. The previous settings are kept in `config.toml.before-cv`.
 
-**Privacy:** The CV is read with plain rules, without AI, and stays on your computer. Columns and unusual layouts can be misread, and a scanned CV contains no text.
+**Privacy:** The CV is read with plain rules, without AI, and stays on your computer. Only the job title and the country are sent, to the [job sites](#job-sites) that search for a title. Columns and unusual layouts can be misread, and a scanned CV contains no text.
 
 ### Choose a design
 
@@ -59,18 +59,22 @@ PDF-to-Job shows your CV in eight designs right after the upload. Click one to u
 
 **[Watch the video](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data.
 
-**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 1.5 MB)
+**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 3.4 MB)
 
-The app shows the ads from your own PDF-to-Job server: search, filters, status, rating, note, notifications about new ads, and "Apply" with one click. You upload and edit your CV on the web page. It needs a running server and does not work without one.
+Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store. Then choose one of two ways:
+
+**Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, choose the country you want to work from, and tap **Find jobs**. The app asks the [job sites](#job-sites) directly and rates the ads with the same rules as the server. One search loads up to about 5 MB for Germany, so use WiFi if your data plan is small. Your CV does not leave the phone and the PDF is not stored. Only the job title and the country are sent.
+
+**With your own server:** You also get the job boards of single companies, your own word rules and the CV editor on the web page.
 
 1. Start the server so that your home network can reach it: `python3 -m pdftojob serve --host 0.0.0.0`. There is no login, so do this only in a network you trust.
-2. Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store.
-3. Enter the address of the server, for example `192.168.1.5:8080`.
-4. For notifications, tap **Settings** and choose from how many stars on you want to hear about a new ad.
+2. Tap **Connect to your own server** and enter its address, for example `192.168.1.5:8080`.
 
-**Notifications:** The app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
+Both ways have search, filters, status, rating, note, notifications about new ads, and "Apply" with one click. For notifications, tap **Settings** and choose from how many stars on you want to hear about a new ad.
 
-The app has no ads and no tracking, and stores only the address of your server and your choice for notifications. Its source code is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
+**Notifications:** Without a server, the app looks for new ads about twice a day. With a server, the app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
+
+The app has no ads and no tracking. Without a server, it stores the job title, skills, places, ads and notes on the phone, and **Delete everything** in the settings removes them. With a server, it stores only its address and your choice for notifications. Reading PDF files uses [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0). The source code of the app is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
 
 ## iPhone app
 
@@ -79,11 +83,11 @@ The app has no ads and no tracking, and stores only the address of your server a
 <img src="docs/iphone-ad.png" width="30%" alt="iPhone app: an opened ad with the Apply button">
 </p>
 
-The iPhone app can do the same as the Android app and needs your own server as well. It is not in the App Store, and iPhones only start apps that are signed with an Apple account. A free account is enough. There are two ways:
+The iPhone app can do the same as the Android app, with or without a server. It is not in the App Store, and iPhones only start apps that are signed with an Apple account. A free account is enough. There are two ways:
 
 **Install the finished app:**
 
-**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.2 MB)
+**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.4 MB)
 
 The file has no signature yet. A program on your computer, for example [Sideloadly](https://sideloadly.io/) or [AltStore Classic](https://faq.altstore.io/), signs it with your own Apple account and installs it. These programs are made by others and ask for your Apple account.
 
@@ -99,7 +103,8 @@ The app was tested in the iPhone simulator, not yet on a real iPhone, and the IP
 
 ## What it does
 
-- **Starts with your CV:** looks in the job boards you added for your current job title and rates every ad by your skills.
+- **Starts with your CV:** looks for jobs with your current job title and rates every ad by your skills.
+- **Searches job sites worldwide** by job title and country, see [Job sites](#job-sites).
 - **CV editor:** choose one of eight designs, shown with your own CV, change the content, make an adapted version for each job and save it as a PDF.
 - **Start an application with one click:** opens the application page of the company. You fill in the form and send it yourself, and one more click marks the job as applied.
 - Reads the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday.
@@ -166,7 +171,7 @@ Run `python3 -m pdftojob test-message` to try it. After that, every `fetch` repo
 
 - The server reads a PDF in its memory, returns the result and forgets it.
 - The CV lives only in JavaScript variables of the open page, without cookies or browser storage.
-- It does not look for jobs and sends nothing to other sites.
+- For the search, it sends only the job title and the country to the job sites that search for a title. These answers are never kept. Feeds that are the same for everybody are kept in memory for an hour.
 - Error messages never quote what was sent.
 
 For a page that strangers can reach, read the PDF files in a second process without access to your network (`--reader ADDRESS`), and limit the number of requests in the web server in front. That web server must not write uploads to its disk either: with nginx, set `proxy_request_buffering off` and `proxy_buffering off`.
@@ -188,6 +193,35 @@ The container runs as user 1000, which needs write access to `data`. Use cron or
 - **Instead of JSON:** TOML allows comments, so the example file can explain every setting. JSON has no comments, and one extra comma makes the whole file invalid.
 - **Instead of YAML:** Python 3.11 and newer can read TOML without extra packages. YAML needs one, and a wrong indentation can break the file or change its meaning.
 
+## Job sites
+
+The search by job title uses sites whose terms I read on 19 December 2026. Every ad names its site and links to it, because most of them ask for that.
+
+| Site (`type`) | Covers | Permission |
+|---|---|---|
+| [Himalayas](https://himalayas.app) (`himalayas`) | Remote jobs worldwide, by title and country | The [API terms](https://himalayas.app/terms) allow showing the jobs in an own app without asking first |
+| [Jobicy](https://jobicy.com) (`jobicy`) | Remote jobs worldwide of the last seven days, by title and country | The [API page](https://jobicy.com/jobs-rss-feed) allows use in own products with credit |
+| [Remote OK](https://remoteok.com) (`remoteok`) | The newest 100 remote jobs worldwide | The [API](https://remoteok.com/api) allows it with a link and the name of the site |
+| [Arbetsförmedlingen](https://arbetsformedlingen.se) (`arbetsformedlingen`) | All kinds of jobs in Sweden | [Open data](https://data.arbetsformedlingen.se) of the Swedish Public Employment Service |
+| [GermanTechJobs](https://germantechjobs.de) (`germantechjobs`) | IT jobs in Germany, also on site | Public [RSS feed](https://germantechjobs.de/rss) of the site, no terms of use found |
+| [Berlin Startup Jobs](https://berlinstartupjobs.com) (`berlinstartupjobs`) | The newest jobs at start-ups in Berlin | Public [RSS feed](https://berlinstartupjobs.com/feed/) of the site, no terms of use for readers found |
+| [Working Nomads](https://www.workingnomads.com) (`workingnomads`) | The newest remote jobs worldwide | Public [API](https://www.workingnomads.com/api/exposed_jobs/) linked on the site, its [terms](https://www.workingnomads.com/terms-and-conditions) do not mention it |
+
+"No terms found" is not a permission. If you run one of these sites and do not want this, please open an [issue](https://github.com/thomas-feldmann/pdf-to-job/issues) and I will remove it. Terms can change, so check them yourself before you use PDF-to-Job for more than your own search.
+
+**Not used, and why:** [Landing.jobs](https://landing.jobs/tos) and [We Work Remotely](https://weworkremotely.com) forbid copying their ads. [Remotive](https://remotive.com) offers only a few ads without a contract. The public feed of The Muse no longer answers. Arbeitsagentur and Arbeitnow gave no permission that I could find, so version 1.2 removed them.
+
+The upload of a CV adds these sites for you. By hand, an entry in `config.toml` looks like this:
+
+```toml
+[[sources]]
+type = "himalayas"
+board = "linux-admin"            # any name of your choice
+name = "Himalayas"
+search = "Linux Administrator"   # for himalayas, jobicy and arbetsformedlingen
+country = "DE"                   # optional, for himalayas, jobicy, remoteok and workingnomads
+```
+
 ## How the crawler works
 
 It is a small API reader rather than a classic web crawler. It does not follow links, log in or get around any blocks. It only asks the job boards you entered, through feeds that anyone can read. Workday does not document its feed officially: it is the one its own career pages use.
@@ -199,12 +233,16 @@ The only web page it ever reads is the careers page you paste when you add a com
 1. **Read the list of ads.** Every provider names its fields differently, so each one has its own small reader in [`pdftojob/sources.py`](pdftojob/sources.py).
 2. **Bring them into one form:** title, company, location, link, date, full text, remote or not, and salary if given. HTML becomes plain text.
 3. **Store them** in a SQLite database. Each ad has a fixed key made of provider, board and ad number, so a known ad is updated and not stored twice.
-4. **Mark missing ads as closed.** This happens only if the board was read completely. An error never closes ads by mistake. Ads of companies you removed are closed too.
+4. **Mark missing ads as closed.** This happens only if the board was read completely. Job sites show only a part of their ads, so there an ad is closed after four days without being seen. An error never closes ads by mistake. Ads of companies you removed are closed too.
 
 At the end, all ads are rated with your rules and messages are sent.
 
 | Provider | Requests per run | Details |
 |---|---|---|
+| Himalayas | Up to 3 | The best 60 hits, with the yearly salary if given. Ads past their end date are skipped |
+| Jobicy, Remote OK, Working Nomads, Arbetsförmedlingen | 1 | Only ads with a wanted title are stored |
+| GermanTechJobs | 1 | A large feed (2 MB compressed) with the yearly salary. It does not name the place |
+| Berlin Startup Jobs | 3 | Only the first sentences of each ad |
 | Greenhouse | 1 per board | The date is the last update, not the first publication |
 | Lever (global and EU) | 1 per board | Also gives the yearly salary, if the company entered one |
 | Ashby | 1 per board | Says directly whether a job is remote |
@@ -220,7 +258,7 @@ At the end, all ads are rated with your rules and messages are sent.
 
 **Same job in several places:** Ads of one company are grouped if their titles are the same apart from the place and additions such as "(m/f/d)". Two different jobs with exactly the same title are grouped as well. You can open each of them from the ad.
 
-**Limits:** It does not find companies on its own, you add them. It cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
+**Limits:** It does not find companies on its own, you add them. The job sites mainly have remote jobs; jobs on site come from Germany, Sweden and the companies you add. It cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
 
 **Adding a provider:** Write a reader in `pdftojob/sources.py`, add it to `READERS` there and to `SOURCE_TYPES` in `pdftojob/config.py`. To recognise its addresses, extend `detect` in `pdftojob/boards.py`.
 
@@ -259,9 +297,7 @@ Companies that use **Personio**, which is common in Germany, work with `pdftojob
 
 - **Teamtailor:** many careers pages with this provider offer a feed under `/jobs.rss`, for example [Paradox Interactive](https://career.paradoxplaza.com/jobs.rss).
 - **Studios with their own careers page:** [Electronic Arts](https://jobs.ea.com), [Blizzard](https://careers.blizzard.com) and [Valve](https://www.valvesoftware.com/en/jobs), for example. No supported board was found there, so each needs a reader of its own.
-- **German job sites with an open feed:** [GermanTechJobs](https://germantechjobs.de/rss) (IT, nearly 2000 ads) and [Berlin Startup Jobs](https://berlinstartupjobs.com/feed/). Check first whether their terms allow this use.
 - **German public sector:** [service.bund.de](https://www.service.bund.de) offers feeds, but they did not answer in a test. For [Interamt](https://www.interamt.de), no open feed was found.
-- **Job sites for remote work with a public API:** [Remotive](https://remotive.com/api/remote-jobs) and [Remote OK](https://remoteok.com/api). Read their terms first. Remote OK, for example, asks for a link back to its site.
 
 Suggestions are welcome as an [issue](https://github.com/thomas-feldmann/pdf-to-job/issues).
 
@@ -271,7 +307,7 @@ Suggestions are welcome as an [issue](https://github.com/thomas-feldmann/pdf-to-
 - On a home server, the page opens under an IP address or `localhost`. For any other name, start it with `serve --hostname jobs.lan`. This protects you from websites that try to reach the page through your browser.
 - `config.toml` and the database stay out of git, because they contain your job search.
 - The rating is a filter, not a judgement. Read the ads yourself.
-- Salary counts only if the job board gives it as a separate yearly value. At the moment only Lever does.
+- Salary counts only if the job board gives it as a separate yearly value. Lever, Recruitee, Himalayas, Jobicy, Remote OK and GermanTechJobs do.
 
 ### Project folder on a network drive (NFS)
 
@@ -294,7 +330,7 @@ Many other projects do more than this one. The table is based on their own descr
 
 | Project | Where the ads come from | How ads are rated | Runs with | Strong at |
 |---|---|---|---|---|
-| **PDF-to-Job** | 8 providers, including Personio and Workday | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
+| **PDF-to-Job** | 8 providers, including Personio and Workday, and 7 job sites | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
 | [boardwatch](https://github.com/mit112/boardwatch) | 10 providers, including Workday and Workable, plus Amazon, Apple and TikTok | Match with your profile, with reasons; AI optional | Python or Docker, SQLite | Quotes hard requirements such as visa or degree, sends notifications |
 | [jobHunt](https://github.com/xcarolan/jobhunt) | Greenhouse, Lever, Ashby, Workday | Formula based on skills and experience | Docker, PostgreSQL | Finds a company's job board, email and Slack alerts, contacts |
 | [JobSync](https://github.com/Gsync/jobsync) | Greenhouse, Lever, Ashby, with a company directory | Local score first, then AI | Docker, PostgreSQL | Tracking applications, interviews, contacts and resumes |

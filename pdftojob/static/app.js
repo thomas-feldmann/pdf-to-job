@@ -25,6 +25,7 @@ async function loadList() {
       el("br"), stars(job.shown_stars));
     if (job.status !== "new") button.append(el("span", { className: "tag", textContent: job.status }));
     if (job.places > 1) button.append(el("span", { className: "tag", textContent: `+${job.places - 1} more` }));
+    if (job.site) button.append(el("span", { className: "tag", textContent: job.site }));
     if (job.closed) button.append(el("span", { className: "tag", textContent: "closed" }));
     button.dataset.id = job.id;
     button.setAttribute("aria-current", job.id === current);
@@ -54,6 +55,7 @@ async function open(id) {
     stars(job.shown_stars)];
   if (/^https?:\/\//i.test(job.url)) {
     parts.push(el("p", {}, el("a", { href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: job.url })));
+    if (job.site) parts.push(el("p", {}, "Source: ", el("a", { href: job.url, target: "_blank", rel: "noopener", textContent: job.site })));
   }
   parts.push(applyBox(job, save));
   parts.push(el("p", {}, el("a", { className: "cv-link", href: `cv?job=${id}`, textContent: job.has_cv ? "Open the CV for this job" : "Adapt your CV to this job" })));
@@ -157,10 +159,21 @@ function ruleRow(rule) {
   return row;
 }
 
-function sourceRow(source) {
+function countryList(countries, value) {
+  const list = el("select", {}, el("option", { value: "", textContent: "All countries" }),
+    ...countries.map(([code, text]) => el("option", { value: code, textContent: text })));
+  list.value = value || "";
+  return list;
+}
+
+function sourceRow(source, data) {
   const name = el("input", { value: source.name || "" });
   const row = el("div", { className: "source" }, field(`${source.type}: ${source.board}`, name));
-  if (source.type === "workday") {
+  if (data.with_country.includes(source.type)) {
+    row.country = countryList(data.countries, source.country);
+    row.append(field("Country you want to work from", row.country));
+  }
+  if (data.searches.includes(source.type)) {
     row.search = el("input", { value: source.search || "" });
     row.append(field("Only ads found with", row.search));
   }
@@ -168,6 +181,7 @@ function sourceRow(source) {
   row.read = () => {
     const result = { ...source, name: name.value.trim() || source.board };
     if (row.search) result.search = row.search.value.trim();
+    if (row.country) result.country = row.country.value;
     return result;
   };
   return row;
@@ -184,7 +198,7 @@ async function showSettings() {
     button.disabled = false;
   };
 
-  const sources = el("div", {}, ...data.sources.map(sourceRow));
+  const sources = el("div", {}, ...data.sources.map((s) => sourceRow(s, data)));
   const address = el("input", { type: "text", inputMode: "url", placeholder: "https://jobs.example.com/company" });
   const find = el("button", { type: "submit", textContent: "Find and add" });
   const finder = el("form", { onsubmit: (e) => {
@@ -197,7 +211,7 @@ async function showSettings() {
         message.textContent = `${found.name} is already in the list.`;
         return;
       }
-      sources.append(sourceRow({ type: found.type, board: found.board, name: found.name }));
+      sources.append(sourceRow({ type: found.type, board: found.board, name: found.name }, data));
       address.value = "";
       message.textContent = `Found ${found.name} (${found.type})` +
         (found.has_ads ? "." : ", but it has no ads at the moment. Check that this is the right company.") + " Press Save to keep it.";
@@ -230,7 +244,7 @@ async function showSettings() {
 
   panel.replaceChildren(
     el("h2", { textContent: "Settings" }),
-    el("h3", { textContent: "Companies" }), finder, sources,
+    el("h3", { textContent: "Companies and job sites" }), finder, sources,
     ...ruleBox("title", "Points for words in the title", "An ad needs at least one rule with positive points here, otherwise it gets 0 stars."),
     ...ruleBox("text", "Points for words in the title or text", "Each rule counts once per ad."),
     el("h3", { textContent: "Never show me" }),

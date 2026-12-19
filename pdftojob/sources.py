@@ -1,9 +1,12 @@
-"""Read job ads from the public job feeds of eight applicant tracking systems.
+"""Read job ads from the public job feeds of eight applicant tracking systems and seven job sites.
 
-Only feeds that need no login are used, and no HTML pages are scraped. Workday does not
+Only feeds that need no login are used, and no HTML pages are scraped. The terms of the job sites were read on
+19 December 2026, see "Job sites" in the README. Every ad links to its page there and names the site. Workday does not
 document its feed officially: it is the one that its own career pages use."""
 import datetime
+import gzip
 import html
+import io
 import json
 import re
 import time
@@ -11,20 +14,31 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from .config import SEARCHES
+from .countries import JOBICY, is_open
+
 USER_AGENT = "pdf-to-job (personal job search tool)"
 PAUSE = 0.5
 MAX_BYTES = 60_000_000
 WORKDAY_MAX = 1000
+HIMALAYAS_PAGES = 3
+# Job sites for all companies. They show only a part of their ads, so a missing ad may still be open.
+SITES = {"himalayas": "Himalayas", "jobicy": "Jobicy", "remoteok": "Remote OK", "workingnomads": "Working Nomads",
+         "arbetsformedlingen": "Arbetsförmedlingen", "germantechjobs": "GermanTechJobs", "berlinstartupjobs": "Berlin Startup Jobs"}
+ONLY_IN = {"arbetsformedlingen": "SE", "germantechjobs": "DE", "berlinstartupjobs": "DE"}
+BERLIN_PAGES = 3
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
 def get_data(url, body=None, parse=json.loads, headers=None):
     """Send a GET request, or a POST request if there is a body. Returns the parsed answer."""
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9", **(headers or {})}
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9", "Accept-Encoding": "gzip", **(headers or {})}
     if body is not None:
         headers["Content-Type"], body = "application/json", json.dumps(body).encode()
     request = urllib.request.Request(url, body, headers)
     with urllib.request.urlopen(request, timeout=30) as response:
-        data = response.read(MAX_BYTES + 1)
+        stream = gzip.GzipFile(fileobj=io.BufferedReader(response)) if response.headers.get("Content-Encoding") == "gzip" else response
+        data = stream.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("answer is too large")
     return parse(data)
@@ -52,6 +66,11 @@ def plain(value):
 
 def is_remote(*values):
     return int(bool(re.search(r"(?i)\b(remote|home ?office)\b", " ".join(str(v or "") for v in values))))
+
+
+def site_of(source):
+    """The name of the job site that must be shown with its ads, or an empty text for the job board of a company."""
+    return SITES.get(source.split(":")[0], "")
 
 
 def job(kind, board, name, number, title, **more):
@@ -211,14 +230,128 @@ def workday(board, name, wanted, get, search=""):
         time.sleep(PAUSE)
 
 
+def site_job(kind, board, name, number, title, location, day, expires="", **more):
+    """A remote job from a job site. Returns nothing if the ad is over."""
+    if expires and expires[:10] < datetime.date.today().isoformat():
+        return
+    yield job(kind, board, name or "Unknown employer", number, title, location=f"Remote: {location or 'Worldwide'}", posted=day[:10], **more)
+
+
+def day_of(seconds):
+    return datetime.datetime.fromtimestamp(int(seconds), datetime.timezone.utc).date().isoformat() if seconds else ""
+
+
+def himalayas(board, name, wanted, get, search="", country="", pages=HIMALAYAS_PAGES):
+    """Remote jobs for a title, best hits first. With a country only jobs that can be done from there."""
+    for page in range(1, pages + 1):
+        query = {"q": search, **({"country": country} if country else {}), "page": page}
+        data = get("https://himalayas.app/jobs/api/search?" + urllib.parse.urlencode(query))
+        for j in data["jobs"]:
+            if wanted(j["title"]):
+                places = j.get("locationRestrictions") or []
+                yield from site_job(
+                    "himalayas", board, j.get("companyName"), j["guid"].split("/companies/")[-1], j["title"],
+                    ", ".join(places) if len(places) < 7 else f"{len(places)} countries", day_of(j.get("pubDate")), day_of(j.get("expiryDate")),
+                    url=j["applicationLink"], text=plain(j.get("description")), remote=1,
+                    **salary(j.get("minSalary"), j.get("maxSalary"), j.get("currency"), j.get("salaryPeriod") == "annual"))
+        if not data["jobs"] or page * 20 >= (data.get("totalCount") or 0):
+            return
+        time.sleep(PAUSE)
+
+
+def jobicy(board, name, wanted, get, search="", country=""):
+    """Remote jobs of the last seven days for a title."""
+    query = {"count": 100, "tag": search, **({"geo": JOBICY.get(country, "anywhere")} if country else {})}
+    for j in get("https://jobicy.com/api/jobs?" + urllib.parse.urlencode(query)).get("jobs") or []:
+        title = plain(j["jobTitle"])
+        if wanted(title):
+            yield from site_job(
+                "jobicy", board, plain(j.get("companyName")), j["id"], title, place(*(j.get("jobGeo") or "").split(",")),
+                j.get("pubDate") or "", j.get("expiryDate") or "", url=j["url"], text=plain(j.get("jobDescription")), remote=1,
+                **salary(j.get("salaryMin"), j.get("salaryMax"), j.get("salaryCurrency"), j.get("salaryPeriod") == "yearly"))
+
+
+def remoteok(board, name, wanted, get, country=""):
+    """The newest 100 remote jobs. They cannot be filtered by country, so jobs for other countries do not count as remote."""
+    for j in get("https://remoteok.com/api"):
+        title = plain(j.get("position"))
+        if title and wanted(title):  # The first entry contains only the terms.
+            location = plain(j.get("location"))
+            yield from site_job("remoteok", board, plain(j.get("company")), j["id"], title, location, j.get("date") or "", url=j["url"],
+                                text=plain(j.get("description")), remote=int(is_open(location, country)),
+                                **salary(j.get("salary_min"), j.get("salary_max"), "USD", True))
+
+
+def workingnomads(board, name, wanted, get, country=""):
+    """The newest remote jobs. They cannot be filtered by country, see remoteok()."""
+    for j in get("https://www.workingnomads.com/api/exposed_jobs/"):
+        title = plain(j.get("title"))
+        if wanted(title):
+            location = plain(j.get("location"))
+            yield from site_job("workingnomads", board, plain(j.get("company_name")), j["url"].strip("/").rsplit("/", 1)[-1], title, location,
+                                j.get("pub_date") or "", url=j["url"], text=plain(j.get("description")), remote=int(is_open(location, country)))
+
+
+def arbetsformedlingen(board, name, wanted, get, search=""):
+    """Jobs in Sweden, from the open data of the Swedish Public Employment Service."""
+    for j in get("https://jobsearch.api.jobtechdev.se/search?" + urllib.parse.urlencode({"q": search, "limit": 100}))["hits"]:
+        title, address = plain(j.get("headline")), j.get("workplace_address") or {}
+        if wanted(title):
+            yield job("arbetsformedlingen", board, (j.get("employer") or {}).get("name") or "Unknown employer", j["id"], title,
+                      location=place(address.get("municipality"), address.get("country") or "Sverige"), url=j["webpage_url"],
+                      posted=(j.get("publication_date") or "")[:10], text=plain((j.get("description") or {}).get("text")), remote=is_remote(title))
+
+
+def feed_day(text):
+    """The day of "Sat, 19 Dec 2026 18:44:27 GMT"."""
+    found = re.search(r"(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})", text or "")
+    return f"{found[3]}-{MONTHS.index(found[2]) + 1:02}-{int(found[1]):02}" if found and found[2] in MONTHS else ""
+
+
+def germantechjobs(board, name, wanted, get):
+    """IT jobs in Germany, from the RSS feed of the site. The feed does not name the place."""
+    for item in get("https://germantechjobs.de/rss", parse=parse_xml).iter("item"):
+        # Like "Linux Engineer (m/w/d) @ Example GmbH [50.000 - 80.000 €]"
+        found = re.fullmatch(r"(?s)\s*(.+?)\s+@ (.+) \[([^\[\]]*)\]\s*", item.findtext("title") or "")
+        if found and wanted(plain(found[1])):
+            low, _, high = re.sub(r",\d+|[^\d-]", "", found[3]).partition("-")
+            link = item.findtext("link").strip()
+            yield job("germantechjobs", board, plain(found[2]), link.split("?")[0].rsplit("/", 1)[-1], found[1], location="Germany", url=link,
+                      posted=feed_day(item.findtext("pubDate")), text=plain(item.findtext("description")), remote=is_remote(found[1]),
+                      **salary(low, high, "EUR", True))
+
+
+def berlinstartupjobs(board, name, wanted, get):
+    """The newest jobs at start-ups in Berlin, from the RSS feed of the site. It contains only the first sentences."""
+    for page in range(1, BERLIN_PAGES + 1):
+        if page > 1:
+            time.sleep(PAUSE)
+        for item in get("https://berlinstartupjobs.com/feed/" + (f"?paged={page}" if page > 1 else ""), parse=parse_xml).iter("item"):
+            title, _, company = plain(item.findtext("title")).rpartition(" // ")
+            link = item.findtext("link").strip()
+            if title and wanted(title):
+                yield job("berlinstartupjobs", board, company, link.strip("/").rsplit("/", 1)[-1], title, location="Berlin", url=link,
+                          posted=feed_day(item.findtext("pubDate")), text=plain(item.findtext("description")), remote=is_remote(title))
+
+
+def site_searches(title, country=""):
+    """The entries of the configuration that look for a job title on all job sites."""
+    label = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "search"
+    return [{"type": kind, "board": label if kind in SEARCHES else "newest", "name": name,
+             **({"search": title} if kind in SEARCHES else {}), **({"country": country} if country and kind not in ONLY_IN else {})}
+            for kind, name in SITES.items() if not country or ONLY_IN.get(kind, country) == country]
+
+
 READERS = {"greenhouse": greenhouse, "lever": lever, "lever-eu": lever_eu,
            "ashby": ashby, "smartrecruiters": smartrecruiters,
-           "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday}
+           "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday,
+           "himalayas": himalayas, "jobicy": jobicy, "remoteok": remoteok, "workingnomads": workingnomads,
+           "arbetsformedlingen": arbetsformedlingen, "germantechjobs": germantechjobs, "berlinstartupjobs": berlinstartupjobs}
 
 
 def ads(source, wanted=lambda title: True, get=get_data):
     """Yield the ads of one source. Requests are sent only as far as ads are taken."""
-    extra = {"search": source["search"]} if source.get("search") else {}
+    extra = {key: source[key] for key in ("search", "country") if source.get(key)}
     return READERS[source["type"]](source["board"], source.get("name"), wanted, get, **extra)
 
 

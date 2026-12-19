@@ -198,8 +198,7 @@ function uploadBox(box) {
     await read({ pdf: url.slice(url.indexOf(",") + 1) });
   });
   const text = el("textarea", { rows: 5 });
-  return box("Start with your own CV", el("p", { textContent: (online ? "Upload your CV, check what is found in it and try the designs. "
-    : "Upload your CV and PDF-to-Job looks for jobs with your current job title and your skills. ")
+  return box("Start with your own CV", el("p", { textContent: "Upload your CV and PDF-to-Job looks for jobs with your current job title and your skills. "
     + (online ? "The server reads the file in its memory and does not store it." : "The file stays on this computer.") }),
     el("label", {}, "CV as PDF", file), message,
     el("details", {}, el("summary", { textContent: "Paste text instead" }), el("label", {}, "Text of your CV", text),
@@ -213,15 +212,20 @@ function checkBox(box, message) {
   const others = area(draft.titles.filter((t) => t !== draft.title));
   const skills = area(draft.skills);
   const near = area(draft.near);
-  const go = el("button", { type: "button", className: "main", textContent: online ? "Use this CV and choose a design" : "Use this CV and find jobs" });
+  const everywhere = el("option", { value: "", textContent: "All countries" });
+  const country = el("select", {}, everywhere, ...draft.countries.map(([code, text]) => el("option", { value: code, textContent: text })));
+  country.value = (navigator.language.match(/-([A-Z]{2})\b/) || [])[1] || "";
+  if (!country.value) country.value = "";
+  const search = el("input", { type: "checkbox", checked: true });
+  const go = el("button", { type: "button", className: "main", textContent: "Use this CV and find jobs" });
   go.addEventListener("click", async () => {
     go.disabled = true;
     try {
       clearTimeout(timer);
       unsaved = false;
       await saving;
-      await api("/api/cv/use", { cv: draft.cv, title: title.value, titles: lines(others), skills: lines(skills), near: lines(near) });
-      if (online) { location.reload(); return; }
+      await api("/api/cv/use", { cv: draft.cv, title: title.value, titles: lines(others), skills: lines(skills), near: lines(near),
+        search: search.checked, country: country.value });
       const status = await api("/api/fetch");
       if (!status.demo) await api("/api/fetch", {});
       location.href = "./?stars=1";
@@ -235,8 +239,10 @@ function checkBox(box, message) {
     el("label", {}, "Current job title. Jobs with exactly this title come first", title),
     el("label", {}, "Earlier job titles, one per line", others), el("label", {}, "Skills, one per line", skills),
     el("label", {}, "Places you can reach, one per line. Leave empty for everywhere", near),
-    el("p", { textContent: online ? "This test page does not look for jobs. If you run PDF-to-Job yourself, it reads the job boards of the companies you choose."
-      : "PDF-to-Job reads the job boards of the companies you add under Settings." }),
+    el("label", {}, "Country you want to work from", country),
+    el("label", { className: "check" }, search, "Search for this title on job sites"),
+    el("p", { className: "muted", textContent: "Himalayas, Jobicy, Remote OK and Working Nomads list remote jobs worldwide. GermanTechJobs and Berlin Startup Jobs cover Germany, Arbetsförmedlingen covers Sweden. "
+      + (online ? "If you run PDF-to-Job yourself, it also reads the job boards of the companies you choose." : "You can add the job boards of companies under Settings.") }),
     el("p", { className: "muted", hidden: Boolean(online), textContent: "This replaces your general CV and your rating rules with positive points. The old settings are kept in config.toml.before-cv." }),
     el("div", { className: "row" }, go, button("Cancel", "", () => { draft = null; build(); draw(); })), message);
 }
@@ -468,5 +474,4 @@ async function start() {
   draw();
 }
 
-if (online) document.querySelector("header a").remove(); // The test page has no ads.
 start().catch((e) => { state.textContent = `Something went wrong: ${e.message}`; });

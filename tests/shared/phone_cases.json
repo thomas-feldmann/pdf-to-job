@@ -1,0 +1,1608 @@
+{
+ "cvs": [
+  {
+   "name": "english",
+   "text": "Robin Example\nLinux System Administrator\nrobin@example.org | +49 221 555 0123 | https://example.org\n\nEXPERIENCE\nLinux System Administrator (m/f/d)\tsince 03/2021\nNorthwind Hosting, Exampleville\n- Runs 40 Debian servers\n- Plans backups\n  and tests them\nIT Support Specialist 2018 - 02/2021\nLighthouse Software\n• First contact for 200 colleagues\nParental leave 2017 - 2018\n\nEDUCATION\nIT Specialist 2014 - 2017\nSampleton College\n\nSKILLS\nSystems: Linux (Debian, Ubuntu), Windows Server\nDocker; Ansible, Bash\nDocker\n\nLANGUAGES\nGerman, English\n",
+   "title": "Linux System Administrator",
+   "titles": [
+    "Linux System Administrator",
+    "IT Support Specialist"
+   ],
+   "skills": [
+    "Linux (Debian, Ubuntu)",
+    "Windows Server",
+    "Docker",
+    "Ansible",
+    "Bash"
+   ]
+  },
+  {
+   "name": "german",
+   "text": "Lebenslauf\nKim Muster-Beispiel\nFachinformatikerin für Systemintegration\n\nBERUFSERFAHRUNG\n01/2020 – heute\nIT-Systemadministratorin bei Beispiel GmbH\nMusterstadt\n- Betreuung von 80 Arbeitsplätzen\n- VMware, Veeam und Active Directory\nJuli 2016 – Dezember 2019\nServicetechniker/-in (m/w/d)\nPapierboot AG | Köln\nArbeitssuchend 05/2016 - 06/2016\n\nAUSBILDUNG\n2013 - 2016 Ausbildung zur Fachinformatikerin\nBerufskolleg Musterstadt\n\nKENNTNISSE\nBetriebssysteme: Debian, Windows 11\nFähigkeiten\nPowerShell, Git\nSPRACHKENNTNISSE\nDeutsch, Englisch\n",
+   "title": "IT-Systemadministratorin",
+   "titles": [
+    "IT-Systemadministratorin",
+    "Servicetechniker"
+   ],
+   "skills": [
+    "Debian",
+    "Windows 11",
+    "PowerShell",
+    "Git"
+   ]
+  },
+  {
+   "name": "sidebar",
+   "text": "Alex Sample\nDevOps Engineer\nExperience\n2022 - present DevOps Engineer at Paper Boat Games\nBuild pipelines in 2023 with 5 people.\nCareer History\nDeveloper, Quartz Analytics | Jan 2019 - Dec 2021\n\n\f\nAlex\nSkills\nPython • Kubernetes • Terraform\nInterests\nMusic, Hiking",
+   "title": "DevOps Engineer",
+   "titles": [
+    "DevOps Engineer",
+    "Build pipelines in   with 5 people.",
+    "Developer"
+   ],
+   "skills": [
+    "Python",
+    "Kubernetes",
+    "Terraform"
+   ]
+  },
+  {
+   "name": "without_jobs",
+   "text": "Jo Nobody\nCook\nI like to cook and I am looking for a job in a kitchen.\nSkills\nCooking, Baking",
+   "title": "Cook",
+   "titles": [],
+   "skills": [
+    "Cooking",
+    "Baking"
+   ]
+  },
+  {
+   "name": "empty",
+   "text": "",
+   "title": "",
+   "titles": [],
+   "skills": []
+  }
+ ],
+ "layouts": [
+  {
+   "name": "one_column",
+   "pages": [
+    {
+     "width": 600,
+     "height": 800,
+     "lines": [
+      {
+       "left": 50,
+       "top": 40,
+       "right": 200,
+       "bottom": 55,
+       "text": "Robin Example"
+      },
+      {
+       "left": 50,
+       "top": 100,
+       "right": 250,
+       "bottom": 112,
+       "text": "Administrator"
+      },
+      {
+       "left": 430,
+       "top": 101,
+       "right": 550,
+       "bottom": 111,
+       "text": "2019 - 2021"
+      },
+      {
+       "left": 50,
+       "top": 80,
+       "right": 120,
+       "bottom": 92,
+       "text": "Experience"
+      }
+     ]
+    }
+   ],
+   "text": "Robin Example\nExperience\nAdministrator | 2019 - 2021"
+  },
+  {
+   "name": "two_columns",
+   "pages": [
+    {
+     "width": 600,
+     "height": 800,
+     "lines": [
+      {
+       "left": 40,
+       "top": 50,
+       "right": 170,
+       "bottom": 62,
+       "text": "Side 0"
+      },
+      {
+       "left": 40,
+       "top": 70,
+       "right": 170,
+       "bottom": 82,
+       "text": "Side 1"
+      },
+      {
+       "left": 40,
+       "top": 90,
+       "right": 170,
+       "bottom": 102,
+       "text": "Side 2"
+      },
+      {
+       "left": 40,
+       "top": 110,
+       "right": 170,
+       "bottom": 122,
+       "text": "Side 3"
+      },
+      {
+       "left": 40,
+       "top": 130,
+       "right": 170,
+       "bottom": 142,
+       "text": "Side 4"
+      },
+      {
+       "left": 40,
+       "top": 150,
+       "right": 170,
+       "bottom": 162,
+       "text": "Side 5"
+      },
+      {
+       "left": 40,
+       "top": 170,
+       "right": 170,
+       "bottom": 182,
+       "text": "Side 6"
+      },
+      {
+       "left": 40,
+       "top": 190,
+       "right": 170,
+       "bottom": 202,
+       "text": "Side 7"
+      },
+      {
+       "left": 220,
+       "top": 45,
+       "right": 560,
+       "bottom": 57,
+       "text": "Main line 0"
+      },
+      {
+       "left": 220,
+       "top": 63,
+       "right": 560,
+       "bottom": 75,
+       "text": "Main line 1"
+      },
+      {
+       "left": 220,
+       "top": 81,
+       "right": 560,
+       "bottom": 93,
+       "text": "Main line 2"
+      },
+      {
+       "left": 220,
+       "top": 99,
+       "right": 560,
+       "bottom": 111,
+       "text": "Main line 3"
+      },
+      {
+       "left": 220,
+       "top": 117,
+       "right": 560,
+       "bottom": 129,
+       "text": "Main line 4"
+      },
+      {
+       "left": 220,
+       "top": 135,
+       "right": 560,
+       "bottom": 147,
+       "text": "Main line 5"
+      },
+      {
+       "left": 220,
+       "top": 153,
+       "right": 560,
+       "bottom": 165,
+       "text": "Main line 6"
+      },
+      {
+       "left": 220,
+       "top": 171,
+       "right": 560,
+       "bottom": 183,
+       "text": "Main line 7"
+      },
+      {
+       "left": 220,
+       "top": 189,
+       "right": 560,
+       "bottom": 201,
+       "text": "Main line 8"
+      },
+      {
+       "left": 220,
+       "top": 207,
+       "right": 560,
+       "bottom": 219,
+       "text": "Main line 9"
+      },
+      {
+       "left": 220,
+       "top": 225,
+       "right": 560,
+       "bottom": 237,
+       "text": "Main line 10"
+      },
+      {
+       "left": 220,
+       "top": 243,
+       "right": 560,
+       "bottom": 255,
+       "text": "Main line 11"
+      }
+     ]
+    },
+    {
+     "width": 600,
+     "height": 800,
+     "lines": [
+      {
+       "left": 40,
+       "top": 50,
+       "right": 170,
+       "bottom": 62,
+       "text": "Second page"
+      },
+      {
+       "left": 220,
+       "top": 50,
+       "right": 500,
+       "bottom": 62,
+       "text": "beside it"
+      }
+     ]
+    }
+   ],
+   "text": "Main line 0\nMain line 1\nMain line 2\nMain line 3\nMain line 4\nMain line 5\nMain line 6\nMain line 7\nMain line 8\nMain line 9\nMain line 10\nMain line 11\nSecond page | beside it\n\f\nSide 0\nSide 1\nSide 2\nSide 3\nSide 4\nSide 5\nSide 6\nSide 7"
+  },
+  {
+   "name": "dates_beside_jobs",
+   "pages": [
+    {
+     "width": 600,
+     "height": 800,
+     "lines": [
+      {
+       "left": 40,
+       "top": 50,
+       "right": 130,
+       "bottom": 62,
+       "text": "2010 - 2011"
+      },
+      {
+       "left": 40,
+       "top": 90,
+       "right": 130,
+       "bottom": 102,
+       "text": "2011 - 2012"
+      },
+      {
+       "left": 40,
+       "top": 130,
+       "right": 130,
+       "bottom": 142,
+       "text": "2012 - 2013"
+      },
+      {
+       "left": 40,
+       "top": 170,
+       "right": 130,
+       "bottom": 182,
+       "text": "2013 - 2014"
+      },
+      {
+       "left": 40,
+       "top": 210,
+       "right": 130,
+       "bottom": 222,
+       "text": "2014 - 2015"
+      },
+      {
+       "left": 40,
+       "top": 250,
+       "right": 130,
+       "bottom": 262,
+       "text": "2015 - 2016"
+      },
+      {
+       "left": 40,
+       "top": 290,
+       "right": 130,
+       "bottom": 302,
+       "text": "2016 - 2017"
+      },
+      {
+       "left": 40,
+       "top": 330,
+       "right": 130,
+       "bottom": 342,
+       "text": "2017 - 2018"
+      },
+      {
+       "left": 220,
+       "top": 50,
+       "right": 560,
+       "bottom": 62,
+       "text": "Job 0"
+      },
+      {
+       "left": 220,
+       "top": 90,
+       "right": 560,
+       "bottom": 102,
+       "text": "Job 1"
+      },
+      {
+       "left": 220,
+       "top": 130,
+       "right": 560,
+       "bottom": 142,
+       "text": "Job 2"
+      },
+      {
+       "left": 220,
+       "top": 170,
+       "right": 560,
+       "bottom": 182,
+       "text": "Job 3"
+      },
+      {
+       "left": 220,
+       "top": 210,
+       "right": 560,
+       "bottom": 222,
+       "text": "Job 4"
+      },
+      {
+       "left": 220,
+       "top": 250,
+       "right": 560,
+       "bottom": 262,
+       "text": "Job 5"
+      },
+      {
+       "left": 220,
+       "top": 290,
+       "right": 560,
+       "bottom": 302,
+       "text": "Job 6"
+      },
+      {
+       "left": 220,
+       "top": 330,
+       "right": 560,
+       "bottom": 342,
+       "text": "Job 7"
+      }
+     ]
+    }
+   ],
+   "text": "2010 - 2011 | Job 0\n2011 - 2012 | Job 1\n2012 - 2013 | Job 2\n2013 - 2014 | Job 3\n2014 - 2015 | Job 4\n2015 - 2016 | Job 5\n2016 - 2017 | Job 6\n2017 - 2018 | Job 7"
+  }
+ ],
+ "html": [
+  {
+   "html": "<p>Hello&nbsp;<b>world</b></p><ul><li>One</li><li>Two &amp; three</li></ul>",
+   "text": "Hello world\n\n- One \n- Two & three"
+  },
+  {
+   "html": "&lt;p&gt;Twice &amp;amp; escaped&lt;/p&gt;",
+   "text": "Twice & escaped"
+  },
+  {
+   "html": "a<br/>b<br>\n\n\nc",
+   "text": "a\nb\n\nc"
+  },
+  {
+   "html": "<script>bad()</script>Text<style>x{}</style> end",
+   "text": "Text end"
+  },
+  {
+   "html": "Gr&uuml;&szlig;e &#8211; 5 &lt; 6",
+   "text": "Grüße – 5 < 6"
+  },
+  {
+   "html": "",
+   "text": ""
+  },
+  {
+   "html": "  spaces \t and\r\nlines  ",
+   "text": "spaces and \nlines"
+  }
+ ],
+ "ratings": [
+  {
+   "wish": {
+    "title": "Linux System Administrator",
+    "titles": [
+     "IT Support Specialist",
+     "Linux System Administrator"
+    ],
+    "skills": [
+     "Linux (Debian, Ubuntu)",
+     "Docker",
+     "C++",
+     "R"
+    ],
+    "near": [
+     "Köln",
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "Linux System Administrator (m/w/d)",
+    "text": "Debian, Docker and C++.",
+    "location": "Köln",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 5,
+   "reasons": [
+    "+3 title: Linux System Administrator",
+    "+2 title: Administrator",
+    "+0.25 text: Linux",
+    "+0.25 text: Docker",
+    "+0.25 text: C++",
+    "+0.5 close by: Köln"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Linux System Administrator",
+    "titles": [
+     "IT Support Specialist",
+     "Linux System Administrator"
+    ],
+    "skills": [
+     "Linux (Debian, Ubuntu)",
+     "Docker",
+     "C++",
+     "R"
+    ],
+    "near": [
+     "Köln",
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "Linux System Administrator",
+    "text": "Docker",
+    "location": "Hamburg",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 3,
+   "reasons": [
+    "+3 title: Linux System Administrator",
+    "+2 title: Administrator",
+    "+0.25 text: Linux",
+    "+0.25 text: Docker",
+    "too far away: at most 3 stars"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Linux System Administrator",
+    "titles": [
+     "IT Support Specialist",
+     "Linux System Administrator"
+    ],
+    "skills": [
+     "Linux (Debian, Ubuntu)",
+     "Docker",
+     "C++",
+     "R"
+    ],
+    "near": [
+     "Köln",
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "System Administrator Windows",
+    "text": "no Linux",
+    "location": "",
+    "remote": 1,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 3,
+   "reasons": [
+    "+2 title: Administrator",
+    "+0.25 text: Linux",
+    "+0.5 remote"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Linux System Administrator",
+    "titles": [
+     "IT Support Specialist",
+     "Linux System Administrator"
+    ],
+    "skills": [
+     "Linux (Debian, Ubuntu)",
+     "Docker",
+     "C++",
+     "R"
+    ],
+    "near": [
+     "Köln",
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "IT Support Specialist",
+    "text": "",
+    "location": "50667 Köln, Deutschland",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 2,
+   "reasons": [
+    "+1 title: IT Support Specialist",
+    "+0.5 close by: Köln"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Linux System Administrator",
+    "titles": [
+     "IT Support Specialist",
+     "Linux System Administrator"
+    ],
+    "skills": [
+     "Linux (Debian, Ubuntu)",
+     "Docker",
+     "C++",
+     "R"
+    ],
+    "near": [
+     "Köln",
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "Linuxadministrator",
+    "text": "Linux",
+    "location": "Bonn",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 0,
+   "reasons": [
+    "no wanted word in the title"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Linux System Administrator",
+    "titles": [
+     "IT Support Specialist",
+     "Linux System Administrator"
+    ],
+    "skills": [
+     "Linux (Debian, Ubuntu)",
+     "Docker",
+     "C++",
+     "R"
+    ],
+    "near": [
+     "Köln",
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "Cook",
+    "text": "Linux Docker",
+    "location": "Köln",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 0,
+   "reasons": [
+    "no wanted word in the title"
+   ]
+  },
+  {
+   "wish": {
+    "title": "IT Systemadministrator",
+    "titles": [],
+    "skills": [],
+    "near": []
+   },
+   "job": {
+    "title": "IT-Systemadministrator",
+    "text": "",
+    "location": "Berlin",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 5,
+   "reasons": [
+    "+3 title: IT-Systemadministrator",
+    "+2 title: Systemadministrator"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Fachinformatiker-Systemintegration",
+    "titles": [
+     "IT-Techniker"
+    ],
+    "skills": [],
+    "near": [
+     "Düsseldorf"
+    ]
+   },
+   "job": {
+    "title": "Fachinformatiker Systemintegration",
+    "text": "",
+    "location": "DÜSSELDORF",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 5,
+   "reasons": [
+    "+3 title: Fachinformatiker Systemintegration",
+    "+2 title: Systemintegration",
+    "+0.5 close by: Düsseldorf"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Cook",
+    "titles": [],
+    "skills": [
+     "Baking"
+    ],
+    "near": [
+     "Bonn"
+    ]
+   },
+   "job": {
+    "title": "COOK",
+    "text": "baking",
+    "location": "Bonn",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 4,
+   "reasons": [
+    "+3 title: Cook",
+    "+0.25 text: Baking",
+    "+0.5 close by: Bonn"
+   ]
+  }
+ ],
+ "places": [
+  {
+   "location": "",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "GB",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "CR",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "CH",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "IN",
+   "open": true
+  },
+  {
+   "location": "",
+   "country": "PG",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "GB",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "CR",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "CH",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "IN",
+   "open": true
+  },
+  {
+   "location": "Worldwide",
+   "country": "PG",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "GB",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "CR",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "CH",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "IN",
+   "open": true
+  },
+  {
+   "location": "Anywhere",
+   "country": "PG",
+   "open": true
+  },
+  {
+   "location": "US Only",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "US Only",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "US Only",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "US Only",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "US Only",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "US Only",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "US Only",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "US Only",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "USA",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "USA",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "USA",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "USA",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "USA",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "USA",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "USA",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "USA",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Contact us",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "Contact us",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "Europe",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Europe",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "Europe",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "Europe",
+   "country": "GB",
+   "open": true
+  },
+  {
+   "location": "Europe",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "Europe",
+   "country": "CH",
+   "open": true
+  },
+  {
+   "location": "Europe",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "Europe",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "GB",
+   "open": true
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "CR",
+   "open": true
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "CH",
+   "open": true
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "EMEA, LATAM",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "Germany, Austria",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "Anywhere in PT, MT in the United States",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "Latin America (excluding Costa Rica), Kenya",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "DE",
+   "open": true
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "US",
+   "open": true
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "GB",
+   "open": true
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "the US, the EU, the UK",
+   "country": "PG",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "IN",
+   "open": false
+  },
+  {
+   "location": "Papua New Guinea",
+   "country": "PG",
+   "open": true
+  },
+  {
+   "location": "APAC",
+   "country": "",
+   "open": true
+  },
+  {
+   "location": "APAC",
+   "country": "DE",
+   "open": false
+  },
+  {
+   "location": "APAC",
+   "country": "US",
+   "open": false
+  },
+  {
+   "location": "APAC",
+   "country": "GB",
+   "open": false
+  },
+  {
+   "location": "APAC",
+   "country": "CR",
+   "open": false
+  },
+  {
+   "location": "APAC",
+   "country": "CH",
+   "open": false
+  },
+  {
+   "location": "APAC",
+   "country": "IN",
+   "open": true
+  },
+  {
+   "location": "APAC",
+   "country": "PG",
+   "open": true
+  }
+ ],
+ "sites": {
+  "": [
+   "himalayas",
+   "jobicy",
+   "remoteok",
+   "workingnomads",
+   "arbetsformedlingen",
+   "germantechjobs",
+   "berlinstartupjobs"
+  ],
+  "DE": [
+   "himalayas",
+   "jobicy",
+   "remoteok",
+   "workingnomads",
+   "germantechjobs",
+   "berlinstartupjobs"
+  ],
+  "SE": [
+   "himalayas",
+   "jobicy",
+   "remoteok",
+   "workingnomads",
+   "arbetsformedlingen"
+  ],
+  "US": [
+   "himalayas",
+   "jobicy",
+   "remoteok",
+   "workingnomads"
+  ]
+ },
+ "search": {
+  "title": "Linux Administrator & mehr",
+  "wanted": [
+   "Linux Administrator"
+  ],
+  "country": "DE",
+  "answers": {
+   "https://himalayas.app/jobs/api/search?q=Linux+Administrator+%26+mehr&country=DE&page=1": {
+    "totalCount": 21,
+    "jobs": [
+     {
+      "title": "Linux Administrator (m/w/d)",
+      "companyName": "Acme",
+      "guid": "https://himalayas.app/companies/acme/jobs/linux-1",
+      "applicationLink": "https://himalayas.app/companies/acme/jobs/linux-1?utm_source=api",
+      "locationRestrictions": [
+       "Germany",
+       "Austria"
+      ],
+      "description": "<p>Debian &amp; Docker</p>",
+      "pubDate": 1797638400,
+      "expiryDate": 4102444800
+     },
+     {
+      "title": "Linux Administrator",
+      "companyName": "Acme",
+      "guid": "https://himalayas.app/companies/acme/jobs/linux-2",
+      "applicationLink": "https://himalayas.app/companies/acme/jobs/linux-2?utm_source=api",
+      "locationRestrictions": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G"
+      ],
+      "description": "<p>Debian &amp; Docker</p>",
+      "pubDate": 1797638400,
+      "expiryDate": 4102444800
+     },
+     {
+      "title": "Linux Administrator old",
+      "companyName": "Acme",
+      "guid": "https://himalayas.app/companies/acme/jobs/linux-3",
+      "applicationLink": "https://himalayas.app/companies/acme/jobs/linux-3?utm_source=api",
+      "locationRestrictions": [],
+      "description": "<p>Debian &amp; Docker</p>",
+      "pubDate": 1797638400,
+      "expiryDate": 1
+     },
+     {
+      "title": "Cook",
+      "companyName": "Acme",
+      "guid": "https://himalayas.app/companies/acme/jobs/cook",
+      "applicationLink": "https://himalayas.app/companies/acme/jobs/cook?utm_source=api",
+      "locationRestrictions": [],
+      "description": "<p>Debian &amp; Docker</p>",
+      "pubDate": 1797638400,
+      "expiryDate": 4102444800
+     }
+    ]
+   },
+   "https://himalayas.app/jobs/api/search?q=Linux+Administrator+%26+mehr&country=DE&page=2": {
+    "totalCount": 21,
+    "jobs": [
+     {
+      "title": "Linux Administrator II",
+      "companyName": null,
+      "guid": "https://himalayas.app/companies/acme/jobs/linux-4",
+      "applicationLink": "https://himalayas.app/companies/acme/jobs/linux-4?utm_source=api",
+      "locationRestrictions": [],
+      "description": "<p>Debian &amp; Docker</p>",
+      "pubDate": 1797638400,
+      "expiryDate": 4102444800
+     }
+    ]
+   },
+   "https://jobicy.com/api/jobs?count=100&tag=Linux+Administrator+%26+mehr&geo=germany": {
+    "success": true,
+    "jobs": [
+     {
+      "id": 7,
+      "url": "https://jobicy.com/jobs/7-linux",
+      "jobTitle": "Linux Administrator &#8211; Night",
+      "companyName": "Paper &amp; Boat",
+      "jobGeo": "Europe,  USA",
+      "jobDescription": "<p>Docker</p>",
+      "pubDate": "2026-12-18T10:00:00+00:00",
+      "expiryDate": "2099-01-01T00:00:00+00:00"
+     },
+     {
+      "id": 8,
+      "url": "https://jobicy.com/jobs/8-linux",
+      "jobTitle": "Linux Administrator",
+      "expiryDate": "2026-01-01T00:00:00+00:00"
+     }
+    ]
+   },
+   "https://remoteok.com/api": [
+    {
+     "legal": "Please link back"
+    },
+    {
+     "id": "11",
+     "position": "Linux Administrator",
+     "company": "Quartz",
+     "location": "Worldwide",
+     "date": "2026-12-17T00:00:01+00:00",
+     "description": "Night shift",
+     "url": "https://remoteOK.com/remote-jobs/11"
+    },
+    {
+     "id": "12",
+     "position": "Linux Administrator",
+     "company": "Quartz",
+     "location": "US Only",
+     "date": "2026-12-17T00:00:01+00:00",
+     "description": "",
+     "url": "https://remoteOK.com/remote-jobs/12"
+    }
+   ],
+   "https://www.workingnomads.com/api/exposed_jobs/": [
+    {
+     "url": "https://www.workingnomads.com/job/go/2104337/",
+     "title": "Linux Administrator",
+     "company_name": "Nomad",
+     "location": "the US, the EU",
+     "pub_date": "2026-12-17T04:16:56-05:00",
+     "description": "<h1>About</h1>Debian"
+    },
+    {
+     "url": "https://www.workingnomads.com/job/go/1/",
+     "title": "Cook",
+     "location": ""
+    }
+   ],
+   "https://jobsearch.api.jobtechdev.se/search?q=Linux+Administrator+%26+mehr&limit=100": {
+    "hits": [
+     {
+      "id": "31",
+      "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/31",
+      "headline": "Linux Administrator",
+      "employer": {
+       "name": "Kommun"
+      },
+      "workplace_address": {
+       "municipality": "Malmö",
+       "country": "Sverige"
+      },
+      "publication_date": "2026-12-16T00:00:00",
+      "description": {
+       "text": "Docker"
+      }
+     },
+     {
+      "id": "32",
+      "webpage_url": "https://arbetsformedlingen.se/platsbanken/annonser/32",
+      "headline": "Linux Administrator remote",
+      "employer": null,
+      "workplace_address": null,
+      "description": null
+     }
+    ]
+   },
+   "https://germantechjobs.de/rss": "<rss><channel><title>x</title><item><title><![CDATA[Linux Administrator (m/w/d)\n @ Beispiel [IT] GmbH & Co. KG [50.000 - 80.000 €]]]></title><link>https://germantechjobs.de/jobs/Beispiel-Linux?utm_source=our_rss_feed&amp;utm_medium=our_rss_feed</link><pubDate>Sat, 19 Dec 2026 18:44:27 GMT</pubDate><description><![CDATA[<b>Technologies:</b><ul><li>Docker</li></ul>]]></description></item><item><title><![CDATA[Linux Administrator]]></title><link>https://germantechjobs.de/jobs/no-company</link><pubDate></pubDate><description></description></item><item><title><![CDATA[Cook @ Kitchen [? - ? €]]]></title><link>https://germantechjobs.de/jobs/cook</link><pubDate></pubDate><description></description></item></channel></rss>",
+   "https://berlinstartupjobs.com/feed/": "<rss><channel><item><title>Linux Administrator (f/m/d) // Start &amp; Up &#8211; Berlin</title><link>https://berlinstartupjobs.com/engineering/linux-start-up/</link><pubDate>Tue, 5 Jan 2027 13:00:52 +0000</pubDate><description><![CDATA[<p>Debian</p>]]></description></item></channel></rss>",
+   "https://berlinstartupjobs.com/feed/?paged=2": "<rss><channel></channel></rss>",
+   "https://berlinstartupjobs.com/feed/?paged=3": "<rss><channel></channel></rss>"
+  },
+  "found": {
+   "himalayas": [
+    {
+     "key": "himalayas:online:acme/jobs/linux-1",
+     "title": "Linux Administrator (m/w/d)",
+     "company": "Acme",
+     "location": "Remote: Germany, Austria",
+     "url": "https://himalayas.app/companies/acme/jobs/linux-1?utm_source=api",
+     "posted": "2026-12-19",
+     "text": "Debian & Docker",
+     "remote": 1
+    },
+    {
+     "key": "himalayas:online:acme/jobs/linux-2",
+     "title": "Linux Administrator",
+     "company": "Acme",
+     "location": "Remote: 7 countries",
+     "url": "https://himalayas.app/companies/acme/jobs/linux-2?utm_source=api",
+     "posted": "2026-12-19",
+     "text": "Debian & Docker",
+     "remote": 1
+    },
+    {
+     "key": "himalayas:online:acme/jobs/linux-4",
+     "title": "Linux Administrator II",
+     "company": "Unknown employer",
+     "location": "Remote: Worldwide",
+     "url": "https://himalayas.app/companies/acme/jobs/linux-4?utm_source=api",
+     "posted": "2026-12-19",
+     "text": "Debian & Docker",
+     "remote": 1
+    }
+   ],
+   "jobicy": [
+    {
+     "key": "jobicy:online:7",
+     "title": "Linux Administrator – Night",
+     "company": "Paper & Boat",
+     "location": "Remote: Europe, USA",
+     "url": "https://jobicy.com/jobs/7-linux",
+     "posted": "2026-12-18",
+     "text": "Docker",
+     "remote": 1
+    }
+   ],
+   "remoteok": [
+    {
+     "key": "remoteok:online:11",
+     "title": "Linux Administrator",
+     "company": "Quartz",
+     "location": "Remote: Worldwide",
+     "url": "https://remoteOK.com/remote-jobs/11",
+     "posted": "2026-12-17",
+     "text": "Night shift",
+     "remote": 1
+    },
+    {
+     "key": "remoteok:online:12",
+     "title": "Linux Administrator",
+     "company": "Quartz",
+     "location": "Remote: US Only",
+     "url": "https://remoteOK.com/remote-jobs/12",
+     "posted": "2026-12-17",
+     "text": "",
+     "remote": 0
+    }
+   ],
+   "workingnomads": [
+    {
+     "key": "workingnomads:online:2104337",
+     "title": "Linux Administrator",
+     "company": "Nomad",
+     "location": "Remote: the US, the EU",
+     "url": "https://www.workingnomads.com/job/go/2104337/",
+     "posted": "2026-12-17",
+     "text": "About\nDebian",
+     "remote": 1
+    }
+   ],
+   "germantechjobs": [
+    {
+     "key": "germantechjobs:online:Beispiel-Linux",
+     "title": "Linux Administrator (m/w/d)",
+     "company": "Beispiel [IT] GmbH & Co. KG",
+     "location": "Germany",
+     "url": "https://germantechjobs.de/jobs/Beispiel-Linux?utm_source=our_rss_feed&utm_medium=our_rss_feed",
+     "posted": "2026-12-19",
+     "text": "Technologies: \n- Docker",
+     "remote": 0
+    }
+   ],
+   "berlinstartupjobs": [
+    {
+     "key": "berlinstartupjobs:online:linux-start-up",
+     "title": "Linux Administrator (f/m/d)",
+     "company": "Start & Up – Berlin",
+     "location": "Berlin",
+     "url": "https://berlinstartupjobs.com/engineering/linux-start-up/",
+     "posted": "2027-01-05",
+     "text": "Debian",
+     "remote": 0
+    }
+   ],
+   "arbetsformedlingen": [
+    {
+     "key": "arbetsformedlingen:online:31",
+     "title": "Linux Administrator",
+     "company": "Kommun",
+     "location": "Malmö, Sverige",
+     "url": "https://arbetsformedlingen.se/platsbanken/annonser/31",
+     "posted": "2026-12-16",
+     "text": "Docker",
+     "remote": 0
+    },
+    {
+     "key": "arbetsformedlingen:online:32",
+     "title": "Linux Administrator remote",
+     "company": "Unknown employer",
+     "location": "Sverige",
+     "url": "https://arbetsformedlingen.se/platsbanken/annonser/32",
+     "posted": "",
+     "text": "",
+     "remote": 1
+    }
+   ]
+  }
+ }
+}

@@ -3,7 +3,7 @@ import SwiftUI
 let statuses = ["new", "saved", "applied", "interview", "offer", "rejected", "hidden"]
 
 struct ListView: View {
-    let api: Api
+    let api: any JobSource
     let changes: Int
     @State private var search = ""
     @State private var stars = 0
@@ -57,7 +57,10 @@ struct ListView: View {
             if jobs != nil { try? await Task.sleep(for: .milliseconds(250)) } // Wait until the typing stops.
             if !Task.isCancelled { await load() }
         }
-        .task(id: fetching) { await followFetch() }
+        .task(id: fetching) {
+            if !fetching, let state = try? await api.fetchState(), state.running { fetching = true }
+            await followFetch()
+        }
     }
 
     private var count: String {
@@ -97,6 +100,7 @@ struct ListView: View {
                 } else {
                     progress = "Finished: \(state.done) of \(state.total) sources read."
                         + (state.errors.isEmpty ? "" : " Problems: " + state.errors.joined(separator: "; "))
+                    Notifier.searched()
                     fetching = false
                 }
             } catch is CancellationError { // An ad was opened. Goes on when the list is back.

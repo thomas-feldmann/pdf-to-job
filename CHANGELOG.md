@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3 (2026-12-19)
+
+- Search by job title and country on job sites worldwide: Himalayas, Jobicy, Remote OK, Working Nomads, Arbetsförmedlingen (Sweden), GermanTechJobs and Berlin Startup Jobs (Germany). The README says what each site permits.
+- After the upload of a CV you choose the country you want to work from, and PDF-to-Job picks the sites that have jobs for it.
+- The phone apps work without a server again, and the public test page looks for jobs again, both with the new sites.
+- Every ad from a job site names the site and links to it.
+- Remote jobs that are only open to other countries do not count as remote.
+- Ads of job sites are closed after four days without being seen, because the sites show only a part of their ads.
+- Large answers are now read compressed.
+
 ## 1.2 (2026-12-19)
 
 - Removed the two job sites Arbeitsagentur (German Federal Employment Agency) and Arbeitnow, because there is no permission for this use. Existing entries in `config.toml` are skipped.

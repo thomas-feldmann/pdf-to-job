@@ -7,8 +7,13 @@ import shutil
 import tomllib
 from pathlib import Path
 
+from .countries import COUNTRIES
+
 SOURCE_TYPES = ("greenhouse", "lever", "lever-eu", "ashby", "smartrecruiters",
-                "personio", "recruitee", "workable", "workday")
+                "personio", "recruitee", "workable", "workday",
+                "himalayas", "jobicy", "remoteok", "workingnomads", "arbetsformedlingen", "germantechjobs", "berlinstartupjobs")
+SEARCHES = ("himalayas", "jobicy", "arbetsformedlingen")
+WITH_COUNTRY = ("himalayas", "jobicy", "remoteok", "workingnomads")
 REMOVED = ("arbeitsagentur", "arbeitnow")  # Readers of earlier versions. Such entries in old files are skipped.
 BOARD = r"[A-Za-z0-9._-]+"
 WORKDAY_BOARD = r"[A-Za-z0-9_-]+\.wd\d+/[A-Za-z0-9._-]+"
@@ -46,11 +51,15 @@ def check_source(s):
     # The board name becomes part of a URL, so allow only harmless characters.
     if not isinstance(board, str) or not re.fullmatch(WORKDAY_BOARD if workday else BOARD, board) or ".." in board:
         raise ConfigError("invalid or missing board name" + (", expected like company.wd3/Careers" if workday else ""))
-    for key in ("name", "search"):
+    for key in ("name", "search", "country"):
         if not isinstance(s.get(key, ""), str):
             raise ConfigError(f"{key} must be a text")
-    if s.get("search") and not workday:
-        raise ConfigError("search works only with workday")
+    if s.get("search") and not workday and s["type"] not in SEARCHES:
+        raise ConfigError(f"search works only with workday, {', '.join(SEARCHES)}")
+    if s["type"] in SEARCHES and not s.get("search", "").strip():
+        raise ConfigError(f"{s['type']} needs search, for example a job title")
+    if s.get("country") and (s["type"] not in WITH_COUNTRY or s["country"] not in COUNTRIES):
+        raise ConfigError(f"country must be a code such as DE or US and works only with {', '.join(WITH_COUNTRY)}")
 
 
 def check(cfg):
