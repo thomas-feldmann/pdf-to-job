@@ -2,6 +2,7 @@ import contextlib
 import http.client
 import io
 import json
+import re
 import os
 import sqlite3
 import tempfile
@@ -502,6 +503,13 @@ class WebTest(unittest.TestCase):
                     break
                 time.sleep(0.01)
         self.assertEqual((state["running"], state["done"], state["errors"]), (False, 1, []))
+
+    def test_suggested_designs_are_valid(self):
+        script = (Path(web.__file__).parent / "static" / "cv.js").read_text()
+        found = re.findall(r'\{ layout: "(\w+)", color: "(#\w+)", font: "(\w+)", size: ([\d.]+), margin: (\d+) \}', script)
+        self.assertEqual((len(found), {f[0] for f in found}), (8, set(cv.LAYOUTS)))
+        for layout, color, font, size, margin in found:
+            cv.check({**demo.CV, "style": {"layout": layout, "color": color, "font": font, "size": float(size), "margin": int(margin)}})
 
     def test_cv_keeps_only_known_fields(self):
         clean = cv.check({"name": "A", "evil": 1, "lists": [{"heading": "S", "items": [{"text": "x", "show": False, "y": 2}]}]})

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2026-12-19)
+
+- Android app for your own server: list, search, filters, status, rating, note, "Apply" and "Look for new ads". The APK is attached to the release.
+- CV editor: eight designs to choose from, each previewed with your own CV right after the upload. Five new layouts.
+- README: the CV upload comes first.
+
 ## 0.3.0 (2026-12-19)
 
 - CV editor with live preview on real pages, two layouts, colour, font, photo and an adapted version for each ad. The browser saves it as a PDF.

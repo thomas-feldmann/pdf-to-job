@@ -143,8 +143,9 @@ function build() {
     editor.replaceChildren(...parts);
     return;
   }
-  parts.push(box("Design", el("div", { className: "grid" },
-    pick("layout", "Layout", [["sidebar", "With sidebar"], ["simple", "Simple, one column"]]),
+  parts.push(box("Change the design", el("div", { className: "grid" },
+    pick("layout", "Layout", [["sidebar", "Coloured sidebar"], ["light", "Light sidebar"], ["right", "Sidebar on the right"],
+      ["band", "Coloured header"], ["simple", "One column"], ["centered", "One column, centred"], ["dates", "Dates on the left"]]),
     pick("font", "Font", [["sans", "Plain"], ["serif", "Classic"], ["modern", "Modern"]]),
     range("size", "Font size", 8, 13, 0.25), range("margin", "Margin", 8, 25, 1), bind(style, "color", "Colour", { type: "color" }))));
   parts.push(box("About you", bind(cv, "name", "Name"), bind(cv, "headline", "Line below the name"),
@@ -296,36 +297,42 @@ function entryPart(entry) {
 // While an uploaded CV is being checked, the preview shows that one.
 const current = () => (draft ? draft.cv : cv);
 
-function blocks() {
-  const simple = current().style.layout === "simple";
-  const photo = () => (current().photo ? [el("img", { src: current().photo, alt: "" })] : []);
+// Layouts with a second column. All others have one.
+const hasSide = (data) => ["sidebar", "light", "right"].includes(data.style.layout);
+
+function blocks(data) {
+  const simple = !hasSide(data);
+  const photo = () => (data.photo ? [el("img", { src: data.photo, alt: "" })] : []);
   const contact = el("div", { className: "contact" },
-    ...current().contact.split("\n").filter((l) => l.trim()).map((l) => el("p", {}, linked(l))));
-  const head = el("div", {}, el("h1", { textContent: current().name }), ...(current().headline ? [el("p", { className: "headline", textContent: current().headline })] : []));
+    ...data.contact.split("\n").filter((l) => l.trim()).map((l) => el("p", {}, linked(l))));
+  const head = el("div", {}, el("h1", { textContent: data.name }), ...(data.headline ? [el("p", { className: "headline", textContent: data.headline })] : []));
   const main = [];
   const side = [];
+  let band = null;
   if (simple) {
     head.append(contact);
-    main.push(el("div", { className: "part head" }, head, ...photo()));
+    const top = el("div", { className: "part head" }, head, ...photo());
+    if (data.style.layout === "band") band = top;
+    else main.push(top);
   } else {
     main.push(el("div", { className: "part" }, head));
-    if (current().photo) side.push(el("div", { className: "part" }, ...photo()));
-    if (current().contact.trim()) side.push(el("div", { className: "part" }, contact));
+    if (data.photo) side.push(el("div", { className: "part" }, ...photo()));
+    if (data.contact.trim()) side.push(el("div", { className: "part" }, contact));
   }
-  if (current().summary.trim()) main.push(el("div", { className: "part" }, paragraphs(current().summary)));
-  for (const section of current().sections) {
+  if (data.summary.trim()) main.push(el("div", { className: "part" }, paragraphs(data.summary)));
+  for (const section of data.sections) {
     const parts = section.entries.filter((e) => e.show).map(entryPart);
     if (!parts.length) continue;
     // The heading stays together with its first entry.
     main.push(el("div", {}, el("h2", { textContent: section.heading }), parts[0]), ...parts.slice(1));
   }
-  for (const list of current().lists) {
+  for (const list of data.lists) {
     const items = list.items.filter((i) => i.show && i.text.trim());
     if (!items.length) continue;
     (simple ? main : side).push(el("div", { className: "part list" }, el("h2", { textContent: list.heading }),
       el("ul", {}, ...items.map((i) => el("li", { textContent: i.text })))));
   }
-  return { main, side };
+  return { main, side, band };
 }
 
 function isLight(color) {
@@ -333,25 +340,25 @@ function isLight(color) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
 }
 
-function newPage() {
-  const style = current().style;
+function newPage(target, data) {
+  const style = data.style;
   const page = el("div", { className: "page" });
-  Object.assign(page.dataset, { layout: style.layout, font: style.font });
+  Object.assign(page.dataset, { layout: style.layout, columns: hasSide(data) ? "two" : "one", font: style.font });
   page.style.setProperty("--size", `${style.size}pt`);
   page.style.setProperty("--margin", `${style.margin}mm`);
   page.style.setProperty("--tint", style.color);
   page.style.setProperty("--tint-ink", isLight(style.color) ? "#22282b" : "#fff");
   page.style.setProperty("--title", isLight(style.color) ? "#22282b" : style.color);
-  if (style.layout === "sidebar") page.append(el("div", { className: "side" }, el("div", { className: "col" })));
-  page.append(el("div", {}, el("div", { className: "col body" })));
-  pages.append(page);
+  if (hasSide(data)) page.append(el("div", { className: "side" }, el("div", { className: "col" })));
+  page.append(el("div", { className: "main-part" }, el("div", { className: "col body" })));
+  target.append(page);
   return page;
 }
 
-function fill(queue, selector) {
+function fill(target, data, queue, selector) {
   let number = 0;
   let cut = false;
-  const column = () => (pages.children[number] || newPage()).querySelector(selector);
+  const column = () => (target.children[number] || newPage(target, data)).querySelector(selector);
   const tooFull = (col) => col.scrollHeight > col.clientHeight + 1;
   for (const block of queue) {
     let col = column();
@@ -366,17 +373,63 @@ function fill(queue, selector) {
   return cut;
 }
 
+// Fills target with pages. Returns true if something is cut off.
+function render(target, data) {
+  target.replaceChildren();
+  const { main, side, band } = blocks(data);
+  const first = newPage(target, data);
+  if (band) first.prepend(band);
+  const cut = fill(target, data, main, ".body");
+  return (side.length > 0 && fill(target, data, side, ".side .col")) || cut;
+}
+
 function draw() {
   const top = scrollY;
   pages.style.zoom = 1;
-  pages.replaceChildren();
-  const { main, side } = blocks();
-  newPage();
-  const cutMain = fill(main, ".body");
-  const cutSide = side.length ? fill(side, ".side .col") : false;
-  warning.textContent = cutMain || cutSide ? "One part is longer than a page and is cut off. Please shorten or split it." : "";
+  warning.textContent = render(pages, current()) ? "One part is longer than a page and is cut off. Please shorten or split it." : "";
   fit();
   scrollTo(scrollX, top);
+  clearTimeout(designTimer);
+  designTimer = setTimeout(drawDesigns, designs.childElementCount ? 400 : 0);
+}
+
+// ---------- Suggested designs, each shown with the first page of this CV
+const DESIGNS = [
+  ["Sidebar", { layout: "sidebar", color: "#24483c", font: "sans", size: 10, margin: 14 }],
+  ["Light", { layout: "light", color: "#2b5c8a", font: "modern", size: 9.75, margin: 14 }],
+  ["Right", { layout: "right", color: "#4a3358", font: "sans", size: 10, margin: 14 }],
+  ["Header", { layout: "band", color: "#1f3a5f", font: "modern", size: 10, margin: 16 }],
+  ["Plain", { layout: "simple", color: "#22282b", font: "sans", size: 10.5, margin: 18 }],
+  ["Classic", { layout: "centered", color: "#6b1f2a", font: "serif", size: 11, margin: 20 }],
+  ["Dates", { layout: "dates", color: "#0f5f6b", font: "sans", size: 10, margin: 16 }],
+  ["Compact", { layout: "simple", color: "#1f6b4f", font: "modern", size: 9, margin: 11 }],
+];
+const designs = document.getElementById("designs");
+const bench = document.getElementById("bench"); // Pages are measured here in full size.
+let designTimer = 0;
+
+function drawDesigns() {
+  const focused = [...designs.children].indexOf(document.activeElement);
+  designs.replaceChildren(...DESIGNS.map(([name, style]) => {
+    render(bench, { ...current(), style });
+    const picture = el("div", { className: "mini", inert: true }, bench.firstElementChild);
+    const choice = el("button", { type: "button", onclick: () => {
+      Object.assign(current().style, style);
+      if (draft) draw();
+      else { build(); changed(); }
+      mark();
+    } }, picture, name);
+    choice.setAttribute("aria-label", `Design ${name}`);
+    return choice;
+  }));
+  bench.replaceChildren();
+  mark();
+  if (focused >= 0) designs.children[focused].focus({ preventScroll: true });
+}
+
+function mark() {
+  const now = current().style;
+  [...designs.children].forEach((node, i) => node.setAttribute("aria-pressed", Object.entries(DESIGNS[i][1]).every(([k, v]) => now[k] === v)));
 }
 
 function fit() {

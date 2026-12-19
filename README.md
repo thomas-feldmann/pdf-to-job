@@ -2,14 +2,66 @@
 
 Job Scout collects job ads from company job boards, rates them from 0 to 5 stars by your own rules, and keeps track of your applications. It runs on your own computer or home server.
 
+**Upload your CV as a PDF, and Job Scout finds the jobs that fit it.** [Try it with your own CV](#upload-your-cv) · [Download the Android app](#android-app)
+
+![Upload of a CV: job titles and skills that were found, ready to check](docs/upload.png)
+
+*All people, companies and ads in the screenshots are invented.*
+
+## Upload your CV
+
+You need Python 3.11 or newer and `pdftotext` (package `poppler-utils`). Then run:
+
+```sh
+git clone https://github.com/thomas-feldmann/job-scout
+cd job-scout
+python3 -m jobscout serve
+```
+
+1. Open http://127.0.0.1:8080/cv and choose your CV as a PDF, or paste its text.
+2. Check what was found: current and earlier job titles, skills and places you can reach. Correct what is wrong.
+3. Press **Use this CV and find jobs**. Job Scout searches for your job title in Germany and reads the job boards you added. This can take a few minutes.
+
 ![List of rated ads next to the opened ad](docs/desktop.png)
 
-*All companies and ads in the screenshots are invented.*
+**Rating:** Ads with exactly your current title get the most points, similar and earlier titles fewer, and every skill named in the ad adds a little. Your exclusions and minimum salary stay as they are. The previous settings are kept in `config.toml.before-cv`.
+
+**Privacy:** The CV is read with plain rules, without AI, and stays on your computer. Only the job title is sent, as a search term to the Federal Employment Agency. Columns and unusual layouts can be misread, and a scanned CV contains no text.
+
+### Choose a design
+
+Job Scout shows your CV in eight designs right after the upload. Click one to use it, then change colour, font, size and margins as you like.
+
+![The same CV in eight designs](docs/designs.png)
+
+### Adapt your CV to a job
+
+![CV editor with a preview of the page](docs/cv.png)
+
+"Adapt your CV to this job" makes a copy for this ad. It marks the skills that the ad mentions, moves them to the top if you like, and names words from your rules that are missing. Hide what does not matter, then press **Save as PDF** and choose "Save as PDF" in the print window, without margins or headers.
+
+## Android app
+
+<p>
+<img src="docs/android-list.png" width="30%" alt="Android app: list of rated ads">
+<img src="docs/android-detail.png" width="30%" alt="Android app: an opened ad with the Apply button">
+<img src="docs/android-dark.png" width="30%" alt="Android app: search in the dark design">
+</p>
+
+**[Download JobScout.apk](https://github.com/thomas-feldmann/job-scout/releases/latest/download/JobScout.apk)** (Android 8 or newer, about 1.3 MB)
+
+The app shows the ads from your own Job Scout server: search, filters, status, rating, note, and "Apply" with one click. You upload and edit your CV on the web page. It needs a running server and does not work without one.
+
+1. Start the server so that your home network can reach it: `python3 -m jobscout serve --host 0.0.0.0`. There is no login, so do this only in a network you trust.
+2. Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store.
+3. Enter the address of the server, for example `192.168.1.5:8080`.
+
+The app has no ads and no tracking, and stores only the address of your server. Its source code is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
 
 ## What it does
 
-- **Starts with your CV:** upload it as a PDF, and Job Scout looks for jobs with your current job title and rates every ad by your skills.
-- **CV editor:** change content and design, make an adapted version for each job and save it as a PDF.
+- **Starts with your CV:** looks for jobs with your current job title and rates every ad by your skills.
+- **CV editor:** choose one of eight designs, shown with your own CV, change the content, make an adapted version for each job and save it as a PDF.
 - **Start an application with one click:** opens the application page of the company. You fill in the form and send it yourself, and one more click marks the job as applied.
 - Searches by job title in Germany (Federal Employment Agency, Arbeitnow).
 - Reads the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday.
@@ -23,7 +75,7 @@ Job Scout collects job ads from company job boards, rates them from 0 to 5 stars
 
 It needs Python 3.11 or newer and no other packages. Only the upload of a PDF also needs `pdftotext` (package `poppler-utils`) or the Python package `pypdf`. The Docker image contains it.
 
-## Try it
+## Try it without your own data
 
 ```sh
 python3 -m jobscout demo
@@ -47,20 +99,6 @@ Set your words, places and companies under **Settings** on the web page, or edit
 After a change by hand, run `python3 -m jobscout rate`. To search in the terminal, run `python3 -m jobscout search linux --stars 3`.
 
 The database is stored in `~/.local/share/job-scout/jobs.db`. A `jobs.db` in the current folder is used instead if there is one, and `--db` sets any other place.
-
-### Start with your CV
-
-![CV editor with a preview of the page](docs/cv.png)
-
-1. Open **CV** and upload your CV as a PDF, or paste its text.
-2. Check what was found: current and earlier job titles, skills and places you can reach. Correct what is wrong.
-3. Press **Use this CV and find jobs**. Job Scout searches for your job title and reads your job boards.
-
-Ads with exactly your current title get the most points, similar and earlier titles fewer, and every skill named in the ad adds a little. Your exclusions and minimum salary stay as they are. The previous settings are kept in `config.toml.before-cv`.
-
-The CV is read with plain rules, without AI, and stays on your computer. Only the job title is sent, as a search term to the Federal Employment Agency. Columns and unusual layouts can be misread, and a scanned CV contains no text.
-
-**For each job:** "Adapt your CV to this job" makes a copy for this ad. It marks the skills that the ad mentions, moves them to the top if you like, and names words from your rules that are missing. Hide what does not matter, then press **Save as PDF** and choose "Save as PDF" in the print window, without margins or headers.
 
 ### Messages about new ads
 
@@ -222,7 +260,7 @@ Many other projects do more than this one. The table is based on their own descr
 
 | Project | Where the ads come from | How ads are rated | Runs with | Strong at |
 |---|---|---|---|---|
-| **Job Scout** | 8 providers, including Personio and Workday, plus Arbeitsagentur and Arbeitnow | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor |
+| **Job Scout** | 8 providers, including Personio and Workday, plus Arbeitsagentur and Arbeitnow | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
 | [boardwatch](https://github.com/mit112/boardwatch) | 10 providers, including Workday and Workable, plus Amazon, Apple and TikTok | Match with your profile, with reasons; AI optional | Python or Docker, SQLite | Quotes hard requirements such as visa or degree, sends notifications |
 | [jobHunt](https://github.com/xcarolan/jobhunt) | Greenhouse, Lever, Ashby, Workday | Formula based on skills and experience | Docker, PostgreSQL | Finds a company's job board, email and Slack alerts, contacts |
 | [JobSync](https://github.com/Gsync/jobsync) | Greenhouse, Lever, Ashby, with a company directory | Local score first, then AI | Docker, PostgreSQL | Tracking applications, interviews, contacts and resumes |

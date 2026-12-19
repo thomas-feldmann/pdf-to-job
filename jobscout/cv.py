@@ -5,7 +5,7 @@ import re
 from . import db
 
 FONTS = ("sans", "serif", "modern")
-LAYOUTS = ("sidebar", "simple")
+LAYOUTS = ("sidebar", "light", "right", "band", "simple", "centered", "dates")
 PHOTO = r"data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}"
 MAX_PHOTO = 1_500_000
 LIMITS = {"size": (8, 13), "margin": (8, 25)}

@@ -1,0 +1,310 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+
+package io.github.thomas_feldmann.jobscout
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val Statuses = listOf("new", "saved", "applied", "interview", "offer", "rejected", "hidden")
+
+@Composable
+fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit) {
+    var input by rememberSaveable { mutableStateOf(current) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun connect() {
+        val address = cleanAddress(input)
+        if (address == null) {
+            message = "This is not a valid address."
+            return
+        }
+        busy = true
+        message = "Connecting…"
+        scope.launch {
+            try {
+                Api(address).fetchState()
+                save(address)
+            } catch (e: ApiError) {
+                message = e.message ?: ""
+            }
+            busy = false
+        }
+    }
+    Scaffold(topBar = { TopAppBar(title = { Text("Job Scout") }) }) { inner ->
+        Column(
+            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("Connect to your server", style = MaterialTheme.typography.headlineSmall)
+            Text("This app shows the ads from your own Job Scout server. Start it on your computer or home server so that your home network can reach it:")
+            Text("python3 -m jobscout serve --host 0.0.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            OutlinedTextField(
+                input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Address of the server") },
+                placeholder = { Text("192.168.1.5:8080") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { if (!busy) connect() }),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(::connect, enabled = !busy && input.isNotBlank()) { Text("Connect") }
+                if (cancel != null) TextButton(cancel) { Text("Cancel") }
+            }
+            if (message.isNotEmpty()) Text(message)
+            Text("Job Scout has no login. Use it only in a network you trust.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) -> Unit) {
+    var search by rememberSaveable { mutableStateOf("") }
+    var stars by rememberSaveable { mutableIntStateOf(0) }
+    var status by rememberSaveable { mutableStateOf("") }
+    var jobs by remember { mutableStateOf<List<Job>?>(null) }
+    var error by remember { mutableStateOf("") }
+    var progress by rememberSaveable { mutableStateOf("") }
+    var fetching by rememberSaveable { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(search, stars, status, changes, reload) {
+        if (jobs != null && !refreshing) delay(250) // Wait until the typing stops.
+        try {
+            jobs = api.jobs(search.trim(), stars, status)
+            error = ""
+        } catch (e: ApiError) {
+            error = e.message ?: ""
+        }
+        refreshing = false
+    }
+    LaunchedEffect(fetching) {
+        try {
+            while (fetching) {
+                val s = api.fetchState()
+                progress = if (s.running) "Reading job boards… ${s.done + s.errors.size} of ${s.total} done."
+                else "Finished: ${s.done} of ${s.total} sources read." + if (s.errors.isEmpty()) "" else " Problems: ${s.errors.joinToString("; ")}"
+                reload++
+                if (s.running) delay(2_000) else fetching = false
+            }
+        } catch (e: ApiError) {
+            progress = e.message ?: ""
+            fetching = false
+        }
+    }
+
+    Scaffold(topBar = {
+        TopAppBar(title = { Text("Job Scout") }, actions = {
+            TextButton(enabled = !fetching, onClick = {
+                scope.launch {
+                    try {
+                        api.startFetch()
+                        fetching = true
+                    } catch (e: ApiError) {
+                        progress = e.message ?: ""
+                    }
+                }
+            }) { Text("Look for new ads") }
+            TextButton(changeServer) { Text("Server") }
+        })
+    }) { inner ->
+        PullToRefreshBox(refreshing, { refreshing = true; reload++ }, Modifier.padding(top = inner.calculateTopPadding()).fillMaxSize()) {
+            LazyColumn(
+                Modifier.fillMaxSize().imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp + inner.calculateBottomPadding()),
+            ) {
+                item("filter") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search title, company, text") })
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Choice(if (stars == 0) "Any rating" else "$stars stars and up", (0..5).map { it to if (it == 0) "Any rating" else "$it stars and up" }) { stars = it }
+                            Choice(status.ifEmpty { "Any status" }, (listOf("") + Statuses).map { it to it.ifEmpty { "Any status" } }) { status = it }
+                        }
+                        if (progress.isNotEmpty()) Text(progress)
+                        val count = jobs?.size
+                        Text(
+                            error.ifEmpty { if (count == null) "Loading…" else if (count == 1) "1 ad" else "$count ads" },
+                            color = if (error.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                items(jobs.orEmpty(), key = { it.id }) { job -> JobCard(job) { open(job.id) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JobCard(job: Job, open: () -> Unit) {
+    Card(
+        open, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(job.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(listOf(job.company, job.location).filter { it.isNotBlank() }.joinToString(", "), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Stars(job.stars)
+                val tags = listOfNotNull(job.status.takeIf { it != "new" }, "+${job.places - 1} more".takeIf { job.places > 1 }, "closed".takeIf { job.closed })
+                if (tags.isNotEmpty()) Text(tags.joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stars(count: Int) {
+    Text(
+        "★".repeat(count) + "☆".repeat(5 - count), color = MaterialTheme.colorScheme.tertiary,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "$count of 5 stars" },
+    )
+}
+
+@Composable
+private fun <T> Choice(label: String, options: List<Pair<T, String>>, choose: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton({ expanded = true }) { Text("$label ▾") }
+        DropdownMenu(expanded, { expanded = false }) {
+            options.forEach { (value, text) -> DropdownMenuItem({ Text(text) }, { expanded = false; choose(value) }) }
+        }
+    }
+}
+
+@Composable
+fun DetailScreen(api: Api, server: String, id: Long, close: () -> Unit, show: (Long) -> Unit, changed: () -> Unit) {
+    var details by remember(id) { mutableStateOf<Details?>(null) }
+    var message by remember(id) { mutableStateOf("Loading…") }
+    val scope = rememberCoroutineScope()
+    suspend fun load() {
+        try {
+            details = api.details(id)
+            message = ""
+        } catch (e: ApiError) {
+            message = e.message ?: ""
+        }
+    }
+    fun save(field: String, value: Any?, done: String = "") {
+        scope.launch {
+            try {
+                api.change(id, field, value)
+                changed()
+                load()
+                if (message.isEmpty()) message = done
+            } catch (e: ApiError) {
+                message = "Not saved. ${e.message}"
+            }
+        }
+    }
+    LaunchedEffect(id) { load() }
+    Scaffold(topBar = { TopAppBar(title = { Text("Ad") }, navigationIcon = { TextButton(close) { Text("Back") } }) }) { inner ->
+        androidx.compose.runtime.key(id) {
+            Column(
+                Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (message.isNotEmpty()) Text(message)
+                details?.let { Ad(it, server, show, ::save) { text -> message = text } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Ad(d: Details, server: String, show: (Long) -> Unit, save: (String, Any?, String) -> Unit, say: (String) -> Unit) {
+    val context = LocalContext.current
+    var asked by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable(d.note) { mutableStateOf(d.note) }
+    fun page(url: String) = openPage(context, url).also { if (!it) say("This address cannot be opened.") }
+
+    Text(d.job.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+    Text(d.facts, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Stars(d.job.stars)
+    val applied = d.job.status !in listOf("new", "saved", "hidden")
+    if (asked && !applied) {
+        Text("Did you send your application?")
+        Button({ save("status", "applied", "") }) { Text("Yes, mark as applied") }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (d.url.isNotEmpty()) {
+            if (applied) OutlinedButton({ page(d.url) }) { Text("Open the ad") }
+            else if (!asked) Button({ if (page(d.url)) asked = true }) { Text("Apply") }
+            else OutlinedButton({ page(d.url) }) { Text("Open the page again") }
+        }
+        OutlinedButton({ page("$server/cv?job=${d.job.id}") }) { Text("CV for this job") }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Choice("Status: ${d.job.status}", Statuses.map { it to it }) { save("status", it, "") }
+        Choice("Your rating: ${d.ownStars ?: "automatic"}", (listOf<Int?>(null) + (0..5)).map { it to (it?.toString() ?: "automatic") }) { save("own_stars", it, "") }
+    }
+    if (d.others.isNotEmpty()) {
+        Heading("Same job in other places")
+        FlowRow { d.others.forEach { (id, place) -> TextButton({ show(id) }) { Text(place) } } }
+    }
+    Heading("Note")
+    OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Your note") }, minLines = 2)
+    if (note != d.note) Button({ save("note", note, "Note saved.") }) { Text("Save note") }
+    Heading("Why this rating?")
+    Column { if (d.reasons.isEmpty()) Text("No rule matched.") else d.reasons.forEach { Text(it) } }
+    Heading("Ad")
+    SelectionContainer { Text(d.text.ifEmpty { "No text stored." }) }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(text, Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+}

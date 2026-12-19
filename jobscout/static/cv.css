@@ -29,15 +29,19 @@
 .page[data-font=sans] { font-family: Helvetica, Arial, "Liberation Sans", sans-serif; }
 .page[data-font=serif] { font-family: Georgia, "Liberation Serif", "Times New Roman", serif; }
 .page[data-font=modern] { font-family: "Segoe UI", "Noto Sans", "Helvetica Neue", system-ui, sans-serif; }
-.page[data-layout=sidebar] { grid-template-columns: 66mm 1fr; }
+.page[data-columns=two] { grid-template-columns: 66mm 1fr; }
+.page[data-layout=right] { grid-template-columns: 1fr 66mm; }
+.page[data-layout=right] .side { order: 2; }
 .col { overflow: hidden; height: calc(297mm - 2 * var(--margin)); margin: var(--margin); min-width: 0; }
 .side { background: var(--tint); color: var(--tint-ink); }
 .side .col { margin-inline: 8mm; }
+.page[data-layout=light] .side { background: color-mix(in srgb, var(--tint) 11%, #fff); color: var(--ink); }
 .page h1, .page h2, .page h3, .page p, .page ul { margin: 0; padding: 0; }
 .page h1 { font-size: 2.3em; line-height: 1.15; color: var(--title); }
 .page .headline { font-size: 1.2em; color: var(--soft); margin-top: .2em; }
 .page h2 { font-size: 1.2em; color: var(--title); border-bottom: .35mm solid currentColor; padding-bottom: .15em; margin-bottom: .5em; }
 .side h2 { color: inherit; border-color: color-mix(in srgb, currentColor 40%, transparent); }
+.page[data-layout=light] .side h2 { color: var(--title); }
 .page h3 { font-size: 1.05em; }
 .part { padding-bottom: 1.1em; }
 .part.job { padding-bottom: .85em; }
@@ -50,16 +54,39 @@
 .page a { color: inherit !important; text-decoration: none; }
 .page img { display: block; object-fit: cover; }
 .side img { width: 40mm; height: 40mm; border-radius: 50%; margin: 0 auto; }
-.page[data-layout=simple] .head { display: flex; gap: 8mm; justify-content: space-between; }
-.page[data-layout=simple] img { width: 30mm; height: 38mm; flex: none; }
-.page[data-layout=simple] .contact { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin-top: .5em; }
-.page[data-layout=simple] .list ul { display: flex; flex-wrap: wrap; gap: .1em 1.4em; }
+.page[data-columns=one] .head { display: flex; gap: 8mm; justify-content: space-between; }
+.page[data-columns=one] img { width: 30mm; height: 38mm; flex: none; }
+.page[data-columns=one] .contact { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin-top: .5em; }
+.page[data-columns=one] .list ul { display: flex; flex-wrap: wrap; gap: .1em 1.4em; }
+/* A coloured header on the first page. The rest of the page takes what is left. */
+.page[data-layout=band] { display: flex; flex-direction: column; }
+.page[data-layout=band] .head { background: var(--tint); color: var(--tint-ink); padding: 11mm var(--margin); }
+.page[data-layout=band] .head :is(h1, .headline) { color: inherit; }
+.page[data-layout=band] .main-part { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page[data-layout=band] .col { flex: 1; height: auto; min-height: 0; }
+.page[data-layout=band] .head + .main-part .col { margin-top: 8mm; }
+.page[data-layout=centered] .head { flex-direction: column-reverse; align-items: center; gap: 4mm; text-align: center; }
+.page[data-layout=centered] :is(.contact, .list ul) { justify-content: center; }
+.page[data-layout=centered] h2 { text-align: center; }
+.page[data-layout=dates] .job { display: grid; grid-template-columns: 34mm 1fr; column-gap: 5mm; }
+.page[data-layout=dates] .top { display: contents; }
+.page[data-layout=dates] .period { grid-area: 1 / 1; white-space: normal; }
+.page[data-layout=dates] .job > *, .page[data-layout=dates] h3 { grid-column: 2; }
+.page[data-layout=dates] h3 { grid-row: 1; }
+
+h2.small { font-size: 1rem; margin: 0 0 .5rem; }
+#designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+#designs button { padding: .35rem; background: var(--card); font-size: .85rem; display: grid; gap: .3rem; justify-items: center; }
+#designs button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 600; }
+.mini { zoom: .094; text-align: left; font-weight: 400; pointer-events: none; }
+.mini .page { margin: 0; box-shadow: none; }
+#bench { position: absolute; left: -300mm; top: 0; visibility: hidden; height: 0; overflow: hidden; }
 @media (max-width: 60rem) { #work { grid-template-columns: 1fr; padding: .75rem; } }
 
 @page { size: A4; margin: 0; }
 @media print {
   body.cv { background: #fff; }
-  body.cv > header, #editor, #warning { display: none !important; }
+  body.cv > header, #editor, #warning, #designs, #bench, .small { display: none !important; }
   #work { display: block; padding: 0; }
   #pages { zoom: 1 !important; }
   .page { margin: 0; box-shadow: none; height: 296.9mm; break-after: page; }
