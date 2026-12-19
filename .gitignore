@@ -9,3 +9,4 @@ __pycache__/
 *.new
 *-webhook.txt
 *-password.txt
+*.before-cv

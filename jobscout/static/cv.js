@@ -1,0 +1,415 @@
+"use strict";
+const job = new URLSearchParams(location.search).get("job");
+const editor = document.getElementById("editor");
+const pages = document.getElementById("pages");
+const state = document.getElementById("state");
+const warning = document.getElementById("warning");
+let cv = null;
+let ad = null; // The ad this version is for, with its text.
+let timer = 0;
+let saving = Promise.resolve();
+let unsaved = false;
+
+// ---------- Saving: shortly after the last change, one request after the other
+function changed() {
+  unsaved = true;
+  state.textContent = "Not saved yet…";
+  clearTimeout(timer);
+  timer = setTimeout(save, 700);
+  draw();
+}
+
+function save() {
+  clearTimeout(timer);
+  saving = saving.then(async () => {
+    if (!unsaved) return;
+    unsaved = false;
+    try {
+      await api("/api/cv", { job: job && Number(job), cv });
+      if (!unsaved) state.textContent = "Saved";
+      if (job) document.getElementById("general").hidden = false;
+    } catch (e) {
+      unsaved = true;
+      state.textContent = `Not saved: ${e.message}`;
+    }
+  });
+  return saving;
+}
+
+addEventListener("beforeunload", (e) => { if (unsaved) e.preventDefault(); });
+
+// ---------- Which skills does the ad mention?
+function inAd(words) {
+  if (!ad || !words.trim()) return false;
+  const escaped = words.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(`${ad.title} ${ad.text}`);
+}
+
+// "Linux (Debian, Ubuntu)" counts if the ad mentions any of its parts.
+const mentioned = (item) => item.split(/[(),;/]/).some((part) => inAd(part));
+
+// ---------- Editor
+function bind(object, key, label, props = {}) {
+  const input = el(props.rows ? "textarea" : "input", { ...props, value: object[key] });
+  input.addEventListener("input", () => { object[key] = input.value; changed(); });
+  return el("label", {}, label, input);
+}
+
+function button(text, label, onclick) {
+  const node = el("button", { type: "button", textContent: text, onclick });
+  if (label) node.setAttribute("aria-label", label);
+  if (label) node.title = label;
+  return node;
+}
+
+// Buttons to move and remove an element of a list. The editor is built again afterwards.
+function arrange(list, index, name) {
+  const move = (to) => () => {
+    list.splice(to, 0, ...list.splice(index, 1));
+    build();
+    changed();
+  };
+  const up = button("↑", `Move ${name} up`, move(index - 1));
+  const down = button("↓", `Move ${name} down`, move(index + 1));
+  up.disabled = index === 0;
+  down.disabled = index === list.length - 1;
+  return [up, down, button("✕", `Remove ${name}`, () => { list.splice(index, 1); build(); changed(); })];
+}
+
+function adder(text, list, make) {
+  return button(text, "", () => { list.push(make()); build(); changed(); });
+}
+
+function shown(object, label, after = () => {}) {
+  const box = el("input", { type: "checkbox", checked: object.show });
+  box.addEventListener("change", () => { object.show = box.checked; after(); changed(); });
+  if (!label) box.setAttribute("aria-label", "Show in this CV");
+  if (!label) box.title = "Show in this CV";
+  return label ? el("label", { className: "check" }, box, label) : box;
+}
+
+const opened = new Set();
+
+function entryBox(entry, list, index) {
+  const title = el("summary", { textContent: entry.title || "New entry" });
+  const box = el("details", { className: "entry", open: opened.has(entry) }, title);
+  const mark = () => { box.dataset.show = entry.show; };
+  mark();
+  box.addEventListener("toggle", () => { if (box.open) opened.add(entry); else opened.delete(entry); });
+  const name = bind(entry, "title", "Title");
+  name.addEventListener("input", () => { title.textContent = entry.title || "New entry"; });
+  box.append(el("div", {}, name, bind(entry, "place", "Company, school or link"), bind(entry, "period", "Period"),
+    bind(entry, "text", "Description. Lines that start with \"- \" become a list", { rows: 5 }),
+    el("div", { className: "row" }, shown(entry, "Show in this CV", mark), ...arrange(list, index, "entry"))));
+  return box;
+}
+
+function itemRow(item, list, index) {
+  const input = el("input", { value: item.text });
+  input.setAttribute("aria-label", "List item");
+  const hit = el("span", { className: "hit", textContent: mentioned(item.text) ? "✓ in the ad" : "" });
+  input.addEventListener("input", () => {
+    item.text = input.value;
+    hit.textContent = mentioned(item.text) ? "✓ in the ad" : "";
+    changed();
+  });
+  return el("div", { className: "row" }, shown(item), input, hit, ...arrange(list, index, "item"));
+}
+
+function build() {
+  const box = (title, ...content) => el("div", { className: "box" }, el("h2", { textContent: title }), ...content);
+  const style = cv.style;
+  const pick = (key, label, options) => {
+    const select = el("select", {}, ...options.map(([v, t]) => el("option", { value: v, textContent: t })));
+    select.value = style[key];
+    select.addEventListener("change", () => { style[key] = select.value; changed(); });
+    return el("label", {}, label, select);
+  };
+  const range = (key, label, min, max, step) => {
+    const input = el("input", { type: "range", min, max, step, value: style[key] });
+    input.addEventListener("input", () => { style[key] = Number(input.value); changed(); });
+    return el("label", {}, label, input);
+  };
+  const photo = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp" });
+  photo.addEventListener("change", async () => {
+    try { cv.photo = await shrink(photo.files[0]); } catch { state.textContent = "This picture cannot be read."; return; }
+    build();
+    changed();
+  });
+
+  const parts = [];
+  parts.push(ad ? adBox(box) : uploadBox(box));
+  if (draft) {
+    editor.replaceChildren(...parts);
+    return;
+  }
+  parts.push(box("Design", el("div", { className: "grid" },
+    pick("layout", "Layout", [["sidebar", "With sidebar"], ["simple", "Simple, one column"]]),
+    pick("font", "Font", [["sans", "Plain"], ["serif", "Classic"], ["modern", "Modern"]]),
+    range("size", "Font size", 8, 13, 0.25), range("margin", "Margin", 8, 25, 1), bind(style, "color", "Colour", { type: "color" }))));
+  parts.push(box("About you", bind(cv, "name", "Name"), bind(cv, "headline", "Line below the name"),
+    bind(cv, "contact", "Contact, one detail per line", { rows: 4 }), bind(cv, "summary", "Short introduction", { rows: 4 }),
+    el("label", {}, "Photo", photo), ...(cv.photo ? [button("Remove photo", "", () => { cv.photo = ""; build(); changed(); })] : [])));
+  for (const [i, section] of cv.sections.entries()) {
+    parts.push(box(section.heading || "Section", bind(section, "heading", "Heading"),
+      ...section.entries.map((e, n) => entryBox(e, section.entries, n)),
+      el("div", { className: "row" }, adder("Add entry", section.entries, () => {
+        const entry = { title: "", place: "", period: "", text: "", show: true };
+        opened.add(entry);
+        return entry;
+      }), ...arrange(cv.sections, i, "section"))));
+  }
+  for (const [i, list] of cv.lists.entries()) {
+    parts.push(box(list.heading || "List", bind(list, "heading", "Heading"), ...list.items.map((e, n) => itemRow(e, list.items, n)),
+      el("div", { className: "row" }, adder("Add item", list.items, () => ({ text: "", show: true })), ...arrange(cv.lists, i, "list"))));
+  }
+  parts.push(el("div", { className: "row" }, adder("Add section", cv.sections, () => ({ heading: "New section", entries: [] })),
+    adder("Add list", cv.lists, () => ({ heading: "New list", items: [] }))));
+  editor.replaceChildren(...parts);
+}
+
+// ---------- Read an existing CV, let the user check the result, then search for jobs that fit it
+let draft = null;
+
+function uploadBox(box) {
+  const message = el("p", {});
+  message.setAttribute("role", "status");
+  const read = async (body) => {
+    message.textContent = "Reading your CV…";
+    try {
+      draft = await api("/api/cv/read", body);
+      build();
+      draw();
+      editor.querySelector("h2").scrollIntoView({ block: "center" });
+    } catch (e) { message.textContent = `That did not work: ${e.message}`; }
+  };
+  if (draft) return checkBox(box, message);
+  const file = el("input", { type: "file", id: "upload", accept: "application/pdf" });
+  file.addEventListener("change", async () => {
+    const chosen = file.files[0];
+    if (!chosen) return;
+    if (chosen.size > 10e6) { message.textContent = "This file is larger than 10 MB."; return; }
+    const url = await new Promise((done) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result);
+      reader.readAsDataURL(chosen);
+    });
+    await read({ pdf: url.slice(url.indexOf(",") + 1) });
+  });
+  const text = el("textarea", { rows: 5 });
+  return box("Start with your own CV", el("p", { textContent: "Upload your CV and Job Scout looks for jobs with your current job title and your skills. The file stays on this computer." }),
+    el("label", {}, "CV as PDF", file), message,
+    el("details", {}, el("summary", { textContent: "Paste text instead" }), el("label", {}, "Text of your CV", text),
+      button("Read this text", "", () => read({ text: text.value }))));
+}
+
+function checkBox(box, message) {
+  const area = (list) => el("textarea", { value: list.join("\n"), rows: Math.min(10, Math.max(2, list.length + 1)) });
+  const lines = (node) => node.value.split("\n").map((w) => w.trim()).filter(Boolean);
+  const title = el("input", { value: draft.title, id: "job-title" });
+  const others = area(draft.titles.filter((t) => t !== draft.title));
+  const skills = area(draft.skills);
+  const near = area(draft.near);
+  const germany = el("input", { type: "checkbox", checked: true });
+  const go = el("button", { type: "button", className: "main", textContent: "Use this CV and find jobs" });
+  go.addEventListener("click", async () => {
+    go.disabled = true;
+    try {
+      clearTimeout(timer);
+      unsaved = false;
+      await saving;
+      await api("/api/cv/use", { cv: draft.cv, title: title.value, titles: lines(others), skills: lines(skills), near: lines(near), search_germany: germany.checked });
+      const status = await api("/api/fetch");
+      if (!status.demo) await api("/api/fetch", {});
+      location.href = "/?stars=1";
+    } catch (e) {
+      message.textContent = `That did not work: ${e.message}`;
+      go.disabled = false;
+    }
+  });
+  const count = draft.cv.sections.reduce((n, s) => n + s.entries.length, 0);
+  return box("Please check what was found", el("p", { textContent: `Found ${count} entries and ${draft.skills.length} skills. Programs misread some layouts, so correct what is wrong.` }),
+    el("label", {}, "Current job title. Jobs with exactly this title come first", title),
+    el("label", {}, "Earlier job titles, one per line", others), el("label", {}, "Skills, one per line", skills),
+    el("label", {}, "Places you can reach, one per line. Leave empty for everywhere", near),
+    el("label", { className: "check" }, germany, "Search for this title in Germany (Federal Employment Agency, Arbeitnow)"),
+    el("p", { className: "muted", textContent: "This replaces your general CV and your rating rules with positive points. The old settings are kept in config.toml.before-cv." }),
+    el("div", { className: "row" }, go, button("Cancel", "", () => { draft = null; build(); draw(); })), message);
+}
+
+function adBox(box) {
+  const own = [cv.headline, cv.summary, ...cv.sections.flatMap((s) => s.entries.flatMap((e) => [e.title, e.text])),
+    ...cv.lists.flatMap((l) => l.items.map((i) => i.text))].join(" ").toLowerCase();
+  const missing = ad.words.filter((w) => inAd(w) && !own.includes(w.toLowerCase()));
+  return box("This ad", el("p", { textContent: "Changes here apply only to this ad. Your general CV stays as it is." }),
+    el("div", { className: "row" }, button("Move matching items to the top", "", () => {
+      for (const list of cv.lists) list.items.sort((a, b) => mentioned(b.text) - mentioned(a.text));
+      build();
+      changed();
+    })),
+    ...(missing.length ? [el("p", { textContent: `Words from your rules that are in the ad but not in this CV: ${missing.join(", ")}. Add them only if they are true.` })] : []));
+}
+
+// Photos from a phone are far too large, so store a small copy.
+async function shrink(file) {
+  const picture = await createImageBitmap(file);
+  const scale = Math.min(1, 700 / Math.max(picture.width, picture.height));
+  const canvas = el("canvas", { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) });
+  const paint = canvas.getContext("2d");
+  paint.fillStyle = "#fff";
+  paint.fillRect(0, 0, canvas.width, canvas.height);
+  paint.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.88);
+}
+
+// ---------- Preview: fill fixed pages block by block, so that the PDF looks exactly like it
+function linked(line) {
+  const word = line.trim();
+  const address = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(word) ? `mailto:${word}`
+    : /^https?:\/\/\S+$/i.test(word) ? word : /^(?:www\.)?[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:\/\S*)?$/i.test(word) ? `https://${word}` : "";
+  return address ? el("a", { href: address, textContent: word }) : word;
+}
+
+function paragraphs(text) {
+  const node = el("div", { className: "text" });
+  let list = null;
+  for (const line of text.split("\n")) {
+    if (/^\s*[-•]\s+/.test(line)) {
+      if (!list) node.append(list = el("ul"));
+      list.append(el("li", { textContent: line.replace(/^\s*[-•]\s+/, "") }));
+    } else {
+      list = null;
+      if (line.trim()) node.append(el("p", { textContent: line }));
+    }
+  }
+  return node;
+}
+
+function entryPart(entry) {
+  const part = el("div", { className: "part job" }, el("div", { className: "top" }, el("h3", { textContent: entry.title }),
+    el("span", { className: "period", textContent: entry.period })));
+  if (entry.place.trim()) part.append(el("p", { className: "place" }, linked(entry.place)));
+  if (entry.text.trim()) part.append(paragraphs(entry.text));
+  return part;
+}
+
+// While an uploaded CV is being checked, the preview shows that one.
+const current = () => (draft ? draft.cv : cv);
+
+function blocks() {
+  const simple = current().style.layout === "simple";
+  const photo = () => (current().photo ? [el("img", { src: current().photo, alt: "" })] : []);
+  const contact = el("div", { className: "contact" },
+    ...current().contact.split("\n").filter((l) => l.trim()).map((l) => el("p", {}, linked(l))));
+  const head = el("div", {}, el("h1", { textContent: current().name }), ...(current().headline ? [el("p", { className: "headline", textContent: current().headline })] : []));
+  const main = [];
+  const side = [];
+  if (simple) {
+    head.append(contact);
+    main.push(el("div", { className: "part head" }, head, ...photo()));
+  } else {
+    main.push(el("div", { className: "part" }, head));
+    if (current().photo) side.push(el("div", { className: "part" }, ...photo()));
+    if (current().contact.trim()) side.push(el("div", { className: "part" }, contact));
+  }
+  if (current().summary.trim()) main.push(el("div", { className: "part" }, paragraphs(current().summary)));
+  for (const section of current().sections) {
+    const parts = section.entries.filter((e) => e.show).map(entryPart);
+    if (!parts.length) continue;
+    // The heading stays together with its first entry.
+    main.push(el("div", {}, el("h2", { textContent: section.heading }), parts[0]), ...parts.slice(1));
+  }
+  for (const list of current().lists) {
+    const items = list.items.filter((i) => i.show && i.text.trim());
+    if (!items.length) continue;
+    (simple ? main : side).push(el("div", { className: "part list" }, el("h2", { textContent: list.heading }),
+      el("ul", {}, ...items.map((i) => el("li", { textContent: i.text })))));
+  }
+  return { main, side };
+}
+
+function isLight(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(color.slice(i, i + 2), 16) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
+}
+
+function newPage() {
+  const style = current().style;
+  const page = el("div", { className: "page" });
+  Object.assign(page.dataset, { layout: style.layout, font: style.font });
+  page.style.setProperty("--size", `${style.size}pt`);
+  page.style.setProperty("--margin", `${style.margin}mm`);
+  page.style.setProperty("--tint", style.color);
+  page.style.setProperty("--tint-ink", isLight(style.color) ? "#22282b" : "#fff");
+  page.style.setProperty("--title", isLight(style.color) ? "#22282b" : style.color);
+  if (style.layout === "sidebar") page.append(el("div", { className: "side" }, el("div", { className: "col" })));
+  page.append(el("div", {}, el("div", { className: "col body" })));
+  pages.append(page);
+  return page;
+}
+
+function fill(queue, selector) {
+  let number = 0;
+  let cut = false;
+  const column = () => (pages.children[number] || newPage()).querySelector(selector);
+  const tooFull = (col) => col.scrollHeight > col.clientHeight + 1;
+  for (const block of queue) {
+    let col = column();
+    col.append(block);
+    if (tooFull(col) && col.children.length > 1) {
+      number += 1;
+      col = column();
+      col.append(block);
+    }
+    cut = cut || tooFull(col);
+  }
+  return cut;
+}
+
+function draw() {
+  const top = scrollY;
+  pages.style.zoom = 1;
+  pages.replaceChildren();
+  const { main, side } = blocks();
+  newPage();
+  const cutMain = fill(main, ".body");
+  const cutSide = side.length ? fill(side, ".side .col") : false;
+  warning.textContent = cutMain || cutSide ? "One part is longer than a page and is cut off. Please shorten or split it." : "";
+  fit();
+  scrollTo(scrollX, top);
+}
+
+function fit() {
+  pages.style.zoom = 1;
+  const page = pages.firstElementChild;
+  if (page) pages.style.zoom = Math.min(1, pages.parentElement.clientWidth / page.offsetWidth);
+}
+
+// ---------- Start
+document.getElementById("print").addEventListener("click", async () => {
+  await save();
+  print();
+});
+document.getElementById("general").addEventListener("click", async () => {
+  if (!confirm("Discard the version for this ad and use your general CV again?")) return;
+  clearTimeout(timer);
+  unsaved = false;
+  await saving;
+  try { await api("/api/cv", { job: Number(job), cv: null }); await start(); } catch (e) { state.textContent = `Something went wrong: ${e.message}`; }
+});
+addEventListener("resize", () => { if (cv) fit(); });
+
+async function start() {
+  const data = await api("/api/cv" + (job ? `?job=${encodeURIComponent(job)}` : ""));
+  ({ cv, ad } = data);
+  document.getElementById("general").hidden = !data.adapted;
+  document.getElementById("which").textContent = !ad ? "General version"
+    : `For: ${ad.title}, ${ad.company}` + (data.adapted ? "" : " (same as your general CV until you change something)");
+  // Browsers suggest the page title as the name of the PDF file.
+  document.title = ["CV", cv.name, ad && ad.company].filter(Boolean).join(" ");
+  state.textContent = "";
+  build();
+  draw();
+}
+
+start().catch((e) => { state.textContent = `Something went wrong: ${e.message}`; });

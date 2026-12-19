@@ -1,4 +1,5 @@
 FROM python:3.13-alpine
+RUN apk add --no-cache poppler-utils
 WORKDIR /app
 COPY jobscout jobscout
 RUN adduser -D -u 1000 app && mkdir /data && chown app /data

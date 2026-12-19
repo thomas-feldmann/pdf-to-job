@@ -6,11 +6,12 @@ import os
 import sqlite3
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from jobscout import boards, cli, config, db, demo, notify, rating, sources, web
+from jobscout import boards, collect, config, cv, cvimport, db, demo, notify, rating, sources, web
 
 ROOT = Path(__file__).parent.parent
 
@@ -128,6 +129,115 @@ class SourceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             sources.read({"type": "workday", "board": "acme.wd3/Jobs"}, get=lambda *a: page(5000, "A", "/job/A_1"))
 
+    def test_arbeitsagentur(self):
+        hit = {"referenznummer": "1-2-S", "stellenangebotsTitel": "Admin (m/w/d)", "firma": "Acme", "datumErsteVeroeffentlichung": "2026-12-18",
+               "stellenlokationen": [{"adresse": {"ort": "Bonn"}}]}
+        source, calls = {"type": "arbeitsagentur", "board": "admin", "search": "Linux Admin"}, []
+
+        def get(url, **more):
+            calls.append(url)
+            return {"ergebnisliste": [hit]} if "/jobs?" in url else {"stellenangebotsBeschreibung": "Text"}
+        with mock.patch.object(sources.time, "sleep"):
+            job, = sources.read(source, get=get)
+            self.assertEqual((job["company"], job["location"], job["text"], job["posted"]), ("Acme", "Bonn", "Text", "2026-12-18"))
+            self.assertIn("was=Linux+Admin", calls[0])
+            sources.read(source, get=get, has_text=lambda key: key == "arbeitsagentur:admin:1-2-S")
+        self.assertEqual(len(calls), 3)  # The known text was not read again.
+        with self.assertRaises(config.ConfigError):
+            config.check({"sources": [{"type": "arbeitsagentur", "board": "admin"}]})
+
+    def test_arbeitnow_keeps_only_wanted_titles(self):
+        page = {"data": [{"slug": "a", "title": "Admin", "company_name": "Acme", "created_at": 1797688851, "remote": True},
+                         {"slug": "b", "title": "Baker"}], "links": {"next": None}}
+        jobs, _ = self.read("arbeitnow", [page], lambda t: t == "Admin")
+        self.assertEqual([(j["title"], j["company"], j["remote"]) for j in jobs], [("Admin", "Acme", 1)])
+
+
+CV_EN = """Alex Example
+Support specialist
+alex@example.com  +49 170 1234567
+
+WORK EXPERIENCE
+Technical Support Engineer  2021 - present
+Harbour Systems, Sampleton
+• Linux servers and backup
+• Guides for the help centre
+Service Desk Assistant  03/2018 – 12/2020
+Maple Supplies
+EDUCATION
+IT specialist 2015 to 2018
+Skills
+Systems: Linux (Debian, Ubuntu), Windows, Docker
+Languages
+English, German
+"""
+CV_DE = """Lebenslauf
+Alex Beispiel
+Berufserfahrung
+seit 04/2019
+IT-Systemadministrator (m/w/d)
+Beispiel GmbH, Bonn
+- Betreuung der Server
+2012 - 2019
+Servicetechniker
+Muster AG
+Kenntnisse
+Linux
+Proxmox
+"""
+
+
+class ImportTest(unittest.TestCase):
+    def test_english(self):
+        d = cvimport.parse(CV_EN)
+        self.assertEqual((d["cv"]["name"], d["cv"]["headline"], d["title"]), ("Alex Example", "Support specialist", "Technical Support Engineer"))
+        self.assertEqual(d["titles"], ["Technical Support Engineer", "Service Desk Assistant"])
+        self.assertEqual(d["skills"], ["Linux (Debian, Ubuntu)", "Windows", "Docker"])
+        first = d["cv"]["sections"][0]["entries"][0]
+        self.assertEqual((first["place"], first["period"]), ("Harbour Systems, Sampleton", "2021 - present"))
+        self.assertEqual(first["text"], "- Linux servers and backup\n- Guides for the help centre")
+        self.assertIn("+49 170 1234567", d["cv"]["contact"])
+        cv.check(d["cv"])
+
+    def test_german(self):
+        d = cvimport.parse(CV_DE)
+        self.assertEqual((d["cv"]["name"], d["title"], d["titles"]), ("Alex Beispiel", "IT-Systemadministrator", ["IT-Systemadministrator", "Servicetechniker"]))
+        self.assertEqual(d["cv"]["sections"][0]["entries"][1]["place"], "Muster AG")
+
+    def test_own_projects_are_no_job_title(self):
+        d = cvimport.parse("Experience\nOwn projects  since 2025\nSupport Engineer (2nd Level)  2017 - 2025\nAcme\nExperience\nTechnician 2015 - 2016")
+        self.assertEqual((d["title"], d["titles"], len(d["cv"]["sections"])), ("Support Engineer", ["Support Engineer", "Technician"], 1))
+
+    def test_sidebar_is_read_on_its_own(self):
+        def line(x, y, text, width=100):
+            return f'<line xMin="{x}" yMin="{y}" xMax="{x + width}" yMax="{y + 10}"><word xMin="0">{text}</word></line>'
+        side = ["Skills", "Linux", "Docker", "Languages", "English", "German"]
+        main = ["Alex Example", "Experience", "Support Engineer", "Acme", "• Linux &amp; more", "that goes on", "Education"]
+        page = '<page width="600.0" height="800.0">' + "".join(line(20, 50 + 20 * i, t) for i, t in enumerate(side)) + "".join(
+            line(200, 50 + 20 * i, t, 250) for i, t in enumerate(main)) + line(480, 90, "seit 2020", 80)
+        d = cvimport.parse(cvimport.read_columns(page))
+        entry = d["cv"]["sections"][0]["entries"][0]
+        self.assertEqual((d["cv"]["name"], d["title"], d["skills"]), ("Alex Example", "Support Engineer", ["Linux", "Docker"]))
+        self.assertEqual((entry["place"], entry["period"], entry["text"]), ("Acme", "seit 2020", "- Linux & more that goes on"))
+        dates = "".join(line(20, 50 + 20 * i, f"201{i} - 201{i + 1}", 60) + line(200, 50 + 20 * i, f"Job {i}") for i in range(8))
+        self.assertIn("2011 - 2012 | Job 1", cvimport.read_columns('<page width="600" height="800">' + dates))
+
+    def test_strange_text_does_not_break_it(self):
+        for text in ("", "x", "\f\f2020", "Experience\n2020 - 2021", "Skills\n((,,", "Experience\n" + "2020 - 2021\n" * 300):
+            cv.check(cvimport.parse(text)["cv"])
+        with self.assertRaises(cvimport.ImportFailed):
+            cvimport.pdf_text(b"<html>")
+
+    def test_same_title_comes_first(self):
+        old = {"exclude_title": ["intern"], "title": [{"words": ["old"], "points": 2}, {"words": ["senior"], "points": -1}]}
+        rules = cvimport.rules(old, "IT-Systemadministrator", ["Servicetechniker"], ["Linux (Debian, Ubuntu)", "Docker"], [])
+        config.check({"rating": rules})
+        stars = [rating.rate(ad(title=t, text="Debian and Docker"), rules)[0] for t in
+                 ("IT Systemadministrator (m/w/d)", "Systemadministrator", "Servicetechniker", "Baker", "Senior intern")]
+        self.assertEqual(stars, [5, 3, 2, 0, 0])
+        self.assertNotIn({"words": ["old"], "points": 2}, rules["title"])
+        self.assertIn({"words": ["senior"], "points": -1}, rules["title"])
+
 
 class BoardsTest(unittest.TestCase):
     def test_addresses(self):
@@ -182,11 +292,11 @@ class DatabaseTest(unittest.TestCase):
         cfg = {"rating": demo.RULES, "sources": [{"type": "ashby", "board": "acme"}]}
         job = sources.job("ashby", "acme", "Acme", 1, "Linux Admin")
         with db.connect(self.path) as con, contextlib.redirect_stdout(io.StringIO()), \
-                contextlib.redirect_stderr(io.StringIO()), mock.patch.object(cli.time, "sleep"):
+                contextlib.redirect_stderr(io.StringIO()), mock.patch.object(collect.time, "sleep"):
             with mock.patch.object(sources, "read", return_value=[job]):
-                self.assertEqual(cli.fetch(con, cfg), 0)
+                self.assertEqual(collect.fetch(con, cfg), 0)
             with mock.patch.object(sources, "read", side_effect=OSError("down")):
-                self.assertEqual(cli.fetch(con, cfg), 1)
+                self.assertEqual(collect.fetch(con, cfg), 1)
             self.assertEqual(len(db.search(con)), 1)
 
     def test_same_job_in_several_places_comes_once(self):
@@ -237,10 +347,10 @@ class NotifyTest(unittest.TestCase):
             if fail:
                 raise notify.NotifyError("down")
             sent.append(text)
-        with mock.patch.object(sources, "read", return_value=jobs), mock.patch.object(cli.time, "sleep"), \
+        with mock.patch.object(sources, "read", return_value=jobs), mock.patch.object(collect.time, "sleep"), \
                 mock.patch.object(notify, "secret", return_value=""), mock.patch.object(notify, "send_discord", send), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(cli.fetch(con, self.cfg), int(fail))
+            self.assertEqual(collect.fetch(con, self.cfg), int(fail))
         return sent
 
     def test_only_new_good_ads_and_only_once(self):
@@ -344,6 +454,61 @@ class WebTest(unittest.TestCase):
                     '{"sources": 5}', '{"min_stars": 0}'):
             self.assertEqual(self.call("POST", "/api/settings", bad)[0], 400, bad)
         self.assertEqual(self.config.read_bytes(), before)
+
+    def test_cv_for_one_ad_leaves_the_general_one_alone(self):
+        def get(query=""):
+            return json.loads(self.call("GET", "/api/cv" + query)[1])
+
+        def post(**data):
+            return self.call("POST", "/api/cv", json.dumps(data))[0]
+        first = get("?job=2")
+        self.assertEqual((first["adapted"], first["cv"], first["ad"]["company"]), (False, get()["cv"], "Bluebird Storage"))
+        self.assertIn("Linux", first["ad"]["words"])
+        changed = {**first["cv"], "headline": "Storage support"}
+        self.assertEqual(post(job=2, cv=changed), 200)
+        self.assertEqual((get("?job=2")["cv"]["headline"], get()["cv"]["headline"]), ("Storage support", demo.CV["headline"]))
+        self.assertTrue(json.loads(self.call("GET", "/api/jobs/2")[1])["has_cv"])
+        self.assertEqual(post(job=2, cv=None), 200)
+        self.assertFalse(get("?job=2")["adapted"])
+        photo = "data:image/jpeg;base64," + "A" * 400_000
+        self.assertEqual(post(job=None, cv={**changed, "photo": photo}), 200)
+        self.assertEqual(get()["cv"]["photo"], photo)
+        for bad in (None, {"photo": "https://example.com/x.png"}, {"style": {"color": "red"}}, {"style": {"size": 99}},
+                    {"sections": [{"entries": ["x"]}]}, {"name": 5}):
+            self.assertEqual(post(job=None, cv=bad), 400, bad)
+        self.assertEqual((post(job=999, cv=changed), self.call("GET", "/api/cv?job=x")[0]), (400, 400))
+
+    def test_upload_changes_rules_and_sources(self):
+        status, answer = self.call("POST", "/api/cv/read", json.dumps({"text": CV_DE}))
+        draft = json.loads(answer)
+        self.assertEqual((status, draft["title"], draft["near"]), (200, "IT-Systemadministrator", demo.RULES["near"]))
+        self.assertEqual(json.loads(self.call("GET", "/api/cv")[1])["cv"]["name"], demo.CV["name"])  # Only a draft
+        use = {"cv": draft["cv"], "title": draft["title"], "titles": draft["titles"], "skills": draft["skills"], "near": [], "search_germany": True}
+        for _ in range(2):
+            self.assertEqual(self.call("POST", "/api/cv/use", json.dumps(use))[0], 200)
+        cfg = config.load(self.config)
+        self.assertEqual([(s["type"], s.get("search")) for s in cfg["sources"]], [("arbeitsagentur", "IT-Systemadministrator"), ("arbeitnow", None)])
+        self.assertEqual((cfg["rating"]["exclude_text"], cfg["notify"]), (demo.RULES["exclude_text"], {"discord_webhook_file": "hidden-name"}))
+        self.assertEqual(json.loads(self.call("GET", "/api/cv")[1])["cv"]["name"], "Alex Beispiel")
+        for path, bad in (("read", {"pdf": "!!"}), ("read", {"pdf": "PGh0bWw+"}), ("read", {}), ("use", {**use, "title": ""}), ("use", {**use, "skills": "x"})):
+            self.assertEqual(self.call("POST", "/api/cv/" + path, json.dumps(bad))[0], 400, bad)
+
+    def test_fetch_in_the_background(self):
+        with mock.patch.object(collect, "fetch", side_effect=lambda con, cfg, folder, report, error: report("ok")):
+            self.assertEqual(self.call("POST", "/api/fetch", "{}")[0], 200)
+            for _ in range(200):
+                state = json.loads(self.call("GET", "/api/fetch")[1])
+                if not state["running"]:
+                    break
+                time.sleep(0.01)
+        self.assertEqual((state["running"], state["done"], state["errors"]), (False, 1, []))
+
+    def test_cv_keeps_only_known_fields(self):
+        clean = cv.check({"name": "A", "evil": 1, "lists": [{"heading": "S", "items": [{"text": "x", "show": False, "y": 2}]}]})
+        self.assertNotIn("evil", clean)
+        self.assertEqual(clean["lists"][0]["items"], [{"text": "x", "show": False}])
+        self.assertEqual(cv.check(clean), clean)
+        self.assertEqual(cv.check(cv.EMPTY), cv.EMPTY)
 
     def test_foreign_host_names_are_refused(self):
         for host, code in (("evil.example", 403), ("jobs.lan:8080", 200), ("localhost:1", 200), ("192.168.1.5:80", 200), ("[::1]:80", 200)):

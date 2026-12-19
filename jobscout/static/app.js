@@ -6,26 +6,11 @@ const detail = document.getElementById("detail");
 let current = null;
 let loadNumber = 0;
 
-// Build elements only with textContent: ads come from other websites and must never run as HTML.
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
-
 function stars(n) {
   const node = el("span", { className: "stars", textContent: "★".repeat(n) + "☆".repeat(5 - n) });
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", `${n} of 5 stars`);
   return node;
-}
-
-async function api(path, body) {
-  const options = body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
-  const response = await fetch(path, options);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
-  return data;
 }
 
 async function loadList() {
@@ -70,6 +55,8 @@ async function open(id) {
   if (/^https?:\/\//i.test(job.url)) {
     parts.push(el("p", {}, el("a", { href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: job.url })));
   }
+  parts.push(applyBox(job, save));
+  parts.push(el("p", {}, el("a", { className: "cv-link", href: `/cv?job=${id}`, textContent: job.has_cv ? "Open the CV for this job" : "Adapt your CV to this job" })));
   parts.push(el("div", { className: "controls" },
     choice("Status", STATUSES.map((s) => [s, s]), job.status, (v) => save({ status: v })),
     choice("Your rating", [["", "automatic"], ...[0, 1, 2, 3, 4, 5].map((n) => [String(n), String(n)])],
@@ -91,11 +78,57 @@ async function open(id) {
   if (matchMedia("(max-width: 50rem)").matches) detail.scrollIntoView();
 }
 
+// One click opens the application page. Only the user knows whether the application was really sent.
+function applyBox(job, save) {
+  const box = el("p", { className: "apply" });
+  if (!/^https?:\/\//i.test(job.url) || !["new", "saved", "hidden"].includes(job.status)) return box;
+  box.append(el("a", { className: "button main", href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: "Apply", onclick: () => setTimeout(() => {
+    box.replaceChildren("The application page is open in a new tab. Did you send your application? ",
+      el("button", { type: "button", textContent: "Yes, mark as applied", onclick: async () => {
+        await save({ status: "applied" });
+        await run(() => open(job.id));
+      } }));
+  }) }));
+  return box;
+}
+
 async function run(action) {
   try { await action(); } catch (e) {
     document.getElementById("count").textContent = `Something went wrong: ${e.message}`;
   }
 }
+
+// Reading the job boards runs in the background on the server.
+const progress = document.getElementById("progress");
+const fetchButton = document.getElementById("fetch");
+
+async function follow() {
+  fetchButton.disabled = true;
+  progress.hidden = false;
+  try {
+    for (;;) {
+      const s = await api("/api/fetch");
+      if (!s.running) {
+        progress.textContent = `Finished: ${s.done} of ${s.total} sources read.` + (s.errors.length ? ` Problems: ${s.errors.join("; ")}` : "");
+        break;
+      }
+      progress.textContent = `Reading job boards… ${s.done + s.errors.length} of ${s.total} done. This can take a few minutes.`;
+      await loadList();
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    await loadList();
+  } catch (e) { progress.textContent = `Something went wrong: ${e.message}`; }
+  fetchButton.disabled = false;
+}
+
+fetchButton.addEventListener("click", async () => {
+  try { await api("/api/fetch", {}); } catch (e) {
+    progress.hidden = false;
+    progress.textContent = `That did not work: ${e.message}`;
+    return;
+  }
+  await follow();
+});
 
 // Settings: the page keeps a copy, changes it and sends it back as a whole when you press "Save".
 const panel = document.getElementById("settings");
@@ -127,7 +160,7 @@ function ruleRow(rule) {
 function sourceRow(source) {
   const name = el("input", { value: source.name || "" });
   const row = el("div", { className: "source" }, field(`${source.type}: ${source.board}`, name));
-  if (source.type === "workday") {
+  if (["workday", "arbeitsagentur"].includes(source.type)) {
     row.search = el("input", { value: source.search || "" });
     row.append(field("Only ads found with", row.search));
   }
@@ -191,7 +224,7 @@ async function showSettings() {
     }
     for (const key in rules) rating[key] = [...rules[key].children].map((r) => r.read()).filter((r) => r.words.length);
     await api("/api/settings", { rating, sources: [...sources.children].map((r) => r.read()), min_stars: Number(minStars.value) });
-    message.textContent = "Saved. All stored ads were rated again. Companies you added or removed change with the next fetch.";
+    message.textContent = "Saved. All stored ads were rated again. Companies you added or removed change when you press \"Look for new ads\".";
     await loadList();
   }) });
 
@@ -224,6 +257,9 @@ toggle.addEventListener("click", () => run(async () => {
 }));
 
 form.elements.status.append(...STATUSES.map((s) => el("option", { value: s, textContent: s })));
+const wish = new URLSearchParams(location.search);
+for (const key of ["q", "stars", "status"]) if (wish.has(key)) form.elements[key].value = wish.get(key);
+api("/api/fetch").then((s) => { if (s.running) follow(); }, () => {});
 form.addEventListener("input", () => run(loadList));
 form.addEventListener("submit", (e) => e.preventDefault());
 run(loadList);

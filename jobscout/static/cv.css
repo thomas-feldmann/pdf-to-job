@@ -1,0 +1,67 @@
+#which { margin: 0; flex: 1 1 14rem; }
+#state { margin: 0; }
+#work { display: grid; grid-template-columns: minmax(20rem, 2fr) 3fr; gap: 1.25rem; padding: 1.25rem; align-items: start; }
+#work > section { min-width: 0; }
+#editor label { display: grid; gap: .2rem; font-size: .9rem; margin-bottom: .6rem; }
+#editor input:not([type=checkbox], [type=color]), #editor textarea, #editor select { width: 100%; min-width: 0; }
+#editor input[type=color] { width: 4rem; height: 2.4rem; padding: .2rem; }
+#editor textarea { min-height: 4rem; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .9rem; margin-bottom: .9rem; }
+.box > h2 { font-size: 1.05rem; margin-bottom: .6rem; }
+.box .grid { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.entry { border-top: 1px solid var(--line); padding: .5rem 0; }
+.entry summary { cursor: pointer; overflow-wrap: anywhere; }
+.entry[data-show=false] summary { text-decoration: line-through; color: var(--muted); }
+.entry > div { padding-top: .6rem; }
+.row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .4rem; }
+.row > input:not([type=checkbox]) { flex: 1 1 8rem; width: auto !important; }
+.row button { padding: .3rem .55rem; }
+#editor .check { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.hit { color: var(--accent); font-size: .85rem; white-space: nowrap; }
+#warning { margin: 0 0 .6rem; color: var(--star); }
+#warning:empty { display: none; }
+
+/* The paper. It is always white, also in dark mode, because it is printed like this. */
+.page { --ink: #22282b; --soft: #59636a; --size: 10pt; --margin: 14mm; position: relative; width: 210mm; height: 297mm;
+  overflow: hidden; background: #fff; color: var(--ink); color-scheme: light; font-size: var(--size); line-height: 1.42;
+  margin: 0 0 1.25rem; box-shadow: 0 1px 8px rgb(0 0 0 / .25); display: grid; overflow-wrap: anywhere;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page[data-font=sans] { font-family: Helvetica, Arial, "Liberation Sans", sans-serif; }
+.page[data-font=serif] { font-family: Georgia, "Liberation Serif", "Times New Roman", serif; }
+.page[data-font=modern] { font-family: "Segoe UI", "Noto Sans", "Helvetica Neue", system-ui, sans-serif; }
+.page[data-layout=sidebar] { grid-template-columns: 66mm 1fr; }
+.col { overflow: hidden; height: calc(297mm - 2 * var(--margin)); margin: var(--margin); min-width: 0; }
+.side { background: var(--tint); color: var(--tint-ink); }
+.side .col { margin-inline: 8mm; }
+.page h1, .page h2, .page h3, .page p, .page ul { margin: 0; padding: 0; }
+.page h1 { font-size: 2.3em; line-height: 1.15; color: var(--title); }
+.page .headline { font-size: 1.2em; color: var(--soft); margin-top: .2em; }
+.page h2 { font-size: 1.2em; color: var(--title); border-bottom: .35mm solid currentColor; padding-bottom: .15em; margin-bottom: .5em; }
+.side h2 { color: inherit; border-color: color-mix(in srgb, currentColor 40%, transparent); }
+.page h3 { font-size: 1.05em; }
+.part { padding-bottom: 1.1em; }
+.part.job { padding-bottom: .85em; }
+.job .top { display: flex; justify-content: space-between; gap: 1em; align-items: baseline; }
+.job .period { color: var(--soft); white-space: nowrap; }
+.job .place { color: var(--soft); }
+.page .text { max-width: none; }
+.page .text ul { list-style: disc; padding-left: 1.2em; }
+.side li, .contact p { margin-bottom: .25em; }
+.page a { color: inherit !important; text-decoration: none; }
+.page img { display: block; object-fit: cover; }
+.side img { width: 40mm; height: 40mm; border-radius: 50%; margin: 0 auto; }
+.page[data-layout=simple] .head { display: flex; gap: 8mm; justify-content: space-between; }
+.page[data-layout=simple] img { width: 30mm; height: 38mm; flex: none; }
+.page[data-layout=simple] .contact { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin-top: .5em; }
+.page[data-layout=simple] .list ul { display: flex; flex-wrap: wrap; gap: .1em 1.4em; }
+@media (max-width: 60rem) { #work { grid-template-columns: 1fr; padding: .75rem; } }
+
+@page { size: A4; margin: 0; }
+@media print {
+  body.cv { background: #fff; }
+  body.cv > header, #editor, #warning { display: none !important; }
+  #work { display: block; padding: 0; }
+  #pages { zoom: 1 !important; }
+  .page { margin: 0; box-shadow: none; height: 296.9mm; break-after: page; }
+  .page:last-child { break-after: auto; }
+}

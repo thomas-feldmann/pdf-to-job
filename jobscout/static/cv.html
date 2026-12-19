@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CV - Job Scout</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="cv.css">
+<script src="base.js" defer></script>
+<script src="cv.js" defer></script>
+</head>
+<body class="cv">
+<header>
+  <h1>CV</h1>
+  <p id="which" class="muted"></p>
+  <p id="state" role="status"></p>
+  <button type="button" id="general" hidden>Discard this version</button>
+  <button type="button" id="print" class="main">Save as PDF</button>
+  <a class="button" href="/">Back to the ads</a>
+</header>
+<div id="work">
+  <section id="editor" aria-label="Content and design"></section>
+  <section aria-label="Preview">
+    <p id="warning" role="status"></p>
+    <div id="pages"></div>
+  </section>
+</div>
+</body>
+</html>

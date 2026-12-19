@@ -34,8 +34,13 @@ textarea { width: 100%; min-height: 5rem; }
 .text { white-space: pre-wrap; max-width: 68ch; }
 [hidden] { display: none !important; }
 button { cursor: pointer; }
+.button { color: inherit; text-decoration: none; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: .4rem .6rem; }
 button:disabled { opacity: .6; cursor: default; }
-#toggle { margin-left: auto; }
+header > .button { margin-left: auto; }
+#progress { max-width: 80rem; margin: 1rem auto 0; padding: 0 1.25rem; overflow-wrap: anywhere; }
+.apply:empty { display: none; }
+#detail .button.main { color: var(--card); display: inline-block; }
 .places { display: flex; flex-wrap: wrap; gap: .5rem; }
 #settings { max-width: 60rem; margin: 1.25rem auto; padding: 1.25rem; background: var(--card);
   border: 1px solid var(--line); border-radius: 8px; }

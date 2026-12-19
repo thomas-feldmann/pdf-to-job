@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-12-19)
+
+- CV editor with live preview on real pages, two layouts, colour, font, photo and an adapted version for each ad. The browser saves it as a PDF.
+- Upload a CV as a PDF: job titles, skills and jobs are read from it, and after a check the rating rules and the search follow the CV.
+- New sources: job search of the German Federal Employment Agency (by job title) and Arbeitnow.
+- "Look for new ads" on the web page reads the job boards in the background.
+- "Apply" opens the application page with one click and then asks whether the application was sent.
+- README: German sources.
+
 ## 0.2.0 (2026-12-19)
 
 - New sources: Personio, Recruitee, Workable and Workday.

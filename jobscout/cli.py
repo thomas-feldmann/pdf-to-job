@@ -2,43 +2,9 @@
 import argparse
 import sqlite3
 import sys
-import time
 from pathlib import Path
 
-from . import boards, config, db, demo, notify, rating, sources, web
-
-
-def fetch(con, cfg, folder="."):
-    """Read all sources one after another. One broken board does not stop the others."""
-    rules, failed = cfg["rating"], 0
-    words = [w for rule in rules.get("title", []) if rule["points"] > 0 for w in rule["words"]]
-
-    def wanted(title):
-        return bool(rating.find(words, title)) and not rating.find(rules.get("exclude_title", []), title)
-
-    for source in cfg.get("sources", []):
-        label = f"{source['type']}:{source['board']}"
-        try:
-            jobs = sources.read(source, wanted)
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-            print(f"{label}: failed ({type(e).__name__}: {e})", file=sys.stderr)
-            failed += 1
-            continue
-        # The first run of a board is only the starting point, so its ads cause no messages.
-        first = not db.is_known(con, label)
-        new = sum(db.save_job(con, j, notified=first) for j in jobs)
-        gone = db.close_missing(con, label, {j["key"] for j in jobs})
-        db.board_read(con, label)
-        con.commit()
-        print(f"{label}: {len(jobs)} ads, {new} new, {gone} closed")
-        time.sleep(sources.PAUSE)
-    db.close_removed(con, {f"{s['type']}:{s['board']}" for s in cfg.get("sources", [])})
-    rating.rate_all(con, rules)
-    con.commit()
-    for error in notify.run(con, cfg.get("notify", {}), folder):
-        print(f"message: {error}", file=sys.stderr)
-        failed += 1
-    return failed
+from . import boards, collect, config, db, demo, notify, rating, web
 
 
 def add(path, url, name):
@@ -108,7 +74,7 @@ def main(argv=None):
         with db.connect(a.db) as con:
             if a.command == "rate":
                 print(rating.rate_all(con, cfg["rating"]), "ads rated")
-            elif fetch(con, cfg, folder):
+            elif collect.fetch(con, cfg, folder, error=lambda text: print(text, file=sys.stderr)):
                 sys.exit(1)
     except (config.ConfigError, boards.NotFound, sqlite3.OperationalError) as e:
         sys.exit(f"Error: {e}")

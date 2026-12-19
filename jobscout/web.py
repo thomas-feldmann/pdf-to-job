@@ -1,21 +1,33 @@
 """Small web page and JSON API. There is no login, so it listens on this computer only by default."""
+import base64
+import binascii
 import ipaddress
 import json
+import re
+import shutil
 import sys
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import boards, config, db, notify, rating
+from . import boards, collect, config, cv, cvimport, db, notify, rating
 
 STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-         "/app.css": ("app.css", "text/css"), "/icon.svg": ("icon.svg", "image/svg+xml")}
+         "/base.js": ("base.js", "text/javascript"),
+         "/app.css": ("app.css", "text/css"), "/cv": ("cv.html", "text/html"), "/cv.js": ("cv.js", "text/javascript"),
+         "/cv.css": ("cv.css", "text/css"), "/icon.svg": ("icon.svg", "image/svg+xml")}
 SUMMARY = ("id", "title", "company", "location", "posted", "remote", "shown_stars", "status", "closed", "places")
 DETAIL = SUMMARY[:-1] + ("url", "text", "reasons", "own_stars", "note", "salary_from", "salary_to", "currency",
-                    "first_seen", "source")
+                    "first_seen", "source", "has_cv")
 MAX_BODY = 100_000
+MAX_CV = 3_000_000  # With a photo.
+MAX_UPLOAD = 14_000_000  # A PDF file of 10 MB, encoded as text.
+BODIES = {"/api/cv": MAX_CV, "/api/cv/use": MAX_CV, "/api/cv/read": MAX_UPLOAD}
+
+
+TITLE_SEARCHES = ("arbeitsagentur", "arbeitnow")
 
 
 class BadRequest(Exception):
@@ -50,6 +62,8 @@ class Handler(BaseHTTPRequestHandler):
     db_path = "jobs.db"
     config_path = None
     names = frozenset({"localhost"})
+    worker = None
+    demo = False
     lock = threading.Lock()
 
     def log_message(self, *args):
@@ -61,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         for name, value in (("Content-Type", kind + "; charset=utf-8"), ("Content-Length", str(len(body))),
                             ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
-                            ("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")):
+                            ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'")):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
@@ -71,7 +85,8 @@ class Handler(BaseHTTPRequestHandler):
             if not self.known_host():
                 return self.answer(403, {"error": "unknown host name, start the program with --hostname NAME"})
             action()
-        except (BadRequest, boards.NotFound, config.ConfigError) as e:
+        except (BadRequest, boards.NotFound, config.ConfigError, cv.CvError,
+                cvimport.ImportFailed) as e:
             self.answer(400, {"error": str(e)})
         except (BrokenPipeError, ConnectionResetError):
             pass
@@ -117,8 +132,104 @@ class Handler(BaseHTTPRequestHandler):
             with db.connect(self.db_path) as con:
                 rating.rate_all(con, cfg["rating"])
 
+    def rule_words(self):
+        """The words of the rating rules with positive points, to compare an ad with the CV."""
+        try:
+            rules = self.load_config()["rating"]
+        except (BadRequest, config.ConfigError):
+            return []
+        return list(dict.fromkeys(w for key in ("title", "text") for rule in rules.get(key, [])
+                                  if rule["points"] > 0 for w in rule["words"]))
+
+    def get_cv(self, query):
+        job = urllib.parse.parse_qs(query).get("job", [""])[0]
+        with db.connect(self.db_path) as con:
+            if not job:
+                return {"cv": cv.load(con)[0], "ad": None, "adapted": False}
+            row = con.execute("select key, title, company, text from jobs where id=?", (self.number_of(job),)).fetchone()
+            if not row:
+                raise BadRequest("unknown ad")
+            data, adapted = cv.load(con, row["key"])
+        return {"cv": data, "adapted": adapted, "ad": {k: row[k] for k in ("title", "company", "text")} | {
+            "words": self.rule_words()}}
+
+    def save_cv(self, data):
+        if not isinstance(data, dict) or not data.keys() <= {"job", "cv"} or "cv" not in data:
+            raise BadRequest("CV expected")
+        with db.connect(self.db_path) as con:
+            key = ""
+            if data.get("job") is not None:
+                row = con.execute("select key from jobs where id=?", (number(data["job"], 1, 10**15),)).fetchone()
+                if not row:
+                    raise BadRequest("unknown ad")
+                key = row["key"]
+            if data["cv"] is None and key:
+                cv.remove(con, key)
+            else:
+                cv.save(con, data["cv"], key)
+
+    def read_cv(self, data):
+        """Turn an uploaded PDF or pasted text into a draft. Nothing is stored yet."""
+        if isinstance(data, dict) and isinstance(data.get("pdf"), str):
+            try:
+                text = cvimport.pdf_text(base64.b64decode(data["pdf"], validate=True))
+            except binascii.Error:
+                raise BadRequest("the file arrived damaged") from None
+        elif isinstance(data, dict) and isinstance(data.get("text"), str) and data["text"].strip():
+            text = data["text"][:200_000]
+        else:
+            raise BadRequest("PDF or text expected")
+        draft = cvimport.parse(text)
+        draft["cv"]["style"] = self.get_cv("")["cv"]["style"]
+        draft["cv"] = cv.check(draft["cv"])
+        try:
+            cfg = self.load_config()
+            untouched = any(s["board"] == "your-board" for s in cfg.get("sources", []))  # Invented places of the template
+            draft["near"] = [] if untouched else cfg["rating"].get("near", [])
+        except (BadRequest, config.ConfigError):
+            draft["near"] = []
+        return draft
+
+    def use_cv(self, data):
+        """Store the checked draft, fit the rating rules to it and add job searches for the title."""
+        if not isinstance(data, dict) or not isinstance(data.get("title"), str) or not 2 < len(data["title"].strip()) <= 100:
+            raise BadRequest("please enter a job title")
+        title = " ".join(data["title"].split())
+        for key in ("titles", "skills", "near"):
+            if not isinstance(data.get(key), list) or len(data[key]) > 100 or not config.is_words([*data[key], "x"]):
+                raise BadRequest(f"{key} must be a list of words")
+        clean = cv.check(data.get("cv"))
+        with self.lock:
+            cfg = self.load_config()
+            cfg["rating"] = cvimport.rules(cfg["rating"], title, data["titles"], data["skills"], data["near"])
+            found = [s for s in cfg.get("sources", []) if s["board"] != "your-board"]  # The example of the template
+            if data.get("search_germany") is True:
+                # Searches of an earlier upload make room for the new title.
+                found = [s for s in found if s["type"] not in TITLE_SEARCHES]
+                label = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "search"
+                found += [{"type": "arbeitsagentur", "board": label, "name": "Bundesagentur für Arbeit", "search": title},
+                          {"type": "arbeitnow", "board": "newest", "name": "Arbeitnow"}]
+            cfg["sources"] = found
+            path = Path(self.config_path)
+            if path.exists():
+                shutil.copy2(path, path.with_name(path.name + ".before-cv"))
+            config.save(path, cfg)
+            with db.connect(self.db_path) as con:
+                cv.save(con, clean)
+                rating.rate_all(con, cfg["rating"])
+
+    def start_fetch(self):
+        if self.demo:
+            raise BadRequest("the demo has only invented ads and reads no job boards")
+        if not self.config_path:
+            raise BadRequest("there is no configuration file")
+        self.worker.start()
+        return self.worker.state()
+
     def job_id(self, path):
-        tail = path.removeprefix("/api/jobs/")
+        return self.number_of(path.removeprefix("/api/jobs/"))
+
+    def number_of(self, tail):
         if not (tail.isascii() and tail.isdigit() and len(tail) < 16):
             raise BadRequest("invalid id")
         return int(tail)
@@ -142,6 +253,10 @@ class Handler(BaseHTTPRequestHandler):
             with db.connect(self.db_path) as con:
                 rows = db.search(con, q.get("q", "")[:200], int(stars), status, q.get("remote") == "1")
             return self.answer(200, [{k: r[k] for k in SUMMARY} for r in rows])
+        if url.path == "/api/fetch":
+            return self.answer(200, {**self.worker.state(), "demo": self.demo})
+        if url.path == "/api/cv":
+            return self.answer(200, self.get_cv(url.query))
         if url.path == "/api/settings":
             return self.answer(200, self.settings())
         if url.path.startswith("/api/jobs/"):
@@ -149,6 +264,7 @@ class Handler(BaseHTTPRequestHandler):
             with db.connect(self.db_path) as con:
                 row = con.execute("""select j.*, coalesce(m.status, 'new') status, m.own_stars,
                     coalesce(m.note, '') note, coalesce(m.own_stars, j.stars) shown_stars
+                    , exists(select 1 from cv where cv.key = j.key) has_cv
                     from jobs j left join mine m on m.key = j.key where j.id=?""", (job_id,)).fetchone()
                 others = [dict(r) for r in db.other_places(con, job_id)]
             if row:
@@ -160,13 +276,23 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
             raise BadRequest("Content-Type must be application/json")
         length = self.headers.get("Content-Length", "")
-        if not (length.isascii() and length.isdigit()) or int(length) > MAX_BODY:
+        if not (length.isascii() and length.isdigit()) or int(length) > BODIES.get(self.path, MAX_BODY):
             self.close_connection = True
             raise BadRequest("missing or too large body")
         try:
             data = json.loads(self.rfile.read(int(length)))
         except ValueError:
             raise BadRequest("invalid JSON") from None
+        if self.path == "/api/fetch":
+            return self.answer(200, self.start_fetch())
+        if self.path == "/api/cv/read":
+            return self.answer(200, self.read_cv(data))
+        if self.path == "/api/cv/use":
+            self.use_cv(data)
+            return self.answer(200, {"ok": True})
+        if self.path == "/api/cv":
+            self.save_cv(data)
+            return self.answer(200, {"ok": True})
         if self.path == "/api/settings":
             self.save_settings(data)
             return self.answer(200, {"ok": True})
@@ -182,16 +308,17 @@ class Handler(BaseHTTPRequestHandler):
         return self.answer(200, {"ok": True}) if found else self.answer(404, {"error": "not found"})
 
 
-def make_server(db_path, host="127.0.0.1", port=8080, config_path=None, names=()):
+def make_server(db_path, host="127.0.0.1", port=8080, config_path=None, names=(), demo=False):
     with db.connect(db_path):
         pass  # Create the tables now, so errors show up at start.
     bound = {"db_path": str(db_path), "config_path": config_path, "lock": threading.Lock(),
+             "worker": collect.Worker(str(db_path), config_path), "demo": demo,
              "names": frozenset({"localhost", *(n.lower() for n in names)})}
     return ThreadingHTTPServer((host, port), type("BoundHandler", (Handler,), bound))
 
 
-def serve(db_path, host="127.0.0.1", port=8080, config_path=None, names=()):
-    server = make_server(db_path, host, port, config_path, names)
+def serve(db_path, host="127.0.0.1", port=8080, config_path=None, names=(), demo=False):
+    server = make_server(db_path, host, port, config_path, names, demo)
     print(f"Job Scout is running on http://{host}:{server.server_port} (stop with Ctrl+C)", flush=True)
     try:
         server.serve_forever()

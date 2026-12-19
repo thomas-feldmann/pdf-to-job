@@ -1,12 +1,14 @@
-"""Read job ads from the public job feeds of eight applicant tracking systems.
+"""Read job ads from the public job feeds of eight applicant tracking systems and two job sites.
 
 Only feeds that need no login are used, and no HTML pages are scraped. Workday does not
-document its feed officially: it is the one that its own career pages use."""
+document its feed officially: it is the one that its own career pages use. The same is true for the job search of the German Federal Employment Agency."""
+import base64
 import datetime
 import html
 import json
 import re
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -14,11 +16,15 @@ USER_AGENT = "job-scout (personal job search tool)"
 PAUSE = 0.5
 MAX_BYTES = 60_000_000
 WORKDAY_MAX = 1000
+AGENCY = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc"
+AGENCY_KEY = {"X-API-Key": "jobboerse-jobsuche"}  # Not a secret: everybody uses this one.
+AGENCY_PAGES, ARBEITNOW_PAGES = 4, 4
+PARTIAL = ("arbeitsagentur", "arbeitnow")
 
 
-def get_data(url, body=None, parse=json.loads):
+def get_data(url, body=None, parse=json.loads, headers=None):
     """Send a GET request, or a POST request if there is a body. Returns the parsed answer."""
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9"}
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9", **(headers or {})}
     if body is not None:
         headers["Content-Type"], body = "application/json", json.dumps(body).encode()
     request = urllib.request.Request(url, body, headers)
@@ -210,17 +216,62 @@ def workday(board, name, wanted, get, search=""):
         time.sleep(PAUSE)
 
 
+def arbeitsagentur(board, name, wanted, get, search="", has_text=lambda key: False):
+    """The newest hits for a job title. board is only a label, the employer comes from the ad."""
+    size = 50
+    for page in range(1, AGENCY_PAGES + 1):
+        query = urllib.parse.urlencode({"was": search, "size": size, "page": page, "angebotsart": 1})
+        hits = get(f"{AGENCY}/v6/jobs?{query}", headers=AGENCY_KEY).get("ergebnisliste") or []
+        for j in hits:
+            number, title = j["referenznummer"], j.get("stellenangebotsTitel") or j.get("hauptberuf") or ""
+            places = [(x.get("adresse") or {}).get("ort") for x in j.get("stellenlokationen") or []]
+            text = ""
+            if wanted(title) and not has_text(f"arbeitsagentur:{board}:{number}"):
+                time.sleep(PAUSE)
+                detail = f"{AGENCY}/v4/jobdetails/{base64.b64encode(number.encode()).decode()}"
+                try:
+                    text = plain(get(detail, headers=AGENCY_KEY).get("stellenangebotsBeschreibung"))
+                except OSError:
+                    pass  # Some ads vanish between list and detail. The others are still useful.
+            url = f"https://www.arbeitsagentur.de/jobsuche/jobdetail/{urllib.parse.quote(number)}"
+            yield job("arbeitsagentur", board, j.get("firma") or "Unknown employer", number, title,
+                      location="; ".join(dict.fromkeys(filter(None, places))), url=j.get("externeURL") or url,
+                      posted=(j.get("datumErsteVeroeffentlichung") or "")[:10], text=text, remote=is_remote(title))
+        if len(hits) < size:
+            return
+        time.sleep(PAUSE)
+
+
+def arbeitnow(board, name, wanted, get):
+    """The newest ads of arbeitnow.com. Only ads with a wanted title are kept, because it covers all professions."""
+    for page in range(1, ARBEITNOW_PAGES + 1):
+        data = get(f"https://www.arbeitnow.com/api/job-board-api?page={page}")
+        for j in data["data"]:
+            if wanted(j["title"]):
+                location, posted = j.get("location") or "", j.get("created_at")
+                yield job("arbeitnow", board, j.get("company_name"), j["slug"], j["title"], location=location,
+                          url=j.get("url") or "", text=plain(j.get("description")),
+                          posted=datetime.date.fromtimestamp(int(posted)).isoformat() if posted else "",
+                          remote=int(bool(j.get("remote")) or is_remote(j["title"], location)))
+        if not (data.get("links") or {}).get("next"):
+            return
+        time.sleep(PAUSE)
+
+
 READERS = {"greenhouse": greenhouse, "lever": lever, "lever-eu": lever_eu,
            "ashby": ashby, "smartrecruiters": smartrecruiters,
-           "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday}
+           "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday,
+           "arbeitsagentur": arbeitsagentur, "arbeitnow": arbeitnow}
 
 
-def ads(source, wanted=lambda title: True, get=get_data):
+def ads(source, wanted=lambda title: True, get=get_data, has_text=None):
     """Yield the ads of one source. Requests are sent only as far as ads are taken."""
     extra = {"search": source["search"]} if source.get("search") else {}
+    if has_text and source["type"] == "arbeitsagentur":
+        extra["has_text"] = has_text
     return READERS[source["type"]](source["board"], source.get("name"), wanted, get, **extra)
 
 
-def read(source, wanted=lambda title: True, get=get_data):
+def read(source, wanted=lambda title: True, get=get_data, has_text=None):
     """Return all ads of one configured source as a list. Raises if the board cannot be read."""
-    return list(ads(source, wanted, get))
+    return list(ads(source, wanted, get, has_text))

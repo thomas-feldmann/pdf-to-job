@@ -18,6 +18,7 @@ create table if not exists jobs(
   stars int not null default 0, reasons text not null default '',
   group_key text not null default '', notified int not null default 0);
 create table if not exists boards(source text primary key, last_ok text not null);
+create table if not exists cv(key text primary key, data text not null, changed text not null);
 create table if not exists mine(
   key text primary key, status text not null default 'new', own_stars int,
   note text not null default '', changed text not null);
@@ -123,6 +124,16 @@ def board_read(con, source):
 def is_known(con, source):
     return bool(con.execute("select 1 from boards where source=:s union select 1 from jobs where source=:s",
                             {"s": source}).fetchone())
+
+
+def close_old(con, source, days=21):
+    """For sources that show only their newest ads: close what has not been seen for some time."""
+    limit = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
+    return con.execute("update jobs set closed=1 where source=? and closed=0 and last_seen < ?", (source, limit)).rowcount
+
+
+def has_text(con, key):
+    return bool(con.execute("select 1 from jobs where key=? and text<>''", (key,)).fetchone())
 
 
 def close_removed(con, sources):

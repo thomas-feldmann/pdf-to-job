@@ -6,6 +6,7 @@
 <title>Job Scout</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="app.css">
+<script src="base.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -21,9 +22,12 @@
     <select name="status" aria-label="Status"><option value="">Any status</option></select>
     <label><input type="checkbox" name="remote" value="1"> Remote only</label>
   </form>
+  <a class="button" href="/cv">CV</a>
+  <button type="button" id="fetch">Look for new ads</button>
   <button type="button" id="toggle" aria-expanded="false" aria-controls="settings">Settings</button>
 </header>
 <section id="settings" aria-label="Settings" hidden></section>
+<p id="progress" role="status" hidden></p>
 <main>
   <section aria-label="Job ads"><p id="count" role="status"></p><ul id="list"></ul></section>
   <article id="detail"><p class="muted">Choose an ad to read it.</p></article>

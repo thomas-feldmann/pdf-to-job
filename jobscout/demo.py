@@ -2,7 +2,7 @@
 import tempfile
 from pathlib import Path
 
-from . import config, db, rating, web
+from . import config, cv, db, rating, web
 
 RULES = {
     "exclude_title": ["intern", "apprentice"], "exclude_text": ["night shift"],
@@ -41,6 +41,30 @@ JOBS = [
 ]
 
 
+CV = {
+    "name": "Alex Example", "headline": "Linux and storage support",
+    "contact": "Sampleton\nalex@example.com\n+00 000 000000\nhttps://example.com/alex",
+    "summary": "I find the cause of faults calmly and step by step, and I explain technical things in plain words.",
+    "sections": [
+        {"heading": "Experience", "entries": [
+            {"title": "Technical Support Engineer", "place": "Harbour Systems, Sampleton", "period": "2021 to today",
+             "text": "- Solve customer cases around Linux servers, networks and backup\n- Write the guides for our help centre\n"
+                     "- Pass difficult faults on to development and follow them up"},
+            {"title": "Service Desk Assistant", "place": "Maple Office Supplies, Exampleville", "period": "2018 to 2021",
+             "text": "- Accounts, laptops and printers for 200 colleagues\n- Introduced a shared list of known faults"}]},
+        {"heading": "Projects", "entries": [
+            {"title": "Home server", "place": "https://example.com/alex/server", "period": "since 2019",
+             "text": "Docker on Debian with automatic backups, tested every month."}]},
+        {"heading": "Education", "entries": [
+            {"title": "IT specialist, system integration", "place": "Sampleton Vocational School", "period": "2015 to 2018", "text": ""}]}],
+    "lists": [
+        {"heading": "Skills", "items": [{"text": t} for t in (
+            "Windows", "Office applications", "Linux (Debian, Ubuntu)", "Docker", "Backup and restore", "Networks (DNS, VPN)")]},
+        {"heading": "Languages", "items": [{"text": "English (native)"}, {"text": "German (good)"}]},
+        {"heading": "Interests", "items": [{"text": "Board games"}, {"text": "Cycling"}]}],
+}
+
+
 def fill(path):
     with db.connect(path) as con:
         for i, (title, company, location, remote, low, high, text) in enumerate(JOBS, 1):
@@ -49,6 +73,7 @@ def fill(path):
                               "text": text, "remote": remote, "salary_from": low, "salary_to": high,
                               "currency": "EUR" if low else None})
         rating.rate_all(con, RULES)
+        cv.save(con, CV)
         db.update_mine(con, 1, status="applied", note="Sent the CV, waiting for an answer.")
         db.update_mine(con, 10, status="saved")
 
@@ -58,4 +83,4 @@ def serve(host, port, names=()):
         path, settings = Path(folder) / "demo.db", Path(folder) / "config.toml"
         fill(path)
         config.save(settings, {"sources": SOURCES, "rating": RULES})
-        web.serve(path, host, port, settings, names)
+        web.serve(path, host, port, settings, names, demo=True)

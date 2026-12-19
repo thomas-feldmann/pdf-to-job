@@ -8,6 +8,10 @@ Job Scout collects job ads from company job boards, rates them from 0 to 5 stars
 
 ## What it does
 
+- **Starts with your CV:** upload it as a PDF, and Job Scout looks for jobs with your current job title and rates every ad by your skills.
+- **CV editor:** change content and design, make an adapted version for each job and save it as a PDF.
+- **Start an application with one click:** opens the application page of the company. You fill in the form and send it yourself, and one more click marks the job as applied.
+- Searches by job title in Germany (Federal Employment Agency, Arbeitnow).
 - Reads the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday.
 - Finds the job board of a company when you paste the address of its careers page.
 - Rates every ad and shows the reasons, for example "+2.5 title: Linux" or "too far away: at most 3 stars".
@@ -17,7 +21,7 @@ Job Scout collects job ads from company job boards, rates them from 0 to 5 stars
 - Stores a status, a note and your own rating for each ad.
 - Marks ads as closed when they disappear from the job board. Ads you saved or applied for stay visible.
 
-It needs Python 3.11 or newer and no other packages.
+It needs Python 3.11 or newer and no other packages. Only the upload of a PDF also needs `pdftotext` (package `poppler-utils`) or the Python package `pypdf`. The Docker image contains it.
 
 ## Try it
 
@@ -33,7 +37,7 @@ Then open http://127.0.0.1:8080. The demo uses invented data and forgets everyth
 cp config.example.toml config.toml                       # then remove the example company
 python3 -m jobscout add https://jobs.lever.co/company    # add a company by its careers page
 python3 -m jobscout serve                                # start the web page
-python3 -m jobscout fetch                                # read the job boards, in a second terminal
+python3 -m jobscout fetch                                # read the job boards, or press "Look for new ads" on the page
 ```
 
 Set your words, places and companies under **Settings** on the web page, or edit `config.toml` by hand. Both change the same file. When the page saves for the first time, it keeps your hand-written file with its comments as `config.toml.bak`.
@@ -43,6 +47,20 @@ Set your words, places and companies under **Settings** on the web page, or edit
 After a change by hand, run `python3 -m jobscout rate`. To search in the terminal, run `python3 -m jobscout search linux --stars 3`.
 
 The database is stored in `~/.local/share/job-scout/jobs.db`. A `jobs.db` in the current folder is used instead if there is one, and `--db` sets any other place.
+
+### Start with your CV
+
+![CV editor with a preview of the page](docs/cv.png)
+
+1. Open **CV** and upload your CV as a PDF, or paste its text.
+2. Check what was found: current and earlier job titles, skills and places you can reach. Correct what is wrong.
+3. Press **Use this CV and find jobs**. Job Scout searches for your job title and reads your job boards.
+
+Ads with exactly your current title get the most points, similar and earlier titles fewer, and every skill named in the ad adds a little. Your exclusions and minimum salary stay as they are. The previous settings are kept in `config.toml.before-cv`.
+
+The CV is read with plain rules, without AI, and stays on your computer. Only the job title is sent, as a search term to the Federal Employment Agency. Columns and unusual layouts can be misread, and a scanned CV contains no text.
+
+**For each job:** "Adapt your CV to this job" makes a copy for this ad. It marks the skills that the ad mentions, moves them to the top if you like, and names words from your rules that are missing. Hide what does not matter, then press **Save as PDF** and choose "Save as PDF" in the print window, without margins or headers.
 
 ### Messages about new ads
 
@@ -94,7 +112,7 @@ The only web page it ever reads is the careers page you paste when you add a com
 1. **Read the list of ads.** Every provider names its fields differently, so each one has its own small reader in [`jobscout/sources.py`](jobscout/sources.py).
 2. **Bring them into one form:** title, company, location, link, date, full text, remote or not, and salary if given. HTML becomes plain text.
 3. **Store them** in a SQLite database. Each ad has a fixed key made of provider, board and ad number, so a known ad is updated and not stored twice.
-4. **Mark missing ads as closed.** This happens only if the board was read completely. An error never closes ads by mistake. Ads of companies you removed are closed too.
+4. **Mark missing ads as closed.** This happens only if the board was read completely. An error never closes ads by mistake. Ads of companies you removed are closed too. The two job sites show only their newest ads, so ads from there are closed after 21 days without being seen.
 
 At the end, all ads are rated with your rules and messages are sent.
 
@@ -107,6 +125,8 @@ At the end, all ads are rated with your rules and messages are sent.
 | Personio | 1 or 2 per board | Asks for the English version if an ad has no text otherwise |
 | Recruitee | 1 per board | Also gives the yearly salary, if the company entered one |
 | Workable | 1 per board | Says directly whether a job is remote |
+| Arbeitsagentur | 1 per 50 hits, plus 1 per matching ad it does not know yet | The newest 200 hits for a job title in the job search of the German Federal Employment Agency. This interface is open, but not officially documented |
+| Arbeitnow | 4 | The newest ads of the site. Only those with a title you want are kept |
 | Workday | 1 per 20 ads, plus 1 per matching ad | At most 1000 ads per board. For larger companies, set `search` to read only ads with these words |
 
 **Being polite:** It sends one request at a time, waits half a second between boards and between several requests to the same board, and identifies itself as `job-scout (personal job search tool)`.
@@ -115,7 +135,7 @@ At the end, all ads are rated with your rules and messages are sent.
 
 **Same job in several places:** Ads of one company are grouped if their titles are the same apart from the place and additions such as "(m/f/d)". Two different jobs with exactly the same title are grouped as well. You can open each of them from the ad.
 
-**Limits:** It does not find companies for you, and it cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
+**Limits:** It finds companies on its own only through the two German job sites, and it cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
 
 **Adding a provider:** Write a reader in `jobscout/sources.py`, add it to `READERS` there and to `SOURCE_TYPES` in `jobscout/config.py`. To recognise its addresses, extend `detect` in `jobscout/boards.py`.
 
@@ -146,11 +166,30 @@ name = "Larian Studios"
 
 For any other studio, open its careers page and try `python3 -m jobscout add ADDRESS`.
 
+### German sources that are built in
+
+The **Federal Employment Agency** (Bundesagentur für Arbeit) and **Arbeitnow** are added when you upload your CV. By hand, it looks like this:
+
+```toml
+[[sources]]
+type = "arbeitsagentur"
+board = "linux-admin"          # any short label
+search = "Linux Administrator"  # the job title to look for
+
+[[sources]]
+type = "arbeitnow"
+board = "newest"
+```
+
+Companies that use **Personio**, which is common in Germany, work with `jobscout add ADDRESS`.
+
 ### Sources that need a new reader
 
 - **Teamtailor:** many careers pages with this provider offer a feed under `/jobs.rss`, for example [Paradox Interactive](https://career.paradoxplaza.com/jobs.rss).
 - **Studios with their own careers page:** [Electronic Arts](https://jobs.ea.com), [Blizzard](https://careers.blizzard.com) and [Valve](https://www.valvesoftware.com/en/jobs), for example. No supported board was found there, so each needs a reader of its own.
-- **Job sites with a public API:** [Arbeitnow](https://www.arbeitnow.com/api/job-board-api) (many jobs in Germany), [Remotive](https://remotive.com/api/remote-jobs) and [Remote OK](https://remoteok.com/api) (remote jobs). Read their terms first. Remote OK, for example, asks for a link back to its site.
+- **German job sites with an open feed:** [GermanTechJobs](https://germantechjobs.de/rss) (IT, nearly 2000 ads) and [Berlin Startup Jobs](https://berlinstartupjobs.com/feed/).
+- **German public sector:** [service.bund.de](https://www.service.bund.de) offers feeds, but they did not answer in a test. For [Interamt](https://www.interamt.de), no open feed was found.
+- **Job sites for remote work with a public API:** [Remotive](https://remotive.com/api/remote-jobs) and [Remote OK](https://remoteok.com/api). Read their terms first. Remote OK, for example, asks for a link back to its site.
 
 Suggestions are welcome as an [issue](https://github.com/thomas-feldmann/job-scout/issues).
 
@@ -183,7 +222,7 @@ Many other projects do more than this one. The table is based on their own descr
 
 | Project | Where the ads come from | How ads are rated | Runs with | Strong at |
 |---|---|---|---|---|
-| **Job Scout** | 8 providers, including Personio and Workday | Your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed |
+| **Job Scout** | 8 providers, including Personio and Workday, plus Arbeitsagentur and Arbeitnow | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor |
 | [boardwatch](https://github.com/mit112/boardwatch) | 10 providers, including Workday and Workable, plus Amazon, Apple and TikTok | Match with your profile, with reasons; AI optional | Python or Docker, SQLite | Quotes hard requirements such as visa or degree, sends notifications |
 | [jobHunt](https://github.com/xcarolan/jobhunt) | Greenhouse, Lever, Ashby, Workday | Formula based on skills and experience | Docker, PostgreSQL | Finds a company's job board, email and Slack alerts, contacts |
 | [JobSync](https://github.com/Gsync/jobsync) | Greenhouse, Lever, Ashby, with a company directory | Local score first, then AI | Docker, PostgreSQL | Tracking applications, interviews, contacts and resumes |
@@ -193,15 +232,17 @@ Many other projects do more than this one. The table is based on their own descr
 
 **Job Scout fits if** you already know which companies interest you, want to see exactly why an ad got its stars, and do not want to set up AI, accounts or a database server.
 
-**Another tool fits better if** you want to search LinkedIn or Indeed, keep track of interviews and contacts, or have CVs and cover letters written.
+**Another tool fits better if** you want to search LinkedIn or Indeed, keep track of interviews and contacts, or have AI write CVs and cover letters.
 
 ### What is still missing here
 
 These are gaps, not promises:
 
 - **More sources:** see [Ideas for more sources](#ideas-for-more-sources).
-- **Built-in schedule:** regular runs need cron or a systemd timer, and the web page has no button to read the boards.
-- **More about applications:** no dates for interviews or reminders, no contacts, no files and no statistics.
+- **Built-in schedule:** regular runs need cron or a systemd timer.
+- **More about applications:** no dates for interviews or reminders, no contacts and no statistics.
+- **Cover letters:** there is an editor for the CV only.
+- **Sending applications:** you fill in the company's form yourself. This is on purpose.
 - **Export and backup:** there is no button for it. To back up, stop the program and copy the database file.
 - **Login:** there is none, so the page is not meant for several people or the open internet.
 - **Easy installation:** no package on PyPI and no ready-made Docker image.
