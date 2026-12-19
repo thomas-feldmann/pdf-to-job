@@ -3,7 +3,7 @@ import SwiftUI
 /// The app without a server: it finds and keeps the ads on this phone.
 enum Phone {
     static let jobs = LocalJobs(file: URL.applicationSupportDirectory.appending(path: "jobs.json"))
-    static let privacy = "Your CV stays on this phone and is not stored. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen."
+    static let privacy = "Your CV stays on this phone and is not stored. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. If you add companies, it also asks their job boards."
 }
 
 /// Apple wants the privacy policy to be reachable in the app.
@@ -26,7 +26,7 @@ struct StartView: View {
             Section {
                 NavigationLink("Connect to your own server") { ServerView() }
             } footer: {
-                Text("For people who run PDF-to-Job on a computer at home. It reads the job boards of single companies, too.")
+                Text("For people who run PDF-to-Job on a computer at home.")
             }
             Section { PrivacyLink() }
         }
@@ -159,6 +159,11 @@ struct PhoneSettings: View {
                 NavigationLink("Change your CV data") { WishesView() }
             } footer: {
                 Text("Ads that you have saved, rated or given a note stay in the list.")
+            }
+            Section {
+                NavigationLink("Companies") { CompaniesView() }
+            } footer: {
+                Text("The app can also read the job boards of companies that you choose.")
             }
             NotificationSection(explanation: "The app looks for new ads about twice a day. iOS decides the exact time and may wait much longer if you rarely open the app.")
             Section {

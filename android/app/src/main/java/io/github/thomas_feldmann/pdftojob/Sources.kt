@@ -20,19 +20,27 @@ data class Ad(
 /** Returns the body of a web page, or throws an IOException. */
 typealias Getter = (url: String) -> String
 
-private const val MAX_BYTES = 20_000_000
+internal const val MAX_BYTES = 20_000_000
 private const val HIMALAYAS_PAGES = 3
 private const val BERLIN_PAGES = 3
 
-fun download(url: String): String {
-    val connection = URI(url).toURL().openConnection() as HttpURLConnection
+fun download(url: String): String = request(url, "application/json, text/xml;q=0.9", MAX_BYTES) {}.text
+
+internal fun request(url: String, accept: String, limit: Int, send: (HttpURLConnection) -> Unit): WebPage {
+    val connection = try {
+        URI(url).toURL().openConnection() as HttpURLConnection
+    } catch (e: Exception) { // A typed address can be wrong in many ways.
+        throw IOException("invalid address")
+    }
     try {
         connection.connectTimeout = 15_000
         connection.readTimeout = 30_000
         connection.setRequestProperty("User-Agent", "pdf-to-job (personal job search tool)")
-        connection.setRequestProperty("Accept", "application/json, text/xml;q=0.9")
+        connection.setRequestProperty("Accept", accept)
+        send(connection)
         if (connection.responseCode >= 400) throw IOException("error ${connection.responseCode}")
-        return connection.inputStream.use { readLimited(it, MAX_BYTES) ?: throw IOException("answer is too large") }.decodeToString()
+        val data = connection.inputStream.use { readLimited(it, limit) ?: throw IOException("answer is too large") }
+        return WebPage(connection.url.toString(), data.decodeToString())
     } catch (e: OutOfMemoryError) { // The largest feed has 14 MB.
         throw IOException("answer is too large")
     } finally {
@@ -226,14 +234,14 @@ private fun feedDay(text: String): String {
 
 private val Remote = anyCase("(?<![$W])(remote|home ?office)(?![$W])")
 
-private fun isRemote(text: String) = Remote.containsMatchIn(text)
+internal fun isRemote(text: String) = Remote.containsMatchIn(text)
 
 private fun cleanName(title: String) = plain(title).ifEmpty { "Untitled" }
 
 /** Encodes like Python, so that both programs send the same address. */
 private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("*", "%2A").replace("%7E", "~")
 
-private fun JSONObject.list(key: String): List<JSONObject> = if (isNull(key)) emptyList() else getJSONArray(key).objects()
+internal fun JSONObject.list(key: String): List<JSONObject> = if (isNull(key)) emptyList() else getJSONArray(key).objects()
 
 internal fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
 

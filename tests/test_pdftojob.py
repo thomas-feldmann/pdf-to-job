@@ -635,6 +635,11 @@ class PhoneCases(unittest.TestCase):
             for file, text in make_phone_cases.files().items():
                 self.assertEqual(file.read_text(encoding="utf-8"), text, "run python3 tests/make_phone_cases.py and change both apps")
 
+    def test_board_cases_for_the_phone_apps_are_current(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import make_board_cases
+        self.assertEqual(make_board_cases.FILE.read_text(encoding="utf-8"), make_board_cases.text(), "run python3 tests/make_board_cases.py and change both apps")
+
 
 if __name__ == "__main__":
     unittest.main()

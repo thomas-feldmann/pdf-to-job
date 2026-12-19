@@ -10,6 +10,10 @@ struct Pattern: @unchecked Sendable { // NSRegularExpression never changes after
         expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)).flatMap { Range($0.range, in: text) }
     }
 
+    func all(in text: String) -> [Range<String.Index>] {
+        expression.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { Range($0.range, in: text) }
+    }
+
     func found(in text: String) -> Bool { first(in: text) != nil }
 
     func matchesAll(of text: String) -> Bool { first(in: text) == text.startIndex..<text.endIndex }

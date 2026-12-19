@@ -18,6 +18,7 @@ import org.json.JSONObject
 // Finds and keeps ads without a server, like OnlineHandler.search() in pdftojob/online.py. No Android classes here.
 
 private const val MAX_IDS = 3000
+private const val MAX_COMPANIES = 50
 
 private data class Saved(
     val id: Long, val ad: Ad, val rating: Rating, val status: String = "new", val ownStars: Int? = null, val note: String = "",
@@ -27,12 +28,18 @@ private data class Saved(
     fun summary() = Job(id, ad.title, ad.company, ad.location, stars, status, closed = false, places = 1, site = siteName(ad.key))
 }
 
+/** A job site or a company. The keys of its ads start with the prefix. */
+private class Place(val name: String, val prefix: String, val read: () -> Sequence<Ad>)
+
 /** Everything that is stored. The user knows all ads up to the number seen. ids also remembers ads that are gone, so that they are not new again when they come back. */
-private data class Data(val wishes: Wishes? = null, val ids: Map<String, Long> = emptyMap(), val ads: List<Saved> = emptyList(), val seen: Long = 0) {
+private data class Data(val wishes: Wishes? = null, val companies: List<Company> = emptyList(), val ids: Map<String, Long> = emptyMap(), val ads: List<Saved> = emptyList(), val seen: Long = 0) {
     val newest get() = ids.values.maxOrNull() ?: 0
 }
 
-class LocalJobs(private val file: File, private val get: Getter = ::download, private val pause: () -> Unit = { Thread.sleep(500) }) : Backend {
+class LocalJobs(
+    private val file: File, private val get: Getter = ::download, private val post: Poster = ::upload, private val page: (String) -> WebPage = ::downloadPage,
+    private val pause: () -> Unit = { Thread.sleep(500) },
+) : Backend {
     override val local = true
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Mutex() // Protects data
@@ -47,6 +54,25 @@ class LocalJobs(private val file: File, private val get: Getter = ::download, pr
     suspend fun setWishes(wishes: Wishes) {
         stop()
         update { it.copy(wishes = wishes) }
+    }
+
+    suspend fun companies(): List<Company> = read { it.companies }
+
+    /** Adds the company with this careers page. Returns it and the number of its ads. The next search reads them. */
+    suspend fun addCompany(address: String): Pair<Company, Int> {
+        val found = withContext(Dispatchers.IO) { lookUp(address, get, post, page) }
+        val known = companies()
+        if (known.any { it.prefix == found.first.prefix }) throw ApiError("${found.first.name} is already in your list.")
+        if (known.size >= MAX_COMPANIES) throw ApiError("The app can read at most $MAX_COMPANIES companies.")
+        stop()
+        update { it.copy(companies = it.companies + found.first) }
+        return found
+    }
+
+    /** Ads with a status, a note or an own rating stay. */
+    suspend fun removeCompany(company: Company) {
+        stop()
+        update { data -> data.copy(companies = data.companies - company, ads = data.ads.filter { it.touched || !it.ad.key.startsWith(company.prefix) }) }
     }
 
     suspend fun deleteAll() {
@@ -118,12 +144,18 @@ class LocalJobs(private val file: File, private val get: Getter = ::download, pr
 
     suspend fun markSeen() = update { it.copy(seen = it.newest) }
 
-    /** Asks the job sites and returns what went wrong. One failing site does not stop the others. */
+    /** Asks the job sites and the job boards of the companies, and returns what went wrong. One failing site does not stop the others. */
     suspend fun search(byUser: Boolean = false): List<String> = withContext(Dispatchers.IO) {
         searching.withLock {
             val wishes = read { it.wishes } ?: return@withLock emptyList()
             val rules = Rules(wishes)
-            val sites = sitesFor(wishes.country)
+            val companies = read { it.companies }
+            val sites = sitesFor(wishes.country).map { site ->
+                Place(site.name, site.type + ":") { readSite(site, wishes.title, wishes.country, rules::isWanted, get, pause) }
+            } + companies.map { company ->
+                val wait = { ensureActive(); pause() } // A large board needs many requests.
+                Place(company.name, company.prefix) { wait(); readBoard(company, wishes.title, get, post, wait, wanted = rules::isWanted).ads.asSequence() }
+            }
             val found = LinkedHashMap<String, Ad>()
             val failed = mutableListOf<String>()
             val errors = mutableListOf<String>()
@@ -131,15 +163,15 @@ class LocalJobs(private val file: File, private val get: Getter = ::download, pr
             state = FetchState(true, 0, sites.size, emptyList())
             for (site in sites) {
                 try {
-                    for (ad in readSite(site, wishes.title, wishes.country, rules::isWanted, get, pause)) {
+                    for (ad in site.read()) {
                         ensureActive()
                         found.putIfAbsent(ad.key, ad)
                     }
                 } catch (e: IOException) {
-                    failed += site.type + ":"
+                    failed += site.prefix
                     errors += "${site.name} did not answer"
                 } catch (e: JSONException) {
-                    failed += site.type + ":"
+                    failed += site.prefix
                     errors += "${site.name} sent an answer that this app does not understand"
                 }
                 ensureActive()
@@ -147,7 +179,7 @@ class LocalJobs(private val file: File, private val get: Getter = ::download, pr
                 state = FetchState(true, done - errors.size, sites.size, errors.toList())
             }
             update { data ->
-                if (data.wishes != wishes) data // Changed or deleted during the search
+                if (data.wishes != wishes || data.companies != companies) data // Changed or deleted during the search
                 else merge(data, rules, found, failed).let { if (byUser) it.copy(seen = it.newest) else it }
             }
             state = FetchState(false, sites.size - errors.size, sites.size, errors.toList())
@@ -202,7 +234,7 @@ class LocalJobs(private val file: File, private val get: Getter = ::download, pr
     }.also { data = it }
 }
 
-private fun write(data: Data) = JSONObject().put("seen", data.seen).put("ids", JSONObject(data.ids)).put("ads", JSONArray(data.ads.map {
+private fun write(data: Data) = JSONObject().put("seen", data.seen).put("companies", JSONArray(data.companies.map { JSONObject().put("type", it.type).put("board", it.board).put("name", it.name) })).put("ids", JSONObject(data.ids)).put("ads", JSONArray(data.ads.map {
     JSONObject().put("id", it.id).put("key", it.ad.key).put("title", it.ad.title).put("company", it.ad.company).put("location", it.ad.location)
         .put("url", it.ad.url).put("posted", it.ad.posted).put("text", it.ad.text).put("remote", it.ad.remote).put("stars", it.rating.stars)
         .put("reasons", JSONArray(it.rating.reasons)).put("status", it.status).put("own_stars", it.ownStars).put("note", it.note)
@@ -216,6 +248,7 @@ private fun parse(o: JSONObject): Data {
     val ids = o.getJSONObject("ids")
     return Data(
         o.optJSONObject("wishes")?.let { Wishes(it.getString("title"), it.strings("titles"), it.strings("skills"), it.strings("near"), it.text("country")) },
+        o.optJSONArray("companies")?.objects().orEmpty().map { Company(it.getString("type"), it.getString("board"), it.getString("name")) },
         // The order inside a JSON object is lost, but the numbers grow with time.
         ids.keys().asSequence().map { it to ids.getLong(it) }.sortedBy { it.second }.toMap(),
         o.getJSONArray("ads").objects().map {

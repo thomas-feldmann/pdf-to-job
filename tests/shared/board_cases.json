@@ -1,0 +1,669 @@
+{
+ "addresses": [
+  {
+   "address": "https://job-boards.greenhouse.io/acme/jobs/123",
+   "found": {
+    "type": "greenhouse",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://boards.greenhouse.io/embed/job_board/js?for=acme&b=1",
+   "found": {
+    "type": "greenhouse",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://boards-api.greenhouse.io/v1/boards/acme/jobs",
+   "found": {
+    "type": "greenhouse",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://jobs.lever.co/acme/1-2?lever-source=x",
+   "found": {
+    "type": "lever",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://jobs.eu.lever.co/acme",
+   "found": {
+    "type": "lever-eu",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://jobs.ashbyhq.com/Acme#top",
+   "found": {
+    "type": "ashby",
+    "board": "Acme"
+   }
+  },
+  {
+   "address": "https://jobs.ashbyhq.com/Acme%20Games",
+   "found": null
+  },
+  {
+   "address": "https://careers.smartrecruiters.com/Acme1/x",
+   "found": {
+    "type": "smartrecruiters",
+    "board": "Acme1"
+   }
+  },
+  {
+   "address": "https://jobs.smartrecruiters.com/oneclick-ui/company/Acme1/publication/1",
+   "found": {
+    "type": "smartrecruiters",
+    "board": "Acme1"
+   }
+  },
+  {
+   "address": "https://acme.jobs.personio.com/job/5?language=de",
+   "found": {
+    "type": "personio",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://ACME.jobs.personio.de",
+   "found": {
+    "type": "personio",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://acme.recruitee.com/o/admin",
+   "found": {
+    "type": "recruitee",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://apply.workable.com/acme/j/ABC",
+   "found": {
+    "type": "workable",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://acme.workable.com/",
+   "found": {
+    "type": "workable",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://acme.wd3.myworkdayjobs.com/de-DE/Jobs/job/Bonn/A_1",
+   "found": {
+    "type": "workday",
+    "board": "acme.wd3/Jobs"
+   }
+  },
+  {
+   "address": "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/jobs",
+   "found": {
+    "type": "workday",
+    "board": "acme.wd3/Jobs"
+   }
+  },
+  {
+   "address": "https://acme.wd3.myworkdayjobs.com/",
+   "found": null
+  },
+  {
+   "address": "  https://jobs.lever.co:443/acme  ",
+   "found": {
+    "type": "lever",
+    "board": "acme"
+   }
+  },
+  {
+   "address": "https://example.com/jobs",
+   "found": null
+  },
+  {
+   "address": "https://apply.workable.com/j/ABC",
+   "found": null
+  },
+  {
+   "address": "https://www.recruitee.com/",
+   "found": null
+  },
+  {
+   "address": "https://boards.greenhouse.io.example.com/acme",
+   "found": null
+  },
+  {
+   "address": "nonsense",
+   "found": null
+  },
+  {
+   "address": "https://jobs.lever.co/",
+   "found": null
+  },
+  {
+   "address": "https://jobs.lever.co/..",
+   "found": null
+  },
+  {
+   "address": "https://jobs.lever.co/a%2Fb",
+   "found": {
+    "type": "lever",
+    "board": "a"
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": "<script>{\"u\":\"https:\\/\\/jobs.lever.co\\/acme\\/1\"}</script><a href=\"https://jobs.lever.co/acme\">Jobs</a>",
+   "found": {
+    "type": "lever",
+    "board": "acme"
+   }
+  },
+  {
+   "page": "<a href=\"//acme.recruitee.com/o/1\">1</a><a href=\"https://jobs.ashbyhq.com/Quartz\">2</a><a href=\"https://jobs.ashbyhq.com/Quartz/5\">3</a>",
+   "found": {
+    "type": "ashby",
+    "board": "Quartz"
+   }
+  },
+  {
+   "page": "<iframe src=\"https://boards.greenhouse.io/embed/job_board?for=acme&amp;b=https%3A%2F%2Fexample.com\"></iframe>",
+   "found": {
+    "type": "greenhouse",
+    "board": "acme"
+   }
+  },
+  {
+   "page": "<a href=\"https://www.workable.com/\">Made with</a><p>No jobs</p>",
+   "found": null
+  },
+  {
+   "page": "",
+   "found": null
+  }
+ ],
+ "title": "Linux Administrator",
+ "wanted": [
+  "Linux Administrator"
+ ],
+ "answers": {
+  "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true": {
+   "jobs": [
+    {
+     "id": 4567890123,
+     "title": "Linux Administrator (m/w/d) Night",
+     "location": {
+      "name": "Köln (Remote)"
+     },
+     "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/4567890123",
+     "updated_at": "2026-12-18T10:00:00-05:00",
+     "content": "&lt;p&gt;Debian &amp;amp; Docker&lt;/p&gt;"
+    },
+    {
+     "id": 2,
+     "title": "Linux Administrator",
+     "location": null,
+     "absolute_url": null,
+     "updated_at": null,
+     "content": null
+    },
+    {
+     "id": 3,
+     "title": "Cook"
+    }
+   ]
+  },
+  "https://api.lever.co/v0/postings/acme?mode=json": [
+   {
+    "id": "a-1",
+    "text": "Linux Administrator",
+    "categories": {
+     "location": "Ghent"
+    },
+    "hostedUrl": "https://jobs.lever.co/acme/a-1",
+    "createdAt": 1797681600000,
+    "descriptionPlain": " Night shift \n",
+    "lists": [
+     {
+      "text": "You",
+      "content": "<li>Docker</li><li>Bash</li>"
+     }
+    ],
+    "additionalPlain": "",
+    "workplaceType": "remote"
+   },
+   {
+    "id": "a-2",
+    "text": "Cook"
+   }
+  ],
+  "https://api.eu.lever.co/v0/postings/acme?mode=json": [
+   {
+    "id": "e-1",
+    "text": "Linux Administrator",
+    "categories": null,
+    "hostedUrl": null,
+    "createdAt": null
+   }
+  ],
+  "https://api.ashbyhq.com/posting-api/job-board/Acme": {
+   "jobs": [
+    {
+     "id": "b-1",
+     "title": "Linux Administrator",
+     "location": "Helsinki",
+     "jobUrl": "https://jobs.ashbyhq.com/Acme/b-1",
+     "publishedAt": "2026-12-10T00:00:00.000+00:00",
+     "isRemote": true,
+     "descriptionPlain": "Docker\n"
+    },
+    {
+     "id": "b-2",
+     "title": "Linux Administrator",
+     "location": null,
+     "isRemote": null,
+     "descriptionHtml": "<p>Only HTML</p>"
+    }
+   ]
+  },
+  "https://api.smartrecruiters.com/v1/companies/Acme1/postings?limit=100&offset=0": {
+   "totalFound": 3,
+   "content": [
+    {
+     "id": "71",
+     "name": "Linux Administrator",
+     "location": {
+      "city": "Warsaw",
+      "country": "pl",
+      "remote": true
+     },
+     "releasedDate": "2026-12-09T10:00:00.000Z"
+    },
+    {
+     "id": "72",
+     "name": "Cook",
+     "location": {
+      "city": "Warsaw",
+      "country": "pl"
+     }
+    }
+   ]
+  },
+  "https://api.smartrecruiters.com/v1/companies/Acme1/postings?limit=100&offset=2": {
+   "totalFound": 3,
+   "content": [
+    {
+     "id": "73",
+     "name": "Linux Administrator (m/w/d) Night",
+     "location": null,
+     "releasedDate": null
+    }
+   ]
+  },
+  "https://api.smartrecruiters.com/v1/companies/Acme1/postings/71": {
+   "jobAd": {
+    "sections": {
+     "jobDescription": {
+      "title": "Job",
+      "text": "<p>Docker</p>"
+     },
+     "qualifications": {
+      "text": "<p>Bash</p>"
+     },
+     "videos": {
+      "urls": []
+     }
+    }
+   }
+  },
+  "https://api.smartrecruiters.com/v1/companies/Acme1/postings/73": {
+   "jobAd": null
+  },
+  "https://acme.jobs.personio.de/xml": "<?xml version='1.0' encoding='UTF-8'?><workzag-jobs><position><id>11</id><subcompany>Paper &amp; Boat GmbH</subcompany><office>Köln</office><additionalOffices><office>Bonn</office><office>Köln</office></additionalOffices><name>Linux Administrator &amp; Support</name><jobDescriptions><jobDescription><name>Aufgaben</name><value><![CDATA[<ul><li>Docker</li></ul>]]></value></jobDescription><jobDescription><name>Profil</name><value><![CDATA[Bash]]></value></jobDescription></jobDescriptions><createdAt>2026-12-01T08:00:00+00:00</createdAt></position><position><id>12</id><subcompany>Paper &amp; Boat GmbH</subcompany><office>Köln</office><name>Linux Administrator</name><jobDescriptions></jobDescriptions><createdAt>2026-12-01T08:00:00+00:00</createdAt></position><position><id>13</id><subcompany>Paper &amp; Boat GmbH</subcompany><office>Köln</office><name>Cook</name><jobDescriptions><jobDescription><name>Aufgaben</name><value><![CDATA[x]]></value></jobDescription></jobDescriptions><createdAt>2026-12-01T08:00:00+00:00</createdAt></position></workzag-jobs>",
+  "https://acme.jobs.personio.de/xml?language=en": "<?xml version='1.0' encoding='UTF-8'?><workzag-jobs><position><id>12</id><subcompany>Paper &amp; Boat GmbH</subcompany><office>Köln</office><name>Linux Administrator (Home Office)</name><jobDescriptions><jobDescription><name>Tasks</name><value><![CDATA[Night shift]]></value></jobDescription></jobDescriptions><createdAt>2026-12-01T08:00:00+00:00</createdAt></position></workzag-jobs>",
+  "https://acme.recruitee.com/api/offers/": {
+   "offers": [
+    {
+     "id": 21,
+     "title": "Linux Administrator",
+     "company_name": "Acme Games",
+     "locations": [
+      {
+       "city": "Warsaw",
+       "country": "Poland"
+      },
+      {
+       "city": "Warsaw",
+       "country": "Poland"
+      },
+      {
+       "city": null,
+       "country": "Spain"
+      }
+     ],
+     "careers_url": "https://acme.recruitee.com/o/linux",
+     "published_at": "2026-12-08 10:00:00 UTC",
+     "description": "<p>Docker</p>",
+     "requirements": "<p>Bash</p>",
+     "remote": false
+    },
+    {
+     "id": 22,
+     "title": "Linux Administrator",
+     "company_name": "Acme Games",
+     "locations": [],
+     "location": "Remote job",
+     "description": null,
+     "requirements": null
+    }
+   ]
+  },
+  "https://apply.workable.com/api/v1/widget/accounts/acme?details=true": {
+   "name": "Acme Ltd",
+   "jobs": [
+    {
+     "shortcode": "W1",
+     "title": "Linux Administrator",
+     "city": "Oxford",
+     "country": "United Kingdom",
+     "url": "https://apply.workable.com/j/W1",
+     "published_on": "2026-12-07",
+     "description": "<p>Docker</p>",
+     "telecommuting": false
+    },
+    {
+     "shortcode": "W1",
+     "title": "Linux Administrator",
+     "city": "Leeds",
+     "country": "United Kingdom"
+    },
+    {
+     "shortcode": "W2",
+     "title": "Linux Administrator",
+     "city": "",
+     "country": "",
+     "url": null,
+     "telecommuting": true
+    }
+   ]
+  },
+  "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/jobs 0": {
+   "total": 22,
+   "jobPostings": [
+    {
+     "title": "Linux Administrator",
+     "externalPath": "/job/Bonn/Linux-Administrator_R-1",
+     "locationsText": "2 Locations"
+    },
+    {
+     "title": "Without a page"
+    },
+    {
+     "title": "Cook",
+     "externalPath": "/job/Bonn/Cook_R-2",
+     "locationsText": "Bonn"
+    }
+   ]
+  },
+  "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/jobs 3": {
+   "total": 0,
+   "jobPostings": [
+    {
+     "title": "Linux Administrator",
+     "externalPath": "/job/Linux_R-3",
+     "locationsText": "Ulm",
+     "remoteType": "Remote"
+    }
+   ]
+  },
+  "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/jobs 4": {
+   "total": 0,
+   "jobPostings": []
+  },
+  "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/job/Bonn/Linux-Administrator_R-1": {
+   "jobPostingInfo": {
+    "jobDescription": "<p>Docker</p>",
+    "startDate": "2026-12-06",
+    "location": "Bonn",
+    "additionalLocations": [
+     "Ulm"
+    ]
+   }
+  },
+  "https://acme.wd3.myworkdayjobs.com/wday/cxs/acme/Jobs/job/Linux_R-3": {
+   "jobPostingInfo": {
+    "jobDescription": null
+   }
+  }
+ },
+ "boards": [
+  {
+   "type": "greenhouse",
+   "board": "acme",
+   "name": "acme",
+   "ads": [
+    {
+     "key": "greenhouse:acme:4567890123",
+     "title": "Linux Administrator (m/w/d) Night",
+     "company": "acme",
+     "location": "Köln (Remote)",
+     "url": "https://job-boards.greenhouse.io/acme/jobs/4567890123",
+     "posted": "2026-12-18",
+     "text": "Debian & Docker",
+     "remote": 1
+    },
+    {
+     "key": "greenhouse:acme:2",
+     "title": "Linux Administrator",
+     "company": "acme",
+     "location": "",
+     "url": "",
+     "posted": "",
+     "text": "",
+     "remote": 0
+    }
+   ]
+  },
+  {
+   "type": "lever",
+   "board": "acme",
+   "name": "acme",
+   "ads": [
+    {
+     "key": "lever:acme:a-1",
+     "title": "Linux Administrator",
+     "company": "acme",
+     "location": "Ghent",
+     "url": "https://jobs.lever.co/acme/a-1",
+     "posted": "2026-12-19",
+     "text": "Night shift\n\nYou\n- Docker \n- Bash",
+     "remote": 1
+    }
+   ]
+  },
+  {
+   "type": "lever-eu",
+   "board": "acme",
+   "name": "acme",
+   "ads": [
+    {
+     "key": "lever-eu:acme:e-1",
+     "title": "Linux Administrator",
+     "company": "acme",
+     "location": "",
+     "url": "",
+     "posted": "",
+     "text": "",
+     "remote": 0
+    }
+   ]
+  },
+  {
+   "type": "ashby",
+   "board": "Acme",
+   "name": "Acme",
+   "ads": [
+    {
+     "key": "ashby:Acme:b-1",
+     "title": "Linux Administrator",
+     "company": "Acme",
+     "location": "Helsinki",
+     "url": "https://jobs.ashbyhq.com/Acme/b-1",
+     "posted": "2026-12-10",
+     "text": "Docker",
+     "remote": 1
+    },
+    {
+     "key": "ashby:Acme:b-2",
+     "title": "Linux Administrator",
+     "company": "Acme",
+     "location": "",
+     "url": "",
+     "posted": "",
+     "text": "Only HTML",
+     "remote": 0
+    }
+   ]
+  },
+  {
+   "type": "smartrecruiters",
+   "board": "Acme1",
+   "name": "Acme1",
+   "ads": [
+    {
+     "key": "smartrecruiters:Acme1:71",
+     "title": "Linux Administrator",
+     "company": "Acme1",
+     "location": "Warsaw, PL",
+     "url": "https://jobs.smartrecruiters.com/Acme1/71",
+     "posted": "2026-12-09",
+     "text": "Docker\n\nBash",
+     "remote": 1
+    },
+    {
+     "key": "smartrecruiters:Acme1:73",
+     "title": "Linux Administrator (m/w/d) Night",
+     "company": "Acme1",
+     "location": "",
+     "url": "https://jobs.smartrecruiters.com/Acme1/73",
+     "posted": "",
+     "text": "",
+     "remote": 0
+    }
+   ]
+  },
+  {
+   "type": "personio",
+   "board": "acme",
+   "name": "Paper & Boat GmbH",
+   "ads": [
+    {
+     "key": "personio:acme:11",
+     "title": "Linux Administrator & Support",
+     "company": "Paper & Boat GmbH",
+     "location": "Köln; Bonn",
+     "url": "https://acme.jobs.personio.de/job/11",
+     "posted": "2026-12-01",
+     "text": "Aufgaben\n- Docker\n\nProfil\nBash",
+     "remote": 0
+    },
+    {
+     "key": "personio:acme:12",
+     "title": "Linux Administrator (Home Office)",
+     "company": "Paper & Boat GmbH",
+     "location": "Köln",
+     "url": "https://acme.jobs.personio.de/job/12",
+     "posted": "2026-12-01",
+     "text": "Tasks\nNight shift",
+     "remote": 1
+    }
+   ]
+  },
+  {
+   "type": "recruitee",
+   "board": "acme",
+   "name": "Acme Games",
+   "ads": [
+    {
+     "key": "recruitee:acme:21",
+     "title": "Linux Administrator",
+     "company": "Acme Games",
+     "location": "Warsaw, Poland; Spain",
+     "url": "https://acme.recruitee.com/o/linux",
+     "posted": "2026-12-08",
+     "text": "Docker\n\nBash",
+     "remote": 0
+    },
+    {
+     "key": "recruitee:acme:22",
+     "title": "Linux Administrator",
+     "company": "Acme Games",
+     "location": "Remote job",
+     "url": "",
+     "posted": "",
+     "text": "",
+     "remote": 1
+    }
+   ]
+  },
+  {
+   "type": "workable",
+   "board": "acme",
+   "name": "Acme Ltd",
+   "ads": [
+    {
+     "key": "workable:acme:W1",
+     "title": "Linux Administrator",
+     "company": "Acme Ltd",
+     "location": "Oxford, United Kingdom; Leeds, United Kingdom",
+     "url": "https://apply.workable.com/j/W1",
+     "posted": "2026-12-07",
+     "text": "Docker",
+     "remote": 0
+    },
+    {
+     "key": "workable:acme:W2",
+     "title": "Linux Administrator",
+     "company": "Acme Ltd",
+     "location": "",
+     "url": "",
+     "posted": "",
+     "text": "",
+     "remote": 1
+    }
+   ]
+  },
+  {
+   "type": "workday",
+   "board": "acme.wd3/Jobs",
+   "name": "acme",
+   "ads": [
+    {
+     "key": "workday:acme.wd3/Jobs:R-1",
+     "title": "Linux Administrator",
+     "company": "acme",
+     "location": "Bonn; Ulm",
+     "url": "https://acme.wd3.myworkdayjobs.com/Jobs/job/Bonn/Linux-Administrator_R-1",
+     "posted": "2026-12-06",
+     "text": "Docker",
+     "remote": 0
+    },
+    {
+     "key": "workday:acme.wd3/Jobs:R-3",
+     "title": "Linux Administrator",
+     "company": "acme",
+     "location": "Ulm",
+     "url": "https://acme.wd3.myworkdayjobs.com/Jobs/job/Linux_R-3",
+     "posted": "",
+     "text": "",
+     "remote": 1
+    }
+   ]
+  }
+ ]
+}

@@ -35,20 +35,31 @@ actor LocalJobs: JobSource {
         var ads: [Ad] = []
         var next = 1
         var searched: Date?
+        var companies: [Company]? // Files of older versions do not have it.
+    }
+
+    /// A job site or a company. The keys of its ads start with the prefix.
+    private struct Origin: Sendable {
+        let name, prefix: String
+        let site: String? // Job sites want to be named with their ads.
     }
 
     private let file: URL
     private let get: Getter
+    private let post: Poster
+    private let page: PageReader
     private let pause: Double
     private var memory: Memory
     private var isUnreadable: Bool // Then nothing is written, so that nothing gets lost.
     private var state = FetchState(running: false, done: 0, total: 0, errors: [])
     private var search: Task<Void, Never>?
 
-    init(file: URL, pause: Double = 0.5, get: @escaping Getter = readAddress) {
+    init(file: URL, pause: Double = 0.5, post: @escaping Poster = sendJson, page: @escaping PageReader = readPage, get: @escaping Getter = readAddress) {
         self.file = file
         self.pause = pause
         self.get = get
+        self.post = post
+        self.page = page
         let stored = try? JSONDecoder().decode(Memory.self, from: Data(contentsOf: file))
         memory = stored ?? Memory()
         isUnreadable = stored == nil && FileManager.default.fileExists(atPath: file.path)
@@ -56,6 +67,26 @@ actor LocalJobs: JobSource {
 
     var wishes: Wishes { memory.wishes }
     var lastSearch: Date? { memory.searched }
+    var companies: [Company] { memory.companies ?? [] }
+
+    /// Adds the company with this careers page. Returns it and the number of its ads. The next search reads them.
+    func addCompany(_ address: String) async throws -> (company: Company, ads: Int) {
+        let found = try await lookUp(address, get: get, post: post, page: page)
+        await stop()
+        if companies.contains(where: { $0.prefix == found.company.prefix }) { throw ApiError(message: "\(found.company.name) is already in your list.") }
+        if companies.count >= 50 { throw ApiError(message: "The app can read at most 50 companies.") }
+        memory.companies = companies + [found.company]
+        try save()
+        return found
+    }
+
+    /// Ads with a status, a note or an own rating stay.
+    func removeCompany(_ company: Company) async throws {
+        await stop()
+        memory.companies = companies.filter { $0 != company }
+        memory.ads.removeAll { $0.key.hasPrefix(company.prefix) && !$0.isTouched }
+        try save()
+    }
 
     /// Starts again for other wishes. Ads with a status, a note or an own rating stay.
     func use(_ wishes: Wishes) async throws {
@@ -108,7 +139,7 @@ actor LocalJobs: JobSource {
 
     func startFetch() async throws -> FetchState {
         if !state.running {
-            state = FetchState(running: true, done: 0, total: Source.all(for: memory.wishes.country ?? "").count, errors: [])
+            state = FetchState(running: true, done: 0, total: Source.all(for: memory.wishes.country ?? "").count + companies.count, errors: [])
             search = Task { await findAds() }
         }
         return state
@@ -125,11 +156,20 @@ actor LocalJobs: JobSource {
 
     private func findAds() async {
         let rating = Rating(memory.wishes), title = memory.wishes.title, country = memory.wishes.country ?? ""
-        memory.ads.removeAll { Source.of($0.key) == nil && !$0.isTouched } // Version 1.1 asked other sites.
-        await withTaskGroup(of: (Source, [FoundAd]?).self) { group in
+        let companies = companies
+        // Version 1.1 asked other sites.
+        memory.ads.removeAll { ad in Source.of(ad.key) == nil && !companies.contains { ad.key.hasPrefix($0.prefix) } && !ad.isTouched }
+        await withTaskGroup(of: (Origin, [FoundAd]?).self) { group in
             for source in Source.all(for: country) {
                 group.addTask { [get, pause] in
-                    (source, try? await source.ads(title: title, country: country, wanted: rating.wants, pause: pause, get: get))
+                    (Origin(name: source.name, prefix: source.prefix, site: source.name),
+                     try? await source.ads(title: title, country: country, wanted: rating.wants, pause: pause, get: get))
+                }
+            }
+            for company in companies {
+                group.addTask { [get, post, pause] in
+                    (Origin(name: company.name, prefix: company.prefix, site: nil),
+                     try? await readBoard(company, search: title, pause: pause, get: get, post: post) { rating.wants($0) }.ads)
                 }
             }
             for await (source, found) in group where !Task.isCancelled {
@@ -147,7 +187,7 @@ actor LocalJobs: JobSource {
     }
 
     /// Keeps what the user said about known ads. Untouched ads that were not found again go away.
-    private func merge(_ found: [FoundAd], from source: Source, _ rating: Rating) {
+    private func merge(_ found: [FoundAd], from source: Origin, _ rating: Rating) {
         var old = Dictionary(memory.ads.filter { $0.key.hasPrefix(source.prefix) }.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         var merged: [Ad] = []
         for ad in found {
@@ -157,7 +197,7 @@ actor LocalJobs: JobSource {
             guard stars > 0 || before?.isTouched == true, !merged.contains(where: { $0.key == ad.key }) else { continue }
             merged.append(Ad(id: before?.id ?? memory.next, key: ad.key, company: ad.company, title: ad.title, location: ad.location, url: ad.url,
                              posted: ad.posted, text: text, reasons: reasons.joined(separator: "\n"), remote: ad.remote, stars: stars,
-                             shown_stars: before?.own_stars ?? stars, own_stars: before?.own_stars, site: source.name, status: before?.status ?? "new", note: before?.note ?? ""))
+                             shown_stars: before?.own_stars ?? stars, own_stars: before?.own_stars, site: source.site, status: before?.status ?? "new", note: before?.note ?? ""))
             if before == nil { memory.next += 1 }
         }
         memory.ads = memory.ads.filter { !$0.key.hasPrefix(source.prefix) } + merged + old.values.filter(\.isTouched)

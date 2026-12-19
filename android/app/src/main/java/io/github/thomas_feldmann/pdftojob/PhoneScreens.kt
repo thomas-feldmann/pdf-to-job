@@ -44,13 +44,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val PRIVACY = "Your CV stays on this phone. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen."
+private const val PRIVACY = "Your CV stays on this phone. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. If you add companies, it also asks their job boards."
 private const val ALL = "All countries"
 private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia)."
 
 /** A screen with a title bar and text that scrolls. */
 @Composable
-private fun Sheet(title: String, back: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+internal fun Sheet(title: String, back: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     Scaffold(topBar = {
         TopAppBar(title = { Text(title) }, navigationIcon = { if (back != null) TextButton(back) { Text("Back") } })
     }) { inner ->
@@ -62,10 +62,10 @@ private fun Sheet(title: String, back: (() -> Unit)?, content: @Composable Colum
 }
 
 @Composable
-private fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+internal fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
 
 @Composable
-private fun Small(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Small(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 fun WelcomeScreen(useCv: () -> Unit, useServer: () -> Unit) = Sheet("PDF-to-Job", null) {
@@ -173,7 +173,7 @@ private suspend fun readCv(context: Context, uri: Uri): Wishes {
 
 /** The settings of the mode without a server. */
 @Composable
-fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, choosePdf: () -> Unit, useServer: () -> Unit, licences: () -> Unit, deleted: () -> Unit) {
+fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, choosePdf: () -> Unit, companies: () -> Unit, useServer: () -> Unit, licences: () -> Unit, deleted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val wishes by produceState<Wishes?>(null, jobs) { value = try { jobs.wishes() } catch (e: ApiError) { null } }
@@ -183,6 +183,9 @@ fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, chooseP
         wishes?.let { Text(listOf(it.title, count(it.titles.size, "earlier title"), count(it.skills.size, "skill"), count(it.near.size, "place"), Countries.find { c -> c.code == it.country }?.name ?: ALL).joinToString(" · ")) }
         Button(change) { Text("Change your wishes") }
         OutlinedButton(choosePdf) { Text("Choose another PDF") }
+        Text("Companies", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Text("The app can also read the job boards of companies that you choose.")
+        OutlinedButton(companies) { Text("Choose companies") }
         Messages(local = true)
         Text("Server", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
         Text("The app can also show the ads from your own PDF-to-Job server. The ads on this phone are kept.")

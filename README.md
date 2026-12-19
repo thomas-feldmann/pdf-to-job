@@ -65,7 +65,9 @@ Open the APK on your phone and allow the installation from your browser. The app
 
 **Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, choose the country you want to work from, and tap **Find jobs**. The app asks the [job sites](#job-sites) directly and rates the ads with the same rules as the server. One search loads up to about 5 MB for Germany and more for Spain or all countries, so use WiFi if your data plan is small. Your CV does not leave the phone and the PDF is not stored. Only the job title and the country are sent.
 
-**With your own server:** You also get the job boards of single companies, your own word rules and the CV editor on the web page.
+Under **Settings → Choose companies**, you can also add up to 50 companies by the address of their careers page. The phone then reads their job boards directly, with the same [eight providers](#how-the-crawler-works) as the server. Only Workday gets your job title, to search for it.
+
+**With your own server:** You also get your own word rules and the CV editor on the web page.
 
 1. Start the server so that your home network can reach it: `python3 -m pdftojob serve --host 0.0.0.0`. There is no login, so do this only in a network you trust.
 2. Tap **Connect to your own server** and enter its address, for example `192.168.1.5:8080`.

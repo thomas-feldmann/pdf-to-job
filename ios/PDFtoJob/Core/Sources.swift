@@ -180,7 +180,7 @@ enum Source: String, CaseIterable, Sendable {
         ad(number, title, company, "Remote: \(location.isEmpty ? "Worldwide" : location)", url, String(posted.prefix(10)), html, remote: remote)
     }
 
-    private static func isRemote(_ text: String) -> Bool { Pattern(#"(?i)\b(remote|home ?office)\b"#).found(in: text) }
+    static func isRemote(_ text: String) -> Bool { Pattern(#"(?i)\b(remote|home ?office)\b"#).found(in: text) }
 
     private static func isOver(_ day: String) -> Bool { !day.isEmpty && day.prefix(10) < dayOf(Date(), .current) }
 
@@ -201,7 +201,7 @@ func isOpen(_ location: String, in code: String) -> Bool {
     return has(names, location) || (!location.contains("Anywhere in") && has(["Worldwide", "Anywhere", "Global"], location))
 }
 
-private func dayOf(_ date: Date, _ zone: TimeZone) -> String {
+func dayOf(_ date: Date, _ zone: TimeZone) -> String {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = zone
     let day = calendar.dateComponents([.year, .month, .day], from: date)
@@ -220,7 +220,7 @@ private func feedDay(_ text: String) -> String {
 }
 
 /// A JSON object whose fields may be missing, null, a text or a number.
-private struct Fields {
+struct Fields {
     let values: [String: Any]
 
     init(values: [String: Any]) { self.values = values }
@@ -238,6 +238,8 @@ private struct Fields {
     subscript(_ key: String) -> String { values[key] as? String ?? (values[key] as? NSNumber)?.stringValue ?? "" }
 
     func list(_ key: String) -> [Fields] { (values[key] as? [[String: Any]] ?? []).map { Fields(values: $0) } }
+
+    func isTrue(_ key: String) -> Bool { values[key] as? Bool == true }
 
     func part(_ key: String) -> Fields { Fields(values: values[key] as? [String: Any] ?? [:]) }
 
@@ -291,14 +293,22 @@ private final class Feed: NSObject, XMLParserDelegate {
 }
 
 /// Reads one address from the internet.
-let readAddress: Getter = { url in
+let readAddress: Getter = { url in try await load(url, accept: "application/json, text/xml;q=0.9").data }
+
+/// With a body, the request is a POST. Returns the answer and the last address.
+func load(_ url: String, accept: String, body: Data? = nil) async throws -> (data: Data, address: String) {
     guard let address = URL(string: url) else { throw ApiError(message: "This is not a valid address.") }
     var request = URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
     request.setValue("pdf-to-job (personal job search tool)", forHTTPHeaderField: "User-Agent")
-    request.setValue("application/json, text/xml;q=0.9", forHTTPHeaderField: "Accept")
+    request.setValue(accept, forHTTPHeaderField: "Accept")
+    if let body {
+        request.httpMethod = "POST"
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    }
     let (data, response) = try await URLSession.shared.data(for: request)
     guard let status = (response as? HTTPURLResponse)?.statusCode, status < 400 else { throw URLError(.badServerResponse) }
-    return data
+    return (data, response.url?.absoluteString ?? url)
 }
 
 /// HTML, also double-escaped, to readable plain text.
@@ -318,7 +328,7 @@ private let manySpaces = Pattern(#"[ \t\r\f\x0B]+"#)
 private let manyLines = Pattern(#" ?\n(?:\s*\n)+"#)
 private let entity = try! NSRegularExpression(pattern: "&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z]+[0-9]{0,2});")
 
-private func unescape(_ text: String) -> String {
+func unescape(_ text: String) -> String {
     guard text.contains("&") else { return text }
     var result = "", start = text.startIndex
     for match in entity.matches(in: text, range: NSRange(text.startIndex..., in: text)) {

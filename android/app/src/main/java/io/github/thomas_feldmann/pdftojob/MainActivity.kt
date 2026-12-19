@@ -109,9 +109,15 @@ private fun Main(wanted: Long, done: () -> Unit) {
                 }
             }
         }
-        "settings" -> PhoneSettings(phone, back, { place = "wishes" }, { place = "pdf" }, { place = "server" }, { place = "licences" }) {
+        "settings" -> PhoneSettings(phone, back, { place = "wishes" }, { place = "pdf" }, { place = "companies" }, { place = "server" }, { place = "licences" }) {
             ads = null
             place = "welcome"
+        }
+        "companies" -> CompanyScreen(phone, back) {
+            scope.launch {
+                phone.startFetch()
+                place = ""
+            }
         }
         "licences" -> LicencesScreen(back)
         "server" -> ServerScreen(server, first = ads !is Api, back, {

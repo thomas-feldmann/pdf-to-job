@@ -46,7 +46,7 @@ private val Names = mapOf(
 /** The characters 128 to 159 as old Windows pages mean them. */
 private const val WINDOWS = "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ"
 
-private fun unescape(text: String): String = if ('&' !in text) text else Reference.replace(text) { hit ->
+internal fun unescape(text: String): String = if ('&' !in text) text else Reference.replace(text) { hit ->
     val name = hit.groupValues[1]
     if (name[0] == '#') {
         val digits = name.substring(1).trimEnd(';')
