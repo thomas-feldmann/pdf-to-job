@@ -1,0 +1,7 @@
+services:
+  jobscout:
+    build: .
+    # Reachable from this computer only. There is no login, so do not open it to the internet.
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["./data:/data"]
+    restart: unless-stopped

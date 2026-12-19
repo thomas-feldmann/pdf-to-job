@@ -1,0 +1,51 @@
+"""Invented companies and ads, so the page can be tried without any configuration."""
+import tempfile
+from pathlib import Path
+
+from . import db, rating, web
+
+RULES = {
+    "exclude_title": ["intern", "apprentice"], "exclude_text": ["night shift"],
+    "title": [{"words": ["Linux", "system administrator", "storage"], "points": 2.5},
+              {"words": ["support", "service desk", "DevOps"], "points": 1.5},
+              {"words": ["senior", "lead"], "points": -1}],
+    "text": [{"words": ["Linux", "Debian"], "points": 0.5}, {"words": ["backup", "Docker"], "points": 0.5}],
+    "near": ["Exampleville", "Sampleton"], "far_limit": 3, "min_salary": 50000, "currency": "EUR",
+}
+JOBS = [
+    ("Linux System Administrator", "Northwind Hosting", "Exampleville", 0, 54000, 62000,
+     "You run our Debian servers, look after backups and help colleagues with Docker.\n\nWhat you bring:\n"
+     "- Solid Linux knowledge\n- Calm and structured fault analysis\n- Good written English\n\nThere is no night shift."),
+    ("Technical Support Engineer, Storage", "Bluebird Storage", "Remote", 1, 52000, 60000,
+     "You solve customer cases around storage, networks and backup. You write clear answers and work with development."),
+    ("Service Desk Specialist", "Lighthouse Software", "Sampleton", 0, 42000, 46000,
+     "First contact for our colleagues: accounts, laptops and printers. Some Linux clients."),
+    ("DevOps Engineer", "Paper Boat Games", "Faraway City", 0, None, None,
+     "Build and release pipelines for our games, with Docker and Linux servers."),
+    ("Senior Linux Engineer", "Quartz Analytics", "Remote", 1, 70000, 85000,
+     "You design our Linux platform and automate it. Docker and backup concepts are part of the job."),
+    ("Support Technician, Night Operations", "Moonlight Data", "Exampleville", 0, None, None,
+     "Monitoring and first response. Rotating night shift."),
+    ("Storage and Backup Administrator", "City of Sampleton", "Sampleton", 0, 51000, 58000,
+     "You operate our storage systems and test the backup every month. Linux experience is helpful."),
+    ("Marketing Manager", "Lighthouse Software", "Remote", 1, None, None, "Campaigns, events and social media."),
+]
+
+
+def fill(path):
+    with db.connect(path) as con:
+        for i, (title, company, location, remote, low, high, text) in enumerate(JOBS, 1):
+            db.save_job(con, {"key": f"demo:{i}", "source": "demo", "title": title, "company": company,
+                              "location": location, "url": f"https://example.com/jobs/{i}", "posted": db.today(),
+                              "text": text, "remote": remote, "salary_from": low, "salary_to": high,
+                              "currency": "EUR" if low else None})
+        rating.rate_all(con, RULES)
+        db.update_mine(con, 1, status="applied", note="Sent the CV, waiting for an answer.")
+        db.update_mine(con, 7, status="saved")
+
+
+def serve(host, port):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "demo.db"
+        fill(path)
+        web.serve(path, host, port)

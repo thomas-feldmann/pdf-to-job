@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0 (2026-12-19)
+
+- First public version, written anew from a private tool.
+- Sources: Greenhouse, Lever, Ashby and SmartRecruiters.
+- Rating with rules from a configuration file, including the reasons for each rating.
+- Web page with search, filters, application status, notes and own ratings.
+- Demo mode with invented data.

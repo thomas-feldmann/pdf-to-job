@@ -1,0 +1,8 @@
+config.toml
+*.db
+*.db-*
+data/
+__pycache__/
+*.pyc
+*.bak*
+.venv/

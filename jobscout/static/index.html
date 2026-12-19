@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Scout</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Job Scout</h1>
+  <form id="filter">
+    <input type="search" name="q" placeholder="Search title, company, text" aria-label="Search">
+    <select name="stars" aria-label="Minimum stars">
+      <option value="0">Any rating</option><option value="1">1 star and up</option>
+      <option value="2">2 stars and up</option><option value="3">3 stars and up</option>
+      <option value="4">4 stars and up</option><option value="5">5 stars</option>
+    </select>
+    <select name="status" aria-label="Status"><option value="">Any status</option></select>
+    <label><input type="checkbox" name="remote" value="1"> Remote only</label>
+  </form>
+</header>
+<main>
+  <section aria-label="Job ads"><p id="count" role="status"></p><ul id="list"></ul></section>
+  <article id="detail"><p class="muted">Choose an ad to read it.</p></article>
+</main>
+</body>
+</html>

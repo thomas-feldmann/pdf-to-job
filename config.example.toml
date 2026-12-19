@@ -1,0 +1,49 @@
+# Copy this file to config.toml and change it. config.toml is ignored by git.
+
+# Job boards to read. The board name is part of the address of the company's job page:
+#   greenhouse       https://job-boards.greenhouse.io/<board>
+#   lever            https://jobs.lever.co/<board>
+#   lever-eu         https://jobs.eu.lever.co/<board>
+#   ashby            https://jobs.ashbyhq.com/<board>
+#   smartrecruiters  https://careers.smartrecruiters.com/<board>
+[[sources]]
+type = "greenhouse"
+board = "your-board"
+name = "Example Company"
+
+[rating]
+# Ads with one of these words get 0 stars. In the text, "no night shift" does not count.
+exclude_title = ["intern", "apprentice", "working student"]
+exclude_text = ["night shift", "rotating shift"]
+
+# Places you can reach. Everything else that is not remote gets at most far_limit stars.
+near = ["Exampleville", "Sampleton"]
+near_points = 0.5
+remote_points = 0.5
+far_limit = 3
+
+# Used only if the ad gives a yearly salary in this currency.
+min_salary = 50000
+currency = "EUR"
+
+# Each rule adds its points once, if any of its words occurs.
+# An ad without a positive title rule gets 0 stars.
+[[rating.title]]
+words = ["Linux", "system administrator", "storage"]
+points = 2.5
+
+[[rating.title]]
+words = ["support", "service desk"]
+points = 1.5
+
+[[rating.title]]
+words = ["senior", "lead", "head"]
+points = -1
+
+[[rating.text]]
+words = ["Linux", "Debian", "Ubuntu"]
+points = 0.5
+
+[[rating.text]]
+words = ["backup", "Docker"]
+points = 0.5
