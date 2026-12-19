@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.1 (unreleased)
+## 1.1 (2026-12-19)
 
 - The phone apps work without a server: choose the PDF of your CV on the phone and get rated ads. The CV does not leave the phone.
-- New iPhone app. It is not in the App Store, you build it yourself with Xcode.
+- New iPhone app. It is not in the App Store: sign and install the finished `PDF-to-Job.ipa` with your own Apple account, or build it with Xcode. It has not been tested on a real iPhone yet.
 - Both apps are tested with the same cases as the Python program (`tests/shared`).
 - Fixed: a CV with a very narrow gap between two columns could not be read.
 - The video about the Android app has a more natural voice.

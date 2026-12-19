@@ -82,13 +82,23 @@ The app has no ads and no tracking. Without a server, it stores the job title, s
 <img src="docs/iphone-ad.png" width="30%" alt="iPhone app: an opened ad with the Apply button">
 </p>
 
-The iPhone app can do the same as the Android app, with or without a server. It is not in the App Store, so you build it yourself. You need a Mac with Xcode 16 or newer and a free Apple account:
+The iPhone app can do the same as the Android app, with or without a server. It is not in the App Store, and iPhones only start apps that are signed with an Apple account. A free account is enough. There are two ways:
+
+**Install the finished app:**
+
+**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.4 MB)
+
+The file has no signature yet. A program on your computer, for example [Sideloadly](https://sideloadly.io/) or [AltStore Classic](https://faq.altstore.io/), signs it with your own Apple account and installs it. These programs are made by others and ask for your Apple account.
+
+**Build it yourself** with a Mac and Xcode 16 or newer:
 
 1. Open [`ios/PDFtoJob.xcodeproj`](ios) in Xcode.
 2. Under **Signing & Capabilities**, choose your own team.
-3. Connect your iPhone and press **Run**. With a free account, Apple lets the app run for seven days. After that, press **Run** again.
+3. Connect your iPhone and press **Run**.
 
-It needs iOS 17 or newer. It was tested in the iPhone simulator, not yet on a real iPhone. iOS decides when the app may look for new ads in the background, which can take much longer than on Android.
+With a free account, Apple lets the app run for seven days. After that, install it again. [`ios/build-ipa.sh`](ios/build-ipa.sh) builds the IPA file.
+
+The app was tested in the iPhone simulator, not yet on a real iPhone, and the IPA file was not yet installed with these programs. iOS decides when the app may look for new ads in the background, which can take much longer than on Android.
 
 ## What it does
 
