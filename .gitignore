@@ -11,3 +11,4 @@ __pycache__/
 *-password.txt
 *.before-cv
 ios/build/
+AuthKey_*.p8
