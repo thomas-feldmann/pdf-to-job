@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.1.0 (2026-12-19)
+## 1.0 (2026-12-19)
 
 First version under the new name.
 
-- New name: Job Scout is now called PDF-to-Job, and the version numbers start again. The Python module is `pdftojob`. An existing database in the old folder is still used. The Android app has a new ID, so please remove the old app.
+- New name: Job Scout is now called PDF-to-Job. The Python module is `pdftojob`. An existing database in the old folder is still used. The Android app has a new ID, so please remove the old app.
 - Public test page (`online`): try it with your own CV. Nothing is stored on the server, and closing the page deletes everything.
 - Android app: notifications about new ads from a number of stars you choose, without any push service.
 - A video explains the Android app.
