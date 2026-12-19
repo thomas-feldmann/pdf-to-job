@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Job Scout</title>
+<title>PDF-to-Job</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="app.css">
 <script src="base.js" defer></script>
@@ -11,7 +11,7 @@
 </head>
 <body>
 <header>
-  <h1>Job Scout</h1>
+  <h1>PDF-to-Job</h1>
   <form id="filter">
     <input type="search" name="q" placeholder="Search title, company, text" aria-label="Search">
     <select name="stars" aria-label="Minimum stars">
@@ -22,7 +22,7 @@
     <select name="status" aria-label="Status"><option value="">Any status</option></select>
     <label><input type="checkbox" name="remote" value="1"> Remote only</label>
   </form>
-  <a class="button" href="/cv">CV</a>
+  <a class="button" href="cv">CV</a>
   <button type="button" id="fetch">Look for new ads</button>
   <button type="button" id="toggle" aria-expanded="false" aria-controls="settings">Settings</button>
 </header>

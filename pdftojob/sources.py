@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-USER_AGENT = "job-scout (personal job search tool)"
+USER_AGENT = "pdf-to-job (personal job search tool)"
 PAUSE = 0.5
 MAX_BYTES = 60_000_000
 WORKDAY_MAX = 1000
@@ -216,10 +216,10 @@ def workday(board, name, wanted, get, search=""):
         time.sleep(PAUSE)
 
 
-def arbeitsagentur(board, name, wanted, get, search="", has_text=lambda key: False):
+def arbeitsagentur(board, name, wanted, get, search="", has_text=lambda key: False, pages=AGENCY_PAGES):
     """The newest hits for a job title. board is only a label, the employer comes from the ad."""
     size = 50
-    for page in range(1, AGENCY_PAGES + 1):
+    for page in range(1, pages + 1):
         query = urllib.parse.urlencode({"was": search, "size": size, "page": page, "angebotsart": 1})
         hits = get(f"{AGENCY}/v6/jobs?{query}", headers=AGENCY_KEY).get("ergebnisliste") or []
         for j in hits:

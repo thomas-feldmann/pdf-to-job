@@ -1,10 +1,10 @@
-"""Command line: fetch, rate, search, add, serve, demo."""
+"""Command line: fetch, rate, search, add, serve, demo, online."""
 import argparse
 import sqlite3
 import sys
 from pathlib import Path
 
-from . import boards, collect, config, db, demo, notify, rating, web
+from . import boards, collect, config, db, demo, notify, online, rating, web
 
 
 def add(path, url, name):
@@ -21,7 +21,7 @@ def add(path, url, name):
 
 
 def test_message(cfg, folder):
-    job = {"title": "Test message", "company": "Job Scout", "location": "", "stars": 5, "places": 1, "url": ""}
+    job = {"title": "Test message", "company": "PDF-to-Job", "location": "", "stars": 5, "places": 1, "url": ""}
     if not notify.is_on(cfg["notify"]):
         sys.exit("Error: no channel is set up under [notify] in the configuration")
     sent, errors = notify.send(cfg["notify"], folder, [job])
@@ -31,9 +31,9 @@ def test_message(cfg, folder):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="jobscout", description=__doc__)
+    p = argparse.ArgumentParser(prog="pdftojob", description=__doc__)
     p.add_argument("--config", default="config.toml")
-    p.add_argument("--db", help="default: ~/.local/share/job-scout/jobs.db")
+    p.add_argument("--db", help="default: ~/.local/share/pdf-to-job/jobs.db")
     commands = p.add_subparsers(dest="command", required=True)
     commands.add_parser("fetch", help="read all configured job boards and rate the ads")
     commands.add_parser("rate", help="rate all stored ads again, for example after a config change")
@@ -46,17 +46,25 @@ def main(argv=None):
     s.add_argument("--stars", type=int, default=0)
     s.add_argument("--remote", action="store_true")
     s.add_argument("--limit", type=int, default=20)
-    for name, text in (("serve", "start the web page"), ("demo", "start the web page with invented data")):
+    for name, text in (("serve", "start the web page"), ("demo", "start the web page with invented data"),
+                       ("online", "start a public test page that stores nothing")):
         c = commands.add_parser(name, help=text)
         c.add_argument("--host", default="127.0.0.1")
         c.add_argument("--port", type=int, default=8080)
         c.add_argument("--hostname", action="append", default=[], help="name under which the page may be opened, "
                        "for example jobs.lan. Not needed for localhost and IP addresses")
+        if name == "online":
+            c.add_argument("--reader", help="address of a second, isolated process that reads the PDF files")
+            for link in ("source", "privacy", "imprint"):
+                c.add_argument("--" + link, help="address for the link in the header")
     a = p.parse_args(argv)
     a.db = a.db or db.default_path()
     try:
         if a.command == "demo":
             return demo.serve(a.host, a.port, a.hostname)
+        if a.command == "online":
+            links = {k: getattr(a, k) for k in ("source", "privacy", "imprint") if getattr(a, k)}
+            return online.serve(a.host, a.port, a.hostname, a.reader, links)
         if a.command == "serve":
             return web.serve(a.db, a.host, a.port, a.config, a.hostname)
         if a.command == "add":

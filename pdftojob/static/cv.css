@@ -16,7 +16,8 @@
 .row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .4rem; }
 .row > input:not([type=checkbox]) { flex: 1 1 8rem; width: auto !important; }
 .row button { padding: .3rem .55rem; }
-#editor .check { display: flex; align-items: center; gap: .4rem; margin: 0; }
+#editor .check { display: flex; align-items: center; gap: .4rem; margin: 0 0 .6rem; }
+.row .check { margin: 0 !important; }
 .hit { color: var(--accent); font-size: .85rem; white-space: nowrap; }
 #warning { margin: 0 0 .6rem; color: var(--star); }
 #warning:empty { display: none; }

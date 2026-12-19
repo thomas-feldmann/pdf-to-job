@@ -56,7 +56,7 @@ async function open(id) {
     parts.push(el("p", {}, el("a", { href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: job.url })));
   }
   parts.push(applyBox(job, save));
-  parts.push(el("p", {}, el("a", { className: "cv-link", href: `/cv?job=${id}`, textContent: job.has_cv ? "Open the CV for this job" : "Adapt your CV to this job" })));
+  parts.push(el("p", {}, el("a", { className: "cv-link", href: `cv?job=${id}`, textContent: job.has_cv ? "Open the CV for this job" : "Adapt your CV to this job" })));
   parts.push(el("div", { className: "controls" },
     choice("Status", STATUSES.map((s) => [s, s]), job.status, (v) => save({ status: v })),
     choice("Your rating", [["", "automatic"], ...[0, 1, 2, 3, 4, 5].map((n) => [String(n), String(n)])],
@@ -256,6 +256,7 @@ toggle.addEventListener("click", () => run(async () => {
   toggle.setAttribute("aria-expanded", show);
 }));
 
+if (online) fetchButton.hidden = toggle.hidden = true; // There is nothing to set up on the test page.
 form.elements.status.append(...STATUSES.map((s) => el("option", { value: s, textContent: s })));
 const wish = new URLSearchParams(location.search);
 for (const key of ["q", "stars", "status"]) if (wish.has(key)) form.elements[key].value = wish.get(key);

@@ -2,7 +2,7 @@
 
 # You can also change everything except [notify] on the settings page.
 
-# Job boards to read. "python3 -m jobscout add ADDRESS" finds type and board for you. The board name is part of the address of the company's job page:
+# Job boards to read. "python3 -m pdftojob add ADDRESS" finds type and board for you. The board name is part of the address of the company's job page:
 #   greenhouse       https://job-boards.greenhouse.io/<board>
 #   lever            https://jobs.lever.co/<board>
 #   lever-eu         https://jobs.eu.lever.co/<board>

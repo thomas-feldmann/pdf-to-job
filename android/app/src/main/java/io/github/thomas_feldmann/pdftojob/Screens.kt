@@ -1,7 +1,11 @@
 @file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
-package io.github.thomas_feldmann.jobscout
+package io.github.thomas_feldmann.pdftojob
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,7 +74,10 @@ fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit)
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val context = LocalContext.current.applicationContext
     fun connect() {
+        focus.clearFocus() // Closes the keyboard, which would cover the message below.
         val address = cleanAddress(input)
         if (address == null) {
             message = "This is not a valid address."
@@ -79,20 +89,21 @@ fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit)
             try {
                 Api(address).fetchState()
                 save(address)
+                if (address != current) Notify.serverChanged(context)
             } catch (e: ApiError) {
                 message = e.message ?: ""
             }
             busy = false
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("Job Scout") }) }) { inner ->
+    Scaffold(topBar = { TopAppBar(title = { Text("PDF-to-Job") }) }) { inner ->
         Column(
             Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Connect to your server", style = MaterialTheme.typography.headlineSmall)
-            Text("This app shows the ads from your own Job Scout server. Start it on your computer or home server so that your home network can reach it:")
-            Text("python3 -m jobscout serve --host 0.0.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            Text(if (cancel == null) "Connect to your server" else "Server", style = MaterialTheme.typography.headlineSmall)
+            Text("This app shows the ads from your own PDF-to-Job server. Start it on your computer or home server so that your home network can reach it:")
+            Text("python3 -m pdftojob serve --host 0.0.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(
                 input, { input = it }, Modifier.fillMaxWidth(), label = { Text("Address of the server") },
                 placeholder = { Text("192.168.1.5:8080") }, singleLine = true,
@@ -104,9 +115,54 @@ fun ServerScreen(current: String, cancel: (() -> Unit)?, save: (String) -> Unit)
                 if (cancel != null) TextButton(cancel) { Text("Cancel") }
             }
             if (message.isNotEmpty()) Text(message)
-            Text("Job Scout has no login. Use it only in a network you trust.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (cancel != null) Messages()
+            Text("PDF-to-Job has no login. Use it only in a network you trust.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** Choose from how many stars on a new ad causes a notification. */
+@Composable
+private fun Messages() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var stars by remember { mutableIntStateOf(settings(context).getInt("stars", 0)) }
+    var message by remember { mutableStateOf("") }
+    var asked by rememberSaveable { mutableIntStateOf(0) }
+    fun choose(value: Int) {
+        scope.launch {
+            message = try {
+                Notify.choose(context.applicationContext, value)
+                stars = value
+                if (value == 0) "Notifications are off." else "Saved. New ads are reported from now on."
+            } catch (e: ApiError) {
+                "Not saved. ${e.message}"
+            }
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) choose(asked) else message = "Android does not allow notifications for this app. You can change this in the Android settings."
+    }
+    Text("Notifications", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+    Text("The app asks your server every three hours for new ads, as long as it can reach it. The server itself must read the job boards regularly.")
+    Choice(if (stars == 0) "Off" else "New ads: $stars stars and up", listOf(0 to "Off", 3 to "3 stars and up", 4 to "4 stars and up", 5 to "5 stars")) {
+        asked = it
+        if (it == 0 || Notify.allowed(context)) choose(it)
+        else if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else message = "Notifications for this app are turned off in the Android settings."
+    }
+    if (stars > 0) OutlinedButton({
+        scope.launch {
+            message = try {
+                val count = Notify.check(context.applicationContext)
+                if (!Notify.allowed(context)) "Android does not allow notifications for this app."
+                else if (count == 0) "No new ads." else "Reported: $count"
+            } catch (e: ApiError) {
+                e.message ?: ""
+            }
+        }
+    }) { Text("Check now") }
+    if (message.isNotEmpty()) Text(message)
 }
 
 @Composable
@@ -148,7 +204,7 @@ fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) ->
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Job Scout") }, actions = {
+        TopAppBar(title = { Text("PDF-to-Job") }, actions = {
             TextButton(enabled = !fetching, onClick = {
                 scope.launch {
                     try {
@@ -159,7 +215,7 @@ fun ListScreen(api: Api, changes: Int, changeServer: () -> Unit, open: (Long) ->
                     }
                 }
             }) { Text("Look for new ads") }
-            TextButton(changeServer) { Text("Server") }
+            TextButton(changeServer) { Text("Settings") }
         })
     }) { inner ->
         PullToRefreshBox(refreshing, { refreshing = true; reload++ }, Modifier.padding(top = inner.calculateTopPadding()).fillMaxSize()) {
@@ -230,6 +286,13 @@ fun DetailScreen(api: Api, server: String, id: Long, close: () -> Unit, show: (L
     var details by remember(id) { mutableStateOf<Details?>(null) }
     var message by remember(id) { mutableStateOf("Loading…") }
     val scope = rememberCoroutineScope()
+    val hints = remember { SnackbarHostState() } // Visible at any scroll position
+    fun hint(text: String) {
+        scope.launch {
+            hints.currentSnackbarData?.dismiss()
+            hints.showSnackbar(text)
+        }
+    }
     suspend fun load() {
         try {
             details = api.details(id)
@@ -244,21 +307,22 @@ fun DetailScreen(api: Api, server: String, id: Long, close: () -> Unit, show: (L
                 api.change(id, field, value)
                 changed()
                 load()
-                if (message.isEmpty()) message = done
+                if (done.isNotEmpty()) hint(done)
             } catch (e: ApiError) {
-                message = "Not saved. ${e.message}"
+                hint("Not saved. ${e.message}")
             }
         }
     }
     LaunchedEffect(id) { load() }
-    Scaffold(topBar = { TopAppBar(title = { Text("Ad") }, navigationIcon = { TextButton(close) { Text("Back") } }) }) { inner ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Ad") }, navigationIcon = { TextButton(close) { Text("Back") } }) },
+        snackbarHost = { SnackbarHost(hints, Modifier.imePadding()) }) { inner ->
         androidx.compose.runtime.key(id) {
             Column(
                 Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (message.isNotEmpty()) Text(message)
-                details?.let { Ad(it, server, show, ::save) { text -> message = text } }
+                details?.let { Ad(it, server, show, ::save, ::hint) }
             }
         }
     }

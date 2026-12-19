@@ -1,12 +1,24 @@
 # Changelog
 
-## 0.4.0 (2026-12-19)
+## 0.1.0 (2026-12-19)
+
+First version under the new name.
+
+- New name: Job Scout is now called PDF-to-Job, and the version numbers start again. The Python module is `pdftojob`. An existing database in the old folder is still used. The Android app has a new ID, so please remove the old app.
+- Public test page (`online`): try it with your own CV. Nothing is stored on the server, and closing the page deletes everything.
+- Android app: notifications about new ads from a number of stars you choose, without any push service.
+- A video explains the Android app.
+- Android app: "Note saved" is now visible at any scroll position, and the keyboard no longer covers the message when the server cannot be reached.
+
+# Earlier versions, called Job Scout
+
+## Job Scout 0.4.0 (2026-12-19)
 
 - Android app for your own server: list, search, filters, status, rating, note, "Apply" and "Look for new ads". The APK is attached to the release.
 - CV editor: eight designs to choose from, each previewed with your own CV right after the upload. Five new layouts.
 - README: the CV upload comes first.
 
-## 0.3.0 (2026-12-19)
+## Job Scout 0.3.0 (2026-12-19)
 
 - CV editor with live preview on real pages, two layouts, colour, font, photo and an adapted version for each ad. The browser saves it as a PDF.
 - Upload a CV as a PDF: job titles, skills and jobs are read from it, and after a check the rating rules and the search follow the CV.
@@ -15,7 +27,7 @@
 - "Apply" opens the application page with one click and then asks whether the application was sent.
 - README: German sources.
 
-## 0.2.0 (2026-12-19)
+## Job Scout 0.2.0 (2026-12-19)
 
 - New sources: Personio, Recruitee, Workable and Workday.
 - Add a company by the address of its careers page, on the settings page or with `jobscout add`.
@@ -27,7 +39,7 @@
 - The web page answers only to `localhost`, IP addresses and names given with `--hostname`.
 - README: choice of TOML, how the crawler works, NFS shares, comparison with other tools, what is missing, ideas for more sources with game studios.
 
-## 0.1.0 (2026-12-19)
+## Job Scout 0.1.0 (2026-12-19)
 
 - First public version, written anew from a private tool.
 - Sources: Greenhouse, Lever, Ashby and SmartRecruiters.

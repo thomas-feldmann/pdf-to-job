@@ -94,7 +94,7 @@ def send(n, folder, jobs):
     if n.get("smtp_host"):
         channels.append(lambda: send_mail(
             n, secret(folder, n["smtp_password_file"]) if n.get("smtp_password_file") else None,
-            f"Job Scout: {headline(jobs)}", "\n\n".join(lines(jobs)) + "\n"))
+            f"PDF-to-Job: {headline(jobs)}", "\n\n".join(lines(jobs)) + "\n"))
     for channel in channels:
         try:
             channel()

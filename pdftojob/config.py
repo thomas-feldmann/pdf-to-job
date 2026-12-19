@@ -12,7 +12,7 @@ SOURCE_TYPES = ("greenhouse", "lever", "lever-eu", "ashby", "smartrecruiters",
 SEARCHABLE = ("workday", "arbeitsagentur")
 BOARD = r"[A-Za-z0-9._-]+"
 WORKDAY_BOARD = r"[A-Za-z0-9_-]+\.wd\d+/[A-Za-z0-9._-]+"
-HEADER = "# Written by the Job Scout settings page. You can also edit this file by hand.\n"
+HEADER = "# Written by the PDF-to-Job settings page. You can also edit this file by hand.\n"
 
 
 class ConfigError(Exception):

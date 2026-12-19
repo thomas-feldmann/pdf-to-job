@@ -1,4 +1,4 @@
-package io.github.thomas_feldmann.jobscout
+package io.github.thomas_feldmann.pdftojob
 
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -24,7 +24,7 @@ data class Details(
 
 data class FetchState(val running: Boolean, val done: Int, val total: Int, val errors: List<String>)
 
-/** Talks to the JSON interface of a Job Scout server. Nothing is stored on the phone except its address. */
+/** Talks to the JSON interface of a PDF-to-Job server. Nothing is stored on the phone except its address. */
 class Api(private val server: String) {
     suspend fun jobs(search: String, stars: Int, status: String): List<Job> {
         val query = "q=${URLEncoder.encode(search, "UTF-8")}&stars=$stars&status=$status"
@@ -92,7 +92,7 @@ class Api(private val server: String) {
             if (code >= 400) throw ApiError(JSONObject(answer).getString("error"))
             read(answer)
         } catch (e: JSONException) {
-            throw ApiError("$server did not answer like a Job Scout server.")
+            throw ApiError("$server did not answer like a PDF-to-Job server.")
         }
     }
 }

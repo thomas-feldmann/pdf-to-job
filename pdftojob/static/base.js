@@ -6,7 +6,11 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// On the public test page this page runs in a frame, and the page around it keeps all data in its memory.
+const online = parent !== window && parent.pdfToJobOnline;
+
 async function api(path, body) {
+  if (online) return online(path, body);
   const options = body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
   const response = await fetch(path, options);
   const data = await response.json();

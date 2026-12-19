@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from jobscout import boards, collect, config, cv, cvimport, db, demo, notify, rating, sources, web
+from pdftojob import boards, collect, config, cv, cvimport, db, demo, notify, online, rating, sources, web
 
 ROOT = Path(__file__).parent.parent
 
@@ -330,7 +330,7 @@ class DatabaseTest(unittest.TestCase):
     def test_default_path(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder), \
                 mock.patch.dict(os.environ, {"XDG_DATA_HOME": "/somewhere"}):
-            self.assertEqual(db.default_path(), Path("/somewhere/job-scout/jobs.db"))
+            self.assertEqual(db.default_path(), Path("/somewhere/pdf-to-job/jobs.db"))
             Path("jobs.db").touch()
             self.assertEqual(db.default_path(), Path("jobs.db"))
 
@@ -530,6 +530,75 @@ class WebTest(unittest.TestCase):
             self.assertEqual(self.call("GET", path)[0], 400, path)
         for path in ("/../config.toml", "/jobs.db", "/api/jobs/999"):
             self.assertEqual(self.call("GET", path)[0], 404, path)
+
+
+class OnlineTest(unittest.TestCase):
+    """The public test page: it must work without a database and must not keep anything."""
+
+    def start(self, **more):
+        server = online.make_server(port=0, names=["jobs.example"], **more)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        return server.server_port
+
+    def call(self, port, method, path, body=None, host="localhost"):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request(method, path, body and json.dumps(body), {"Host": host, "Content-Type": "application/json"})
+        answer = c.getresponse()
+        data = answer.read()
+        c.close()
+        return answer, data
+
+    def test_pages(self):
+        port = self.start(links={"privacy": "../privacy.html"})
+        for path in ("/", "/online.js", "/app/", "/app/cv?job=1", "/app/cv.js", "/icon.svg"):
+            self.assertEqual(self.call(port, "GET", path)[0].status, 200, path)
+        answer, data = self.call(port, "GET", "/api/start", host="jobs.example")
+        self.assertEqual(json.loads(data), {"cv": cv.EMPTY, "links": {"privacy": "../privacy.html"}})
+        self.assertIn("frame-ancestors 'self'", answer.headers["Content-Security-Policy"])
+        self.assertEqual(self.call(port, "GET", "/", host="evil.example")[0].status, 403)
+        for path in ("/api/jobs", "/api/settings", "/api/cv"):  # Nothing of the normal interface
+            self.assertEqual(self.call(port, "GET", path)[0].status, 404, path)
+            self.assertEqual(self.call(port, "POST", path, {"x": 1})[0].status, 404, path)
+
+    def test_reading_also_with_a_second_process(self):
+        reader = self.start()
+        for port in (reader, self.start(reader=f"http://127.0.0.1:{reader}")):
+            answer, data = self.call(port, "POST", "/api/cv/read", {"text": CV_DE})
+            self.assertEqual((answer.status, json.loads(data)["title"]), (200, "IT-Systemadministrator"))
+            answer, data = self.call(port, "POST", "/api/cv/read", {"pdf": "PGh0bWw+"})
+            self.assertEqual((answer.status, json.loads(data)["error"]), (400, "this is not a PDF file"))
+
+    def test_search_keeps_no_title(self):
+        hit = {"referenznummer": "1", "stellenangebotsTitel": "Linux Admin", "firma": "Acme"}
+        asked = []
+
+        def get(url, **more):
+            asked.append(url)
+            if "was=" in url:
+                return {"ergebnisliste": [hit, {**hit, "referenznummer": "2", "stellenangebotsTitel": "Baker"}]}
+            return {"stellenangebotsBeschreibung": "Docker"} if "jobdetails" in url else {"data": []}
+        port = self.start()
+        wishes = {"title": "Linux Admin", "titles": [], "skills": ["Docker"], "near": []}
+        with mock.patch.object(sources, "get_data", get), mock.patch.object(sources.time, "sleep"), \
+                mock.patch.object(online.OnlineHandler, "cache", online.Cache()) as cache:
+            for _ in range(2):
+                found = json.loads(self.call(port, "POST", "/api/search", wishes)[1])
+            self.assertEqual([(j["title"], j["text"], j["shown_stars"]) for j in found["jobs"]], [("Linux Admin", "Docker", 3)])
+            self.assertEqual((found["errors"], "Docker" in found["words"]), ([], True))
+            self.assertEqual(sum("was=" in u for u in asked), 2)  # Asked again, because searches are not kept
+            self.assertEqual(len(asked), 4)
+            self.assertFalse([u for u in cache.found if "Admin" in u])
+        self.assertEqual(self.call(port, "POST", "/api/search", {**wishes, "title": ""})[0].status, 400)
+
+    def test_errors_do_not_quote_the_cv(self):
+        port = self.start()
+        with mock.patch.object(cvimport, "parse", side_effect=RuntimeError("Alex Beispiel")), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as log:
+            answer, data = self.call(port, "POST", "/api/cv/read", {"text": CV_DE})
+        self.assertEqual((answer.status, "Beispiel" in log.getvalue()), (500, False))
+        self.assertIn("RuntimeError", log.getvalue())
 
 
 if __name__ == "__main__":

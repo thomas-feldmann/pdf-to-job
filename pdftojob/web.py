@@ -40,6 +40,16 @@ def number(value, low, high):
     return value
 
 
+def check_wishes(data):
+    """Check title, earlier titles, skills and places of an uploaded CV. Returns the job title."""
+    if not isinstance(data, dict) or not isinstance(data.get("title"), str) or not 2 < len(data["title"].strip()) <= 100:
+        raise BadRequest("please enter a job title")
+    for key in ("titles", "skills", "near"):
+        if not isinstance(data.get(key), list) or len(data[key]) > 100 or not config.is_words([*data[key], "x"]):
+            raise BadRequest(f"{key} must be a list of words")
+    return " ".join(data["title"].split())
+
+
 def parse_change(data):
     """Check the body of a change request and return keyword arguments for db.update_mine()."""
     if not isinstance(data, dict):
@@ -64,6 +74,8 @@ class Handler(BaseHTTPRequestHandler):
     names = frozenset({"localhost"})
     worker = None
     demo = False
+    timeout = 60  # For a connection that sends nothing.
+    frames = "'none'"
     lock = threading.Lock()
 
     def log_message(self, *args):
@@ -75,10 +87,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         for name, value in (("Content-Type", kind + "; charset=utf-8"), ("Content-Length", str(len(body))),
                             ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
-                            ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'")):
+                            ("Content-Security-Policy", f"default-src 'self'; img-src 'self' data:; frame-ancestors {self.frames}")):
             self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def handle_safely(self, action):
         try:
@@ -91,8 +104,11 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
         except Exception as e:
-            print(f"{self.command} {self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            self.report(e)
             self.answer(500, {"error": "internal error"})
+
+    def report(self, error):
+        print(f"{self.command} {self.path}: {type(error).__name__}: {error}", file=sys.stderr)
 
     def known_host(self):
         """Refuse foreign names. Otherwise another website could point its own name here (DNS rebinding)."""
@@ -192,12 +208,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def use_cv(self, data):
         """Store the checked draft, fit the rating rules to it and add job searches for the title."""
-        if not isinstance(data, dict) or not isinstance(data.get("title"), str) or not 2 < len(data["title"].strip()) <= 100:
-            raise BadRequest("please enter a job title")
-        title = " ".join(data["title"].split())
-        for key in ("titles", "skills", "near"):
-            if not isinstance(data.get(key), list) or len(data[key]) > 100 or not config.is_words([*data[key], "x"]):
-                raise BadRequest(f"{key} must be a list of words")
+        title = check_wishes(data)
         clean = cv.check(data.get("cv"))
         with self.lock:
             cfg = self.load_config()
@@ -237,6 +248,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.handle_safely(self.get)
 
+    def do_HEAD(self):  # Link previews and link checkers ask like this.
+        self.do_GET()
+
     def do_POST(self):
         self.handle_safely(self.post)
 
@@ -271,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(200, {**{k: row[k] for k in DETAIL}, "others": others})
         self.answer(404, {"error": "not found"})
 
-    def post(self):
+    def body(self):
         # Browsers cannot send this content type across sites without asking first (CORS preflight).
         if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
             raise BadRequest("Content-Type must be application/json")
@@ -280,9 +294,12 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             raise BadRequest("missing or too large body")
         try:
-            data = json.loads(self.rfile.read(int(length)))
+            return json.loads(self.rfile.read(int(length)))
         except ValueError:
             raise BadRequest("invalid JSON") from None
+
+    def post(self):
+        data = self.body()
         if self.path == "/api/fetch":
             return self.answer(200, self.start_fetch())
         if self.path == "/api/cv/read":
@@ -319,7 +336,7 @@ def make_server(db_path, host="127.0.0.1", port=8080, config_path=None, names=()
 
 def serve(db_path, host="127.0.0.1", port=8080, config_path=None, names=(), demo=False):
     server = make_server(db_path, host, port, config_path, names, demo)
-    print(f"Job Scout is running on http://{host}:{server.server_port} (stop with Ctrl+C)", flush=True)
+    print(f"PDF-to-Job is running on http://{host}:{server.server_port} (stop with Ctrl+C)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

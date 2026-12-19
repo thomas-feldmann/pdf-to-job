@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF-to-Job: try it with your own CV</title>
+<meta name="description" content="Upload your CV as a PDF, see matching jobs and choose a design. Nothing is stored.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="online.css">
+<script src="online.js" defer></script>
+</head>
+<body class="online">
+<header>
+  <img src="icon.svg" width="32" height="32" alt="">
+  <p id="promise"><strong>Your CV is not stored.</strong> It stays in this browser tab and is deleted as soon as you close the page.</p>
+  <button type="button" id="wipe">Delete now</button>
+  <details><summary id="more">Details</summary><div id="explain"></div></details>
+  <nav id="links" aria-label="More"></nav>
+</header>
+<iframe id="frame" title="PDF-to-Job"></iframe>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>

@@ -198,7 +198,8 @@ function uploadBox(box) {
     await read({ pdf: url.slice(url.indexOf(",") + 1) });
   });
   const text = el("textarea", { rows: 5 });
-  return box("Start with your own CV", el("p", { textContent: "Upload your CV and Job Scout looks for jobs with your current job title and your skills. The file stays on this computer." }),
+  return box("Start with your own CV", el("p", { textContent: "Upload your CV and PDF-to-Job looks for jobs with your current job title and your skills. "
+    + (online ? "The server reads the file in its memory and does not store it." : "The file stays on this computer.") }),
     el("label", {}, "CV as PDF", file), message,
     el("details", {}, el("summary", { textContent: "Paste text instead" }), el("label", {}, "Text of your CV", text),
       button("Read this text", "", () => read({ text: text.value }))));
@@ -222,7 +223,7 @@ function checkBox(box, message) {
       await api("/api/cv/use", { cv: draft.cv, title: title.value, titles: lines(others), skills: lines(skills), near: lines(near), search_germany: germany.checked });
       const status = await api("/api/fetch");
       if (!status.demo) await api("/api/fetch", {});
-      location.href = "/?stars=1";
+      location.href = "./?stars=1";
     } catch (e) {
       message.textContent = `That did not work: ${e.message}`;
       go.disabled = false;
@@ -234,7 +235,7 @@ function checkBox(box, message) {
     el("label", {}, "Earlier job titles, one per line", others), el("label", {}, "Skills, one per line", skills),
     el("label", {}, "Places you can reach, one per line. Leave empty for everywhere", near),
     el("label", { className: "check" }, germany, "Search for this title in Germany (Federal Employment Agency, Arbeitnow)"),
-    el("p", { className: "muted", textContent: "This replaces your general CV and your rating rules with positive points. The old settings are kept in config.toml.before-cv." }),
+    el("p", { className: "muted", hidden: Boolean(online), textContent: "This replaces your general CV and your rating rules with positive points. The old settings are kept in config.toml.before-cv." }),
     el("div", { className: "row" }, go, button("Cancel", "", () => { draft = null; build(); draw(); })), message);
 }
 

@@ -37,11 +37,13 @@ create trigger if not exists jobs_au after update of title, company, location, t
 
 
 def default_path():
-    """~/.local/share/job-scout/jobs.db, or a jobs.db that already exists in the current folder."""
+    """~/.local/share/pdf-to-job/jobs.db, or a jobs.db that already exists in the current folder."""
     if Path("jobs.db").is_file():
         return Path("jobs.db")
     base = os.environ.get("XDG_DATA_HOME") or (os.name == "nt" and os.environ.get("LOCALAPPDATA"))
-    return Path(base or Path.home() / ".local" / "share") / "job-scout" / "jobs.db"
+    folder = Path(base or Path.home() / ".local" / "share")
+    old = folder / "job-scout" / "jobs.db"  # The program was called Job Scout until version 0.4.
+    return old if old.exists() else folder / "pdf-to-job" / "jobs.db"
 
 
 def group_key(company, title, location):

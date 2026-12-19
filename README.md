@@ -1,26 +1,32 @@
-# Job Scout
+# PDF-to-Job
 
-Job Scout collects job ads from company job boards, rates them from 0 to 5 stars by your own rules, and keeps track of your applications. It runs on your own computer or home server.
+PDF-to-Job collects job ads from company job boards, rates them from 0 to 5 stars by your own rules, and keeps track of your applications. It runs on your own computer or home server.
 
-**Upload your CV as a PDF, and Job Scout finds the jobs that fit it.** [Try it with your own CV](#upload-your-cv) · [Download the Android app](#android-app)
+**Upload your CV as a PDF, and PDF-to-Job finds the jobs that fit it.**
+
+### [Try it online with your own CV](https://feldmannthomas.de/pdf-to-job/?ref=github)
+
+Nothing to install, no account. Your CV is not stored: it stays in your browser tab and is deleted as soon as you close the page.
+
+[Run it yourself](#run-it-yourself-with-your-cv) · [Download the Android app](#android-app) · Formerly called Job Scout
 
 ![Upload of a CV: job titles and skills that were found, ready to check](docs/upload.png)
 
 *All people, companies and ads in the screenshots are invented.*
 
-## Upload your CV
+## Run it yourself with your CV
 
 You need Python 3.11 or newer and `pdftotext` (package `poppler-utils`). Then run:
 
 ```sh
-git clone https://github.com/thomas-feldmann/job-scout
-cd job-scout
-python3 -m jobscout serve
+git clone https://github.com/thomas-feldmann/pdf-to-job
+cd pdf-to-job
+python3 -m pdftojob serve
 ```
 
 1. Open http://127.0.0.1:8080/cv and choose your CV as a PDF, or paste its text.
 2. Check what was found: current and earlier job titles, skills and places you can reach. Correct what is wrong.
-3. Press **Use this CV and find jobs**. Job Scout searches for your job title in Germany and reads the job boards you added. This can take a few minutes.
+3. Press **Use this CV and find jobs**. PDF-to-Job searches for your job title in Germany and reads the job boards you added. This can take a few minutes.
 
 ![List of rated ads next to the opened ad](docs/desktop.png)
 
@@ -30,7 +36,7 @@ python3 -m jobscout serve
 
 ### Choose a design
 
-Job Scout shows your CV in eight designs right after the upload. Click one to use it, then change colour, font, size and margins as you like.
+PDF-to-Job shows your CV in eight designs right after the upload. Click one to use it, then change colour, font, size and margins as you like.
 
 ![The same CV in eight designs](docs/designs.png)
 
@@ -45,18 +51,25 @@ Job Scout shows your CV in eight designs right after the upload. Click one to us
 <p>
 <img src="docs/android-list.png" width="30%" alt="Android app: list of rated ads">
 <img src="docs/android-detail.png" width="30%" alt="Android app: an opened ad with the Apply button">
-<img src="docs/android-dark.png" width="30%" alt="Android app: search in the dark design">
+<img src="docs/android-notification.png" width="30%" alt="Android app: notification about a new ad with four stars">
 </p>
 
-**[Download JobScout.apk](https://github.com/thomas-feldmann/job-scout/releases/latest/download/JobScout.apk)** (Android 8 or newer, about 1.3 MB)
+[![Video: the Android app explained in two minutes, with sound](docs/android-video.png)](docs/android-app.mp4)
 
-The app shows the ads from your own Job Scout server: search, filters, status, rating, note, and "Apply" with one click. You upload and edit your CV on the web page. It needs a running server and does not work without one.
+**[Watch the video](docs/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data.
 
-1. Start the server so that your home network can reach it: `python3 -m jobscout serve --host 0.0.0.0`. There is no login, so do this only in a network you trust.
+**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 1.5 MB)
+
+The app shows the ads from your own PDF-to-Job server: search, filters, status, rating, note, notifications about new ads, and "Apply" with one click. You upload and edit your CV on the web page. It needs a running server and does not work without one.
+
+1. Start the server so that your home network can reach it: `python3 -m pdftojob serve --host 0.0.0.0`. There is no login, so do this only in a network you trust.
 2. Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store.
 3. Enter the address of the server, for example `192.168.1.5:8080`.
+4. For notifications, tap **Settings** and choose from how many stars on you want to hear about a new ad.
 
-The app has no ads and no tracking, and stores only the address of your server. Its source code is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
+**Notifications:** The app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
+
+The app has no ads and no tracking, and stores only the address of your server and your choice for notifications. Its source code is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
 
 ## What it does
 
@@ -78,7 +91,7 @@ It needs Python 3.11 or newer and no other packages. Only the upload of a PDF al
 ## Try it without your own data
 
 ```sh
-python3 -m jobscout demo
+python3 -m pdftojob demo
 ```
 
 Then open http://127.0.0.1:8080. The demo uses invented data and forgets everything when you stop it.
@@ -87,18 +100,18 @@ Then open http://127.0.0.1:8080. The demo uses invented data and forgets everyth
 
 ```sh
 cp config.example.toml config.toml                       # then remove the example company
-python3 -m jobscout add https://jobs.lever.co/company    # add a company by its careers page
-python3 -m jobscout serve                                # start the web page
-python3 -m jobscout fetch                                # read the job boards, or press "Look for new ads" on the page
+python3 -m pdftojob add https://jobs.lever.co/company    # add a company by its careers page
+python3 -m pdftojob serve                                # start the web page
+python3 -m pdftojob fetch                                # read the job boards, or press "Look for new ads" on the page
 ```
 
 Set your words, places and companies under **Settings** on the web page, or edit `config.toml` by hand. Both change the same file. When the page saves for the first time, it keeps your hand-written file with its comments as `config.toml.bak`.
 
 ![Settings page with companies and rating rules](docs/settings.png)
 
-After a change by hand, run `python3 -m jobscout rate`. To search in the terminal, run `python3 -m jobscout search linux --stars 3`.
+After a change by hand, run `python3 -m pdftojob rate`. To search in the terminal, run `python3 -m pdftojob search linux --stars 3`.
 
-The database is stored in `~/.local/share/job-scout/jobs.db`. A `jobs.db` in the current folder is used instead if there is one, and `--db` sets any other place.
+The database is stored in `~/.local/share/pdf-to-job/jobs.db`. A `jobs.db` in the current folder is used instead if there is one, and `--db` sets any other place.
 
 ### Messages about new ads
 
@@ -120,14 +133,25 @@ mail_to = "me@example.com"
 
 Webhook address and password are kept in files of their own, next to `config.toml`, so they do not end up in a screenshot or on GitHub with it. Make them readable only for you (`chmod 600`). In Discord, you find the address under *Server settings → Integrations → Webhooks*.
 
-Run `python3 -m jobscout test-message` to try it. After that, every `fetch` reports new ads once. The first run of a company is only the starting point and sends nothing.
+Run `python3 -m pdftojob test-message` to try it. After that, every `fetch` reports new ads once. The first run of a company is only the starting point and sends nothing.
+
+### The public test page
+
+`python3 -m pdftojob online` starts the version behind the link at the top. It has no database and writes no files:
+
+- The server reads a PDF in its memory, returns the result and forgets it.
+- The CV, the ads and your notes live only in JavaScript variables of the open page, without cookies or browser storage.
+- Only the job title is passed on, as a search term to the Federal Employment Agency. Public ads are remembered for an hour, searches are not.
+- Error messages never quote what was sent.
+
+For a page that strangers can reach, read the PDF files in a second process without access to your network (`--reader ADDRESS`), and limit the number of requests in the web server in front. That web server must not write uploads to its disk either: with nginx, set `proxy_request_buffering off` and `proxy_buffering off`.
 
 ### With Docker
 
 ```sh
 mkdir -p data && cp config.example.toml data/config.toml
 docker compose up -d --build
-docker compose exec jobscout python -m jobscout --config /data/config.toml --db /data/jobs.db fetch
+docker compose exec pdftojob python -m pdftojob --config /data/config.toml --db /data/jobs.db fetch
 ```
 
 The container runs as user 1000, which needs write access to `data`. Use cron or a systemd timer to run `fetch` regularly. Once or twice a day is enough. Secrets for messages belong in `data` too.
@@ -145,9 +169,9 @@ It is a small API reader rather than a classic web crawler. It does not follow l
 
 The only web page it ever reads is the careers page you paste when you add a company. It looks there for a link to a supported job board.
 
-`python3 -m jobscout fetch` does this for each board, one after another:
+`python3 -m pdftojob fetch` does this for each board, one after another:
 
-1. **Read the list of ads.** Every provider names its fields differently, so each one has its own small reader in [`jobscout/sources.py`](jobscout/sources.py).
+1. **Read the list of ads.** Every provider names its fields differently, so each one has its own small reader in [`pdftojob/sources.py`](pdftojob/sources.py).
 2. **Bring them into one form:** title, company, location, link, date, full text, remote or not, and salary if given. HTML becomes plain text.
 3. **Store them** in a SQLite database. Each ad has a fixed key made of provider, board and ad number, so a known ad is updated and not stored twice.
 4. **Mark missing ads as closed.** This happens only if the board was read completely. An error never closes ads by mistake. Ads of companies you removed are closed too. The two job sites show only their newest ads, so ads from there are closed after 21 days without being seen.
@@ -167,7 +191,7 @@ At the end, all ads are rated with your rules and messages are sent.
 | Arbeitnow | 4 | The newest ads of the site. Only those with a title you want are kept |
 | Workday | 1 per 20 ads, plus 1 per matching ad | At most 1000 ads per board. For larger companies, set `search` to read only ads with these words |
 
-**Being polite:** It sends one request at a time, waits half a second between boards and between several requests to the same board, and identifies itself as `job-scout (personal job search tool)`.
+**Being polite:** It sends one request at a time, waits half a second between boards and between several requests to the same board, and identifies itself as `pdf-to-job (personal job search tool)`.
 
 **When something fails:** A request may wait up to 30 seconds for an answer, and answers over 60 MB are rejected. If a board fails, the error is shown, its stored ads stay as they are, and the next board follows. There is no automatic retry. `fetch` then ends with exit code 1, so cron or a script can notice it.
 
@@ -175,7 +199,7 @@ At the end, all ads are rated with your rules and messages are sent.
 
 **Limits:** It finds companies on its own only through the two German job sites, and it cannot read LinkedIn, Indeed, StepStone or career pages without a supported job board behind them. Remote jobs are partly recognised by words such as "remote" or "home office" in the title or location, which can be wrong.
 
-**Adding a provider:** Write a reader in `jobscout/sources.py`, add it to `READERS` there and to `SOURCE_TYPES` in `jobscout/config.py`. To recognise its addresses, extend `detect` in `jobscout/boards.py`.
+**Adding a provider:** Write a reader in `pdftojob/sources.py`, add it to `READERS` there and to `SOURCE_TYPES` in `pdftojob/config.py`. To recognise its addresses, extend `detect` in `pdftojob/boards.py`.
 
 ## Ideas for more sources
 
@@ -202,7 +226,7 @@ board = "larian"
 name = "Larian Studios"
 ```
 
-For any other studio, open its careers page and try `python3 -m jobscout add ADDRESS`.
+For any other studio, open its careers page and try `python3 -m pdftojob add ADDRESS`.
 
 ### German sources that are built in
 
@@ -219,7 +243,7 @@ type = "arbeitnow"
 board = "newest"
 ```
 
-Companies that use **Personio**, which is common in Germany, work with `jobscout add ADDRESS`.
+Companies that use **Personio**, which is common in Germany, work with `pdftojob add ADDRESS`.
 
 ### Sources that need a new reader
 
@@ -229,7 +253,7 @@ Companies that use **Personio**, which is common in Germany, work with `jobscout
 - **German public sector:** [service.bund.de](https://www.service.bund.de) offers feeds, but they did not answer in a test. For [Interamt](https://www.interamt.de), no open feed was found.
 - **Job sites for remote work with a public API:** [Remotive](https://remotive.com/api/remote-jobs) and [Remote OK](https://remoteok.com/api). Read their terms first. Remote OK, for example, asks for a link back to its site.
 
-Suggestions are welcome as an [issue](https://github.com/thomas-feldmann/job-scout/issues).
+Suggestions are welcome as an [issue](https://github.com/thomas-feldmann/pdf-to-job/issues).
 
 ## Good to know
 
@@ -247,9 +271,9 @@ I keep this folder on an NFS share. Now and then, Git stops there with this mess
 fatal: Unable to read current working directory: No such file or directory
 ```
 
-This comes from Git and the network drive, not from Job Scout. I have not found the exact cause. Two things helped me:
+This comes from Git and the network drive, not from PDF-to-Job. I have not found the exact cause. Two things helped me:
 
-- Run Git from a local folder: `git -C /path/to/job-scout status`
+- Run Git from a local folder: `git -C /path/to/pdf-to-job status`
 - Or work in a clone on a local disk.
 
 The database is on your local disk unless you choose another place. Leave it there: SQLite [advises against network drives](https://www.sqlite.org/useovernet.html), because unreliable file locking can damage the database.
@@ -260,7 +284,7 @@ Many other projects do more than this one. The table is based on their own descr
 
 | Project | Where the ads come from | How ads are rated | Runs with | Strong at |
 |---|---|---|---|---|
-| **Job Scout** | 8 providers, including Personio and Workday, plus Arbeitsagentur and Arbeitnow | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
+| **PDF-to-Job** | 8 providers, including Personio and Workday, plus Arbeitsagentur and Arbeitnow | Your CV and your own word rules, with reasons | Python only, SQLite | Small, easy to read, no AI needed, CV editor, Android app |
 | [boardwatch](https://github.com/mit112/boardwatch) | 10 providers, including Workday and Workable, plus Amazon, Apple and TikTok | Match with your profile, with reasons; AI optional | Python or Docker, SQLite | Quotes hard requirements such as visa or degree, sends notifications |
 | [jobHunt](https://github.com/xcarolan/jobhunt) | Greenhouse, Lever, Ashby, Workday | Formula based on skills and experience | Docker, PostgreSQL | Finds a company's job board, email and Slack alerts, contacts |
 | [JobSync](https://github.com/Gsync/jobsync) | Greenhouse, Lever, Ashby, with a company directory | Local score first, then AI | Docker, PostgreSQL | Tracking applications, interviews, contacts and resumes |
@@ -268,7 +292,7 @@ Many other projects do more than this one. The table is based on their own descr
 | [JobSentinel](https://github.com/cboyd0319/JobSentinel) | Public feeds, career pages, regional boards | On your computer; external AI optional | Desktop app | Signs of fake or outdated ads, salary, alerts |
 | [career-ops](https://github.com/career-ops-hq/career-ops) | Ashby, Greenhouse, Lever and a shared map of companies | AI, 1 to 5 | AI tools such as Claude Code | CVs, cover letters and interview preparation |
 
-**Job Scout fits if** you already know which companies interest you, want to see exactly why an ad got its stars, and do not want to set up AI, accounts or a database server.
+**PDF-to-Job fits if** you already know which companies interest you, want to see exactly why an ad got its stars, and do not want to set up AI, accounts or a database server.
 
 **Another tool fits better if** you want to search LinkedIn or Indeed, keep track of interviews and contacts, or have AI write CVs and cover letters.
 

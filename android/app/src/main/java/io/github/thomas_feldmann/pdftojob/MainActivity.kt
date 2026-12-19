@@ -1,4 +1,4 @@
-package io.github.thomas_feldmann.jobscout
+package io.github.thomas_feldmann.pdftojob
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -15,6 +15,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -41,16 +42,25 @@ private val Dark = darkColorScheme(
 )
 
 class MainActivity : ComponentActivity() {
+    private var wanted by mutableLongStateOf(0) // The ad of a notification, or SHOW_LIST
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        wanted = intent.getLongExtra(EXTRA_JOB, 0)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val store = getSharedPreferences("settings", Context.MODE_PRIVATE)
+        if (savedInstanceState == null) wanted = intent.getLongExtra(EXTRA_JOB, 0)
+        val store = settings(this)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light) {
                 Surface {
                     var server by remember { mutableStateOf(store.getString("server", null)) }
                     var editing by rememberSaveable { mutableStateOf(server == null) }
                     val address = server
+                    LaunchedEffect(wanted) { if (wanted != 0L && server != null) editing = false }
                     if (editing || address == null) {
                         BackHandler(enabled = address != null) { editing = false }
                         ServerScreen(address ?: "", cancel = if (address == null) null else ({ editing = false })) {
@@ -59,7 +69,7 @@ class MainActivity : ComponentActivity() {
                             editing = false
                         }
                     } else {
-                        Pages(address) { editing = true }
+                        Pages(address, wanted, { wanted = 0 }) { editing = true }
                     }
                 }
             }
@@ -68,11 +78,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Pages(server: String, changeServer: () -> Unit) {
+private fun Pages(server: String, wanted: Long, done: () -> Unit, changeServer: () -> Unit) {
     val api = remember(server) { Api(server) }
     val holder = rememberSaveableStateHolder()
     var open by rememberSaveable(server) { mutableLongStateOf(0) }
     var changes by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(wanted) {
+        if (wanted != 0L) {
+            open = wanted.coerceAtLeast(0)
+            done()
+        }
+    }
     if (open == 0L) {
         // Keeps search, filters and the scroll position while an ad is open.
         holder.SaveableStateProvider("list $server") { ListScreen(api, changes, changeServer) { open = it } }
