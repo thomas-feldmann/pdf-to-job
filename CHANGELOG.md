@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3 (2026-12-19)
+## 1.3 (2026-12-20)
 
 - Search by job title and country on job sites worldwide: Himalayas, Jobicy, Remote OK, Working Nomads, Arbetsförmedlingen (Sweden), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands) and Feina Activa (Catalonia). The README says what each site permits.
 - After the upload of a CV you choose the country you want to work from, and PDF-to-Job picks the sites that have jobs for it.
