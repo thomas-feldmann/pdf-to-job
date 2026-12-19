@@ -293,7 +293,7 @@ private final class Feed: NSObject, XMLParserDelegate {
 }
 
 /// Reads one address from the internet.
-let readAddress: Getter = { url in try await load(url, accept: "application/json, text/xml;q=0.9").data }
+let readAddress: Getter = { url in try await load(url, accept: "application/json, text/xml;q=0.9, */*;q=0.1").data }
 
 /// With a body, the request is a POST. Returns the answer and the last address.
 func load(_ url: String, accept: String, body: Data? = nil) async throws -> (data: Data, address: String) {

@@ -40,7 +40,8 @@ MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 def get_data(url, body=None, parse=json.loads, headers=None):
     """Send a GET request, or a POST request if there is a body. Returns the parsed answer."""
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9", "Accept-Encoding": "gzip", **(headers or {})}
+    # Feina Activa answers 404 unless every type is accepted.
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9, */*;q=0.1", "Accept-Encoding": "gzip", **(headers or {})}
     if body is not None:
         headers["Content-Type"], body = "application/json", json.dumps(body).encode()
     request = urllib.request.Request(url, body, headers)

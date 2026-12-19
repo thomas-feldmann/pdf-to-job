@@ -24,7 +24,7 @@ internal const val MAX_BYTES = 20_000_000
 private const val HIMALAYAS_PAGES = 3
 private const val BERLIN_PAGES = 3
 
-fun download(url: String): String = request(url, "application/json, text/xml;q=0.9", MAX_BYTES) {}.text
+fun download(url: String): String = request(url, "application/json, text/xml;q=0.9, */*;q=0.1", MAX_BYTES) {}.text
 
 internal fun request(url: String, accept: String, limit: Int, send: (HttpURLConnection) -> Unit): WebPage {
     val connection = try {
