@@ -2,7 +2,7 @@
 import tempfile
 from pathlib import Path
 
-from . import db, rating, web
+from . import config, db, rating, web
 
 RULES = {
     "exclude_title": ["intern", "apprentice"], "exclude_text": ["night shift"],
@@ -12,6 +12,9 @@ RULES = {
     "text": [{"words": ["Linux", "Debian"], "points": 0.5}, {"words": ["backup", "Docker"], "points": 0.5}],
     "near": ["Exampleville", "Sampleton"], "far_limit": 3, "min_salary": 50000, "currency": "EUR",
 }
+SOURCES = [{"type": "greenhouse", "board": "northwind-hosting", "name": "Northwind Hosting"},
+           {"type": "personio", "board": "bluebird-storage", "name": "Bluebird Storage"},
+           {"type": "workday", "board": "paperboat.wd3/Careers", "name": "Paper Boat Games"}]
 JOBS = [
     ("Linux System Administrator", "Northwind Hosting", "Exampleville", 0, 54000, 62000,
      "You run our Debian servers, look after backups and help colleagues with Docker.\n\nWhat you bring:\n"
@@ -26,6 +29,12 @@ JOBS = [
      "You design our Linux platform and automate it. Docker and backup concepts are part of the job."),
     ("Support Technician, Night Operations", "Moonlight Data", "Exampleville", 0, None, None,
      "Monitoring and first response. Rotating night shift."),
+    ("Support Engineer, Hosting (m/f/d) - Sampleton", "Northwind Hosting", "Sampleton", 0, None, None,
+     "You help customers with web hosting on Linux and write clear answers."),
+    ("Support Engineer, Hosting (m/f/d) - Faraway City", "Northwind Hosting", "Faraway City", 0, None, None,
+     "You help customers with web hosting on Linux and write clear answers."),
+    ("Support Engineer, Hosting (m/f/d) - Hilltown", "Northwind Hosting", "Hilltown", 0, None, None,
+     "You help customers with web hosting on Linux and write clear answers."),
     ("Storage and Backup Administrator", "City of Sampleton", "Sampleton", 0, 51000, 58000,
      "You operate our storage systems and test the backup every month. Linux experience is helpful."),
     ("Marketing Manager", "Lighthouse Software", "Remote", 1, None, None, "Campaigns, events and social media."),
@@ -41,11 +50,12 @@ def fill(path):
                               "currency": "EUR" if low else None})
         rating.rate_all(con, RULES)
         db.update_mine(con, 1, status="applied", note="Sent the CV, waiting for an answer.")
-        db.update_mine(con, 7, status="saved")
+        db.update_mine(con, 10, status="saved")
 
 
-def serve(host, port):
+def serve(host, port, names=()):
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "demo.db"
+        path, settings = Path(folder) / "demo.db", Path(folder) / "config.toml"
         fill(path)
-        web.serve(path, host, port)
+        config.save(settings, {"sources": SOURCES, "rating": RULES})
+        web.serve(path, host, port, settings, names)

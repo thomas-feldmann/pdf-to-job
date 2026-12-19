@@ -21,7 +21,9 @@
     <select name="status" aria-label="Status"><option value="">Any status</option></select>
     <label><input type="checkbox" name="remote" value="1"> Remote only</label>
   </form>
+  <button type="button" id="toggle" aria-expanded="false" aria-controls="settings">Settings</button>
 </header>
+<section id="settings" aria-label="Settings" hidden></section>
 <main>
   <section aria-label="Job ads"><p id="count" role="status"></p><ul id="list"></ul></section>
   <article id="detail"><p class="muted">Choose an ad to read it.</p></article>

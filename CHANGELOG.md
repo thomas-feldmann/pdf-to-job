@@ -1,11 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-19)
 
-- README: explain why the settings use TOML and not JSON or YAML.
-- README: describe the occasional Git error on NFS shares and recommend a local disk for the database.
-- README: explain how the crawler works, what it requests and where its limits are.
-- README: compare Job Scout with other self-hosted tools and list what is still missing.
+- New sources: Personio, Recruitee, Workable and Workday.
+- Add a company by the address of its careers page, on the settings page or with `jobscout add`.
+- Settings page for companies, rating rules, places and salary.
+- A job in several places is shown once. Hiding it hides all places.
+- Messages about good new ads to Discord or by email, with `jobscout test-message` to try them.
+- The database is now stored in `~/.local/share/job-scout`. An existing `jobs.db` in the current folder is still used, and older databases are upgraded.
+- Ads of companies that were removed from the configuration are closed.
+- The web page answers only to `localhost`, IP addresses and names given with `--hostname`.
+- README: choice of TOML, how the crawler works, NFS shares, comparison with other tools, what is missing, ideas for more sources with game studios.
 
 ## 0.1.0 (2026-12-19)
 

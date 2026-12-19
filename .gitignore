@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 *.bak*
 .venv/
+*.new
+*-webhook.txt
+*-password.txt

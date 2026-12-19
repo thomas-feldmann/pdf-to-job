@@ -1,25 +1,41 @@
-"""Read job ads from the public job board APIs of four applicant tracking systems.
+"""Read job ads from the public job feeds of eight applicant tracking systems.
 
-Only official, unauthenticated JSON endpoints are used. No HTML scraping, no logins."""
+Only feeds that need no login are used, and no HTML pages are scraped. Workday does not
+document its feed officially: it is the one that its own career pages use."""
 import datetime
 import html
 import json
 import re
 import time
 import urllib.request
+import xml.etree.ElementTree as ET
 
 USER_AGENT = "job-scout (personal job search tool)"
 PAUSE = 0.5
 MAX_BYTES = 60_000_000
+WORKDAY_MAX = 1000
 
 
-def get_json(url):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+def get_data(url, body=None, parse=json.loads):
+    """Send a GET request, or a POST request if there is a body. Returns the parsed answer."""
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/xml;q=0.9"}
+    if body is not None:
+        headers["Content-Type"], body = "application/json", json.dumps(body).encode()
+    request = urllib.request.Request(url, body, headers)
     with urllib.request.urlopen(request, timeout=30) as response:
         data = response.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("answer is too large")
-    return json.loads(data)
+    return parse(data)
+
+
+def parse_xml(data):
+    if b"<!DOCTYPE" in data[:2000]:  # A feed needs none, and entities in it could blow up the memory.
+        raise ValueError("no job feed")
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError as e:
+        raise ValueError(f"invalid XML: {e}") from None
 
 
 def plain(value):
@@ -39,7 +55,22 @@ def is_remote(*values):
 
 def job(kind, board, name, number, title, **more):
     return {"key": f"{kind}:{board}:{number}", "source": f"{kind}:{board}",
-            "company": name, "title": plain(title) or "Untitled", **more}
+            "company": name or board, "title": plain(title) or "Untitled", **more}
+
+
+def place(*parts):
+    return ", ".join(dict.fromkeys(p.strip() for p in parts if p and p.strip()))
+
+
+def salary(low, high, currency, yearly):
+    """Keep only yearly salaries, because the rating compares them with a yearly minimum."""
+    try:
+        low, high = (int(float(v)) if v else None for v in (low, high))
+    except (TypeError, ValueError):
+        low = high = None
+    known = yearly and (low or high)
+    return {"salary_from": low if known else None, "salary_to": high if known else None,
+            "currency": currency if known else None}
 
 
 def greenhouse(board, name, wanted, get):
@@ -86,28 +117,110 @@ def smartrecruiters(board, name, wanted, get):
     while True:
         page = get(f"{base}?limit=100&offset={offset}")
         for j in page["content"]:
-            place = j.get("location") or {}
+            where = j.get("location") or {}
             text = ""
             if wanted(j["name"]):  # The full text costs one request per ad, so only read useful ones.
                 time.sleep(PAUSE)
                 sections = (get(f"{base}/{j['id']}").get("jobAd") or {}).get("sections") or {}
                 text = "\n\n".join(plain(s.get("text")) for s in sections.values() if s.get("text"))
-            location = ", ".join(x for x in (place.get("city"), (place.get("country") or "").upper()) if x)
+            location = ", ".join(x for x in (where.get("city"), (where.get("country") or "").upper()) if x)
             yield job("smartrecruiters", board, name, j["id"], j["name"], location=location,
                       url=f"https://jobs.smartrecruiters.com/{board}/{j['id']}",
                       posted=(j.get("releasedDate") or "")[:10], text=text,
-                      remote=int(bool(place.get("remote")) or is_remote(j["name"])))
+                      remote=int(bool(where.get("remote")) or is_remote(j["name"])))
         offset += len(page["content"])
         if not page["content"] or offset >= page.get("totalFound", 0):
             return
         time.sleep(PAUSE)
 
 
+def personio(board, name, wanted, get):
+    url, text = f"https://{board}.jobs.personio.de/xml", "jobDescriptions/jobDescription"
+    ads, english = list(get(url, parse=parse_xml).iter("position")), {}
+    if any(p.find(text) is None for p in ads):  # Ads written only in English have no text in the default feed.
+        time.sleep(PAUSE)
+        english = {p.findtext("id"): p for p in get(url + "?language=en", parse=parse_xml).iter("position")}
+    for p in ads:
+        if p.find(text) is None:
+            p = english.get(p.findtext("id"), p)
+        offices = [p.findtext("office")] + [o.text for o in p.iterfind("additionalOffices/office")]
+        location = "; ".join(dict.fromkeys(o.strip() for o in offices if o and o.strip()))
+        parts = [f"{plain(d.findtext('name'))}\n{plain(d.findtext('value'))}"
+                 for d in p.iterfind(text)]
+        pay, number, title = p.find("salaryInformation"), p.findtext("id").strip(), p.findtext("name") or ""
+        low, high, currency, period = (pay.findtext(k) if pay is not None else None
+                                       for k in ("min", "max", "currencyCode", "type"))
+        yield job("personio", board, name or p.findtext("subcompany"), number, title, location=location,
+                  url=f"https://{board}.jobs.personio.de/job/{number}", posted=(p.findtext("createdAt") or "")[:10],
+                  text="\n\n".join(parts), remote=is_remote(title, location),
+                  **salary(low, high, currency, "year" in (period or "")))
+
+
+def recruitee(board, name, wanted, get):
+    for j in get(f"https://{board}.recruitee.com/api/offers/")["offers"]:
+        places = [place(x.get("city"), x.get("country")) for x in j.get("locations") or []]
+        location = "; ".join(dict.fromkeys(filter(None, places))) or j.get("location") or ""
+        pay = j.get("salary") or {}
+        yield job("recruitee", board, name or j.get("company_name"), j["id"], j["title"], location=location,
+                  url=j.get("careers_url") or "", posted=(j.get("published_at") or "")[:10],
+                  text="\n\n".join(filter(None, (plain(j.get("description")), plain(j.get("requirements"))))),
+                  remote=int(bool(j.get("remote")) or is_remote(j["title"], location)),
+                  **salary(pay.get("min"), pay.get("max"), pay.get("currency"), "year" in (pay.get("period") or "")))
+
+
+def workable(board, name, wanted, get):
+    data, ads = get(f"https://apply.workable.com/api/v1/widget/accounts/{board}?details=true"), {}
+    for j in data["jobs"]:  # A job in several cities comes several times with the same code.
+        ads.setdefault(j["shortcode"], (j, []))[1].append(place(j.get("city"), j.get("country")))
+    for code, (j, places) in ads.items():
+        location = "; ".join(dict.fromkeys(filter(None, places)))
+        yield job("workable", board, name or data.get("name"), code, j["title"], location=location,
+                  url=j.get("url") or "", posted=(j.get("published_on") or "")[:10], text=plain(j.get("description")),
+                  remote=int(bool(j.get("telecommuting")) or is_remote(j["title"], location)))
+
+
+def workday(board, name, wanted, get, search=""):
+    """board is like company.wd3/Careers, from https://company.wd3.myworkdayjobs.com/Careers."""
+    host, site = board.split("/")
+    web = f"https://{host}.myworkdayjobs.com"
+    base, offset, total = f"{web}/wday/cxs/{host.split('.')[0]}/{site}", 0, None
+    while True:
+        page = get(f"{base}/jobs", {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": search})
+        total = page["total"] if total is None else total  # Later pages say 0.
+        if total > WORKDAY_MAX:
+            raise ValueError(f"{total} ads are too many, please set 'search' for this source")
+        for j in page["jobPostings"]:
+            path = j.get("externalPath")
+            if not path:
+                continue
+            location, text, posted, kind = j.get("locationsText") or "", "", "", j.get("remoteType") or ""
+            if wanted(j["title"]):  # Text and all places cost one request per ad.
+                time.sleep(PAUSE)
+                info = get(base + path)["jobPostingInfo"]
+                text, posted = plain(info.get("jobDescription")), info.get("startDate") or ""
+                places = [info.get("location"), *(info.get("additionalLocations") or [])]
+                location, kind = "; ".join(filter(None, places)) or location, info.get("remoteType") or kind
+            tail = path.rsplit("/", 1)[-1]
+            yield job("workday", board, name or host.split(".")[0], tail.rsplit("_", 1)[-1], j["title"],
+                      location=location, url=f"{web}/{site}{path}", posted=posted, text=text,
+                      remote=is_remote(j["title"], location, kind))
+        offset += len(page["jobPostings"])
+        if not page["jobPostings"] or offset >= total:
+            return
+        time.sleep(PAUSE)
+
+
 READERS = {"greenhouse": greenhouse, "lever": lever, "lever-eu": lever_eu,
-           "ashby": ashby, "smartrecruiters": smartrecruiters}
+           "ashby": ashby, "smartrecruiters": smartrecruiters,
+           "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday}
 
 
-def read(source, wanted=lambda title: True, get=get_json):
+def ads(source, wanted=lambda title: True, get=get_data):
+    """Yield the ads of one source. Requests are sent only as far as ads are taken."""
+    extra = {"search": source["search"]} if source.get("search") else {}
+    return READERS[source["type"]](source["board"], source.get("name"), wanted, get, **extra)
+
+
+def read(source, wanted=lambda title: True, get=get_data):
     """Return all ads of one configured source as a list. Raises if the board cannot be read."""
-    board = source["board"]
-    return list(READERS[source["type"]](board, source.get("name") or board, wanted, get))
+    return list(ads(source, wanted, get))

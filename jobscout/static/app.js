@@ -39,6 +39,7 @@ async function loadList() {
       el("strong", { textContent: job.title }), el("span", { className: "muted", textContent: line }),
       el("br"), stars(job.shown_stars));
     if (job.status !== "new") button.append(el("span", { className: "tag", textContent: job.status }));
+    if (job.places > 1) button.append(el("span", { className: "tag", textContent: `+${job.places - 1} more` }));
     if (job.closed) button.append(el("span", { className: "tag", textContent: "closed" }));
     button.dataset.id = job.id;
     button.setAttribute("aria-current", job.id === current);
@@ -77,6 +78,11 @@ async function open(id) {
         await loadList();
         await open(id);
       }))));
+  if (job.others.length) {
+    parts.push(el("h3", { textContent: "Same job in other places" }), el("ul", { className: "places" },
+      ...job.others.map((o) => el("li", {}, el("button", { type: "button", onclick: () => run(() => open(o.id)),
+        textContent: (o.location || o.title) + (o.status === "new" ? "" : ` (${o.status})`) })))));
+  }
   parts.push(el("h3", { textContent: "Note" }), note, el("h3", { textContent: "Why this rating?" }),
     el("ul", {}, ...job.reasons.split("\n").filter(Boolean).map((r) => el("li", { textContent: r }))),
     el("h3", { textContent: "Ad" }), el("div", { className: "text", textContent: job.text || "No text stored." }));
@@ -90,6 +96,132 @@ async function run(action) {
     document.getElementById("count").textContent = `Something went wrong: ${e.message}`;
   }
 }
+
+// Settings: the page keeps a copy, changes it and sends it back as a whole when you press "Save".
+const panel = document.getElementById("settings");
+const toggle = document.getElementById("toggle");
+
+function field(label, input) {
+  return el("label", {}, label, input);
+}
+
+function words(value) {
+  return el("textarea", { value: (value || []).join("\n"), rows: Math.min(8, Math.max(2, (value || []).length + 1)), spellcheck: false });
+}
+
+const lines = (area) => area.value.split("\n").map((w) => w.trim()).filter(Boolean);
+
+function numberInput(value, step) {
+  return el("input", { type: "number", step, value: value ?? "" });
+}
+
+function ruleRow(rule) {
+  const points = numberInput(rule.points, "any");
+  const area = words(rule.words);
+  const row = el("div", { className: "rule" }, field("Points", points), field("Words, one per line", area));
+  row.append(el("button", { type: "button", textContent: "Remove", onclick: () => row.remove() }));
+  row.read = () => ({ words: lines(area), points: Number(points.value) });
+  return row;
+}
+
+function sourceRow(source) {
+  const name = el("input", { value: source.name || "" });
+  const row = el("div", { className: "source" }, field(`${source.type}: ${source.board}`, name));
+  if (source.type === "workday") {
+    row.search = el("input", { value: source.search || "" });
+    row.append(field("Only ads found with", row.search));
+  }
+  row.append(el("button", { type: "button", textContent: "Remove", onclick: () => row.remove() }));
+  row.read = () => {
+    const result = { ...source, name: name.value.trim() || source.board };
+    if (row.search) result.search = row.search.value.trim();
+    return result;
+  };
+  return row;
+}
+
+async function showSettings() {
+  const data = await api("/api/settings");
+  const old = data.rating;
+  const message = el("p", { className: "message" });
+  message.setAttribute("role", "status");
+  const attempt = async (button, action) => {
+    button.disabled = true;
+    try { await action(); } catch (e) { message.textContent = `That did not work: ${e.message}`; }
+    button.disabled = false;
+  };
+
+  const sources = el("div", {}, ...data.sources.map(sourceRow));
+  const address = el("input", { type: "text", inputMode: "url", placeholder: "https://jobs.example.com/company" });
+  const find = el("button", { type: "submit", textContent: "Find and add" });
+  const finder = el("form", { onsubmit: (e) => {
+    e.preventDefault();
+    if (!address.value.trim()) return;
+    attempt(find, async () => {
+      message.textContent = "Looking for the job board…";
+      const found = await api("/api/find", { url: address.value });
+      if ([...sources.children].some((r) => r.read().type === found.type && r.read().board === found.board)) {
+        message.textContent = `${found.name} is already in the list.`;
+        return;
+      }
+      sources.append(sourceRow({ type: found.type, board: found.board, name: found.name }));
+      address.value = "";
+      message.textContent = `Found ${found.name} (${found.type})` +
+        (found.has_ads ? "." : ", but it has no ads at the moment. Check that this is the right company.") + " Press Save to keep it.";
+    });
+  } }, field("Address of a careers page or of one of its ads", address), find);
+
+  const rules = { title: null, text: null };
+  const ruleBox = (key, title, hint) => {
+    rules[key] = el("div", {}, ...(old[key] || []).map(ruleRow));
+    return [el("h3", { textContent: title }), el("p", { className: "muted", textContent: hint }), rules[key],
+      el("button", { type: "button", textContent: "Add rule", onclick: () => rules[key].append(ruleRow({ words: [], points: 1 })) })];
+  };
+  const lists = { exclude_title: words(old.exclude_title), exclude_text: words(old.exclude_text), near: words(old.near) };
+  const numbers = { near_points: numberInput(old.near_points ?? 0.5, "any"), remote_points: numberInput(old.remote_points ?? 0.5, "any"),
+    far_limit: numberInput(old.far_limit ?? 3, 1), min_salary: numberInput(old.min_salary, 1) };
+  const currency = el("input", { value: old.currency || "EUR", maxLength: 3 });
+  const minStars = el("input", { type: "number", min: 1, max: 5, value: data.min_stars });
+
+  const saveButton = el("button", { type: "button", className: "main", textContent: "Save", onclick: () => attempt(saveButton, async () => {
+    const rating = { ...old, currency: currency.value.trim().toUpperCase() || "EUR" };
+    for (const key in lists) rating[key] = lines(lists[key]);
+    for (const key in numbers) {
+      if (numbers[key].value === "") delete rating[key]; else rating[key] = Number(numbers[key].value);
+    }
+    for (const key in rules) rating[key] = [...rules[key].children].map((r) => r.read()).filter((r) => r.words.length);
+    await api("/api/settings", { rating, sources: [...sources.children].map((r) => r.read()), min_stars: Number(minStars.value) });
+    message.textContent = "Saved. All stored ads were rated again. Companies you added or removed change with the next fetch.";
+    await loadList();
+  }) });
+
+  panel.replaceChildren(
+    el("h2", { textContent: "Settings" }),
+    el("h3", { textContent: "Companies" }), finder, sources,
+    ...ruleBox("title", "Points for words in the title", "An ad needs at least one rule with positive points here, otherwise it gets 0 stars."),
+    ...ruleBox("text", "Points for words in the title or text", "Each rule counts once per ad."),
+    el("h3", { textContent: "Never show me" }),
+    el("div", { className: "grid" }, field("Words in the title, one per line", lists.exclude_title), field("Words in the text, one per line", lists.exclude_text)),
+    el("h3", { textContent: "Places and salary" }),
+    el("div", { className: "grid" }, field("Places you can reach, one per line", lists.near),
+      field("Points for a place you can reach", numbers.near_points), field("Points for remote jobs", numbers.remote_points),
+      field("Most stars for jobs too far away", numbers.far_limit), field("Lowest yearly salary", numbers.min_salary), field("Currency", currency)),
+    el("h3", { textContent: "Messages" }),
+    el("p", { className: "muted", textContent: data.messages ? "Messages are switched on."
+      : "Messages are off. Set up Discord or email under [notify] in config.toml." }),
+    field("Send a message from this many stars", minStars),
+    el("div", { className: "save" }, saveButton, message));
+}
+
+toggle.addEventListener("click", () => run(async () => {
+  const show = panel.hidden;
+  if (show) await showSettings();
+  panel.hidden = !show;
+  document.querySelector("main").hidden = show;
+  form.hidden = show;
+  toggle.textContent = show ? "Back to the ads" : "Settings";
+  toggle.setAttribute("aria-expanded", show);
+}));
 
 form.elements.status.append(...STATUSES.map((s) => el("option", { value: s, textContent: s })));
 form.addEventListener("input", () => run(loadList));

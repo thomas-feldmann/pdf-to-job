@@ -1,11 +1,18 @@
 # Copy this file to config.toml and change it. config.toml is ignored by git.
 
-# Job boards to read. The board name is part of the address of the company's job page:
+# You can also change everything except [notify] on the settings page.
+
+# Job boards to read. "python3 -m jobscout add ADDRESS" finds type and board for you. The board name is part of the address of the company's job page:
 #   greenhouse       https://job-boards.greenhouse.io/<board>
 #   lever            https://jobs.lever.co/<board>
 #   lever-eu         https://jobs.eu.lever.co/<board>
 #   ashby            https://jobs.ashbyhq.com/<board>
 #   smartrecruiters  https://careers.smartrecruiters.com/<board>
+#   personio         https://<board>.jobs.personio.de
+#   recruitee        https://<board>.recruitee.com
+#   workable         https://apply.workable.com/<board>
+#   workday          https://company.wd3.myworkdayjobs.com/Careers  is  board = "company.wd3/Careers"
+#                    For companies with more than 1000 ads, add for example  search = "Linux"
 [[sources]]
 type = "greenhouse"
 board = "your-board"
@@ -47,3 +54,14 @@ points = 0.5
 [[rating.text]]
 words = ["backup", "Docker"]
 points = 0.5
+
+# Messages about new ads. Put the secrets in files next to this one, not in here.
+[notify]
+min_stars = 4
+# discord_webhook_file = "discord-webhook.txt"
+# smtp_host = "smtp.example.com"
+# smtp_port = 587
+# smtp_user = "me@example.com"
+# smtp_password_file = "smtp-password.txt"
+# mail_from = "me@example.com"
+# mail_to = "me@example.com"
