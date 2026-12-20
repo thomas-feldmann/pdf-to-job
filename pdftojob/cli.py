@@ -57,6 +57,7 @@ def main(argv=None):
             c.add_argument("--reader", help="address of a second, isolated process that reads the PDF files")
             for link in ("source", "privacy", "imprint"):
                 c.add_argument("--" + link, help="address for the link in the header")
+            c.add_argument("--counts", metavar="FILE", help="count CVs and searches per day in this file, without any other data")
     a = p.parse_args(argv)
     a.db = a.db or db.default_path()
     try:
@@ -64,7 +65,7 @@ def main(argv=None):
             return demo.serve(a.host, a.port, a.hostname)
         if a.command == "online":
             links = {k: getattr(a, k) for k in ("source", "privacy", "imprint") if getattr(a, k)}
-            return online.serve(a.host, a.port, a.hostname, a.reader, links)
+            return online.serve(a.host, a.port, a.hostname, a.reader, links, a.counts)
         if a.command == "serve":
             return web.serve(a.db, a.host, a.port, a.config, a.hostname)
         if a.command == "add":

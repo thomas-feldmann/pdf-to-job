@@ -169,12 +169,13 @@ Run `python3 -m pdftojob test-message` to try it. After that, every `fetch` repo
 
 ### The public test page
 
-`python3 -m pdftojob online` starts the version behind the link at the top. It has no database and writes no files:
+`python3 -m pdftojob online` starts the version behind the link at the top. It has no database and does not store CVs or searches:
 
 - The server reads a PDF in its memory, returns the result and forgets it.
 - The CV lives only in JavaScript variables of the open page, without cookies or browser storage.
 - For the search, it sends only the job title and the country to the job sites that search for a title. These answers are never kept. Feeds that are the same for everybody are kept in memory for an hour.
 - Error messages never quote what was sent.
+- With `--counts FILE`, it counts per day how many CVs were read, how many could not be read and how many searches ran. These three numbers are all it writes. Open the page with `?test` at the end to leave out your own tests.
 
 For a page that strangers can reach, read the PDF files in a second process without access to your network (`--reader ADDRESS`), and limit the number of requests in the web server in front. That web server must not write uploads to its disk either: with nginx, set `proxy_request_buffering off` and `proxy_buffering off`.
 

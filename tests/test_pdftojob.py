@@ -613,6 +613,25 @@ class OnlineTest(unittest.TestCase):
         for bad in ({"title": ""}, {"country": "XX"}):
             self.assertEqual(self.call(port, "POST", "/api/search", {**wishes, **bad})[0].status, 400)
 
+    def test_daily_counts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "counts.json"
+            port = self.start(counts=str(file))
+            self.call(port, "POST", "/api/cv/read", {"text": CV_DE})
+            self.call(port, "POST", "/api/cv/read", {"pdf": "PGh0bWw+"})
+            with mock.patch.object(online.OnlineHandler, "search", lambda *_: {"jobs": []}):
+                self.call(port, "POST", "/api/search", {"x": 1})
+            self.assertEqual(list(json.loads(file.read_text()).values()), [{"read": 1, "failed": 1, "searches": 1}])
+            before = file.read_bytes()
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            c.request("POST", "/api/cv/read", json.dumps({"text": CV_DE}), {"Host": "localhost", "Content-Type": "application/json", "X-Test": "1"})
+            self.assertEqual(c.getresponse().status, 200)
+            c.close()
+            self.assertEqual(file.read_bytes(), before)  # Own tests are not counted.
+            file.write_text("broken")
+            with mock.patch("sys.stderr", new_callable=io.StringIO):
+                self.assertEqual(self.call(port, "POST", "/api/cv/read", {"text": CV_DE})[0].status, 200)
+
     def test_errors_do_not_quote_the_cv(self):
         port = self.start()
         with mock.patch.object(cvimport, "parse", side_effect=RuntimeError("Alex Beispiel")), \

@@ -3,10 +3,11 @@
 // Closing or reloading the page deletes everything.
 const frame = document.getElementById("frame");
 const german = navigator.language.toLowerCase().startsWith("de");
+const testing = new URLSearchParams(location.search).has("test"); // Own tests with ?test are not counted.
 let memory = null;
 
 async function ask(path, body) {
-  const options = body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const options = body && { method: "POST", headers: { "Content-Type": "application/json", ...(testing && { "X-Test": "1" }) }, body: JSON.stringify(body) };
   const response = await fetch(path, options);
   let data = {};
   try { data = await response.json(); } catch { /* An answer of the web server in front, without JSON */ }
@@ -77,13 +78,13 @@ window.pdfToJobOnline = async (path, body) => {
 const TEXTS = german ? {
   promise: ["Dein Lebenslauf wird nicht gespeichert.", " Er bleibt in diesem Browser-Tab und ist gelöscht, sobald du die Seite schließt."],
   wipe: "Jetzt löschen", more: "Einzelheiten", source: "GitHub", privacy: "Datenschutz", imprint: "Impressum",
-  explain: ["Der Server liest deine PDF nur im Arbeitsspeicher, schickt das Ergebnis an deinen Browser zurück und vergisst beides sofort. Er hat keine Datenbank und legt keine Dateien an. Das Auslesen geht nach festen Regeln, ohne KI.",
+  explain: ["Der Server liest deine PDF nur im Arbeitsspeicher, schickt das Ergebnis an deinen Browser zurück und vergisst beides sofort. Er hat keine Datenbank und speichert nichts davon. Er zählt nur, wie viele Lebensläufe pro Tag gelesen und wie viele Suchen gestartet werden, ohne Bezug zu dir. Das Auslesen geht nach festen Regeln, ohne KI.",
     "Für die Suche gehen Jobtitel, frühere Titel, Kenntnisse, Orte und Land an diesen Server. Nur den aktuellen Jobtitel und das Land schickt er weiter, an Himalayas und Jobicy. Bei „All countries“ und Schweden geht der Jobtitel auch an die schwedische Arbetsförmedlingen. Von den anderen Stellenseiten holt er nur deren neueste Anzeigen.",
     "Beim Neuladen ist ebenfalls alles weg. Speichere dein Ergebnis vorher als PDF. Die Oberfläche ist auf Englisch."],
 } : {
   promise: ["Your CV is not stored.", " It stays in this browser tab and is deleted as soon as you close the page."],
   wipe: "Delete now", more: "Details", source: "GitHub", privacy: "Privacy", imprint: "Legal notice",
-  explain: ["The server reads your PDF only in its memory, sends the result back to your browser and forgets both at once. It has no database and creates no files. Reading works with plain rules, without AI.",
+  explain: ["The server reads your PDF only in its memory, sends the result back to your browser and forgets both at once. It has no database and stores none of it. It only counts how many CVs are read and how many searches are run per day, with no link to you. Reading works with plain rules, without AI.",
     "For the search, your job title, earlier titles, skills, places and country go to this server. It passes on only the current job title and the country, to Himalayas and Jobicy. For \"All countries\" and Sweden, the job title also goes to the Swedish Arbetsförmedlingen. From the other job sites it only reads their newest ads.",
     "Reloading the page deletes everything as well. Save your result as a PDF first."],
 };

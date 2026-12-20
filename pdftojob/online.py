@@ -1,8 +1,11 @@
-"""A public test page for your own CV. It has no database and writes no files.
+"""A public test page for your own CV. It has no database. The only file it can write is the daily count (--counts).
 
 The server reads a PDF in its memory, sends the result back and forgets it. Everything else lives in the memory of the
 browser tab and is gone as soon as the tab is closed."""
+import datetime
 import functools
+import json
+import os
 import sys
 import threading
 import time
@@ -38,11 +41,36 @@ class Cache:
             return hit[1]
 
 
+class Counts:
+    """Three numbers per day: CVs read, CVs that could not be read, searches. Nothing about the visitor or the CV."""
+
+    def __init__(self, path):
+        self.lock, self.path = threading.Lock(), path
+
+    def add(self, what):
+        if not self.path:
+            return
+        try:
+            with self.lock:
+                days = {}
+                if os.path.exists(self.path):
+                    with open(self.path, encoding="utf-8") as file:
+                        days = json.load(file)
+                day = days.setdefault(datetime.datetime.now(datetime.timezone.utc).date().isoformat(), {"read": 0, "failed": 0, "searches": 0})
+                day[what] += 1
+                with open(self.path + ".new", "w", encoding="utf-8") as file:
+                    json.dump(days, file)
+                os.replace(self.path + ".new", self.path)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:  # The page must work without the count.
+            print(f"count: {type(e).__name__}", file=sys.stderr)
+
+
 class OnlineHandler(web.Handler):
     cache = Cache()
     reading, searching = threading.BoundedSemaphore(2), threading.BoundedSemaphore(3)
     reader = None
     links = {}
+    counts = Counts(None)
     frames = "'self'"
     timeout = 30
 
@@ -67,9 +95,20 @@ class OnlineHandler(web.Handler):
         if not places.acquire(timeout=WAIT):
             self.close_connection = True
             return self.answer(503, {"error": BUSY})
+        count = (lambda what: None) if self.headers.get("X-Test") else self.counts.add  # The page sends it when opened with ?test.
         try:
             data = self.body()
-            self.answer(200, self.search(data) if places is self.searching else self.read(data))
+            if places is self.searching:
+                result = self.search(data)
+                count("searches")
+            else:
+                try:
+                    result = self.read(data)
+                except Exception:
+                    count("failed")
+                    raise
+                count("read")
+            self.answer(200, result)
         finally:
             places.release()
 
@@ -120,14 +159,14 @@ class OnlineHandler(web.Handler):
             return [], [f"{source['name']} did not answer ({type(e).__name__})"]
 
 
-def make_server(host="127.0.0.1", port=8080, names=(), reader=None, links=None):
-    bound = {"reader": reader, "links": links or {}, "names": frozenset({"localhost", *(n.lower() for n in names)})}
+def make_server(host="127.0.0.1", port=8080, names=(), reader=None, links=None, counts=None):
+    bound = {"reader": reader, "links": links or {}, "counts": Counts(counts), "names": frozenset({"localhost", *(n.lower() for n in names)})}
     return ThreadingHTTPServer((host, port), type("BoundOnlineHandler", (OnlineHandler,), bound))
 
 
 def serve(*args, **more):
     server = make_server(*args, **more)
-    print(f"The test page is running on port {server.server_port}. It stores nothing (stop with Ctrl+C)", flush=True)
+    print(f"The test page is running on port {server.server_port}. It does not store CVs (stop with Ctrl+C)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
