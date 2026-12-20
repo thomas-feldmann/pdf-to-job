@@ -3,11 +3,15 @@ const STATUSES = ["new", "saved", "applied", "interview", "offer", "rejected", "
 const form = document.getElementById("filter");
 const list = document.getElementById("list");
 const detail = document.getElementById("detail");
+const progress = document.getElementById("progress");
+const fetchButton = document.getElementById("fetch");
 let current = null;
 let loadNumber = 0;
+let listTop = 0;
+const narrow = matchMedia("(max-width: 50rem)");
 
 function stars(n) {
-  const node = el("span", { className: "stars", textContent: "★".repeat(n) + "☆".repeat(5 - n) });
+  const node = el("span", { className: "stars" }, "★".repeat(n), el("i", { textContent: "★".repeat(5 - n) }));
   node.setAttribute("role", "img");
   node.setAttribute("aria-label", `${n} of 5 stars`);
   return node;
@@ -20,18 +24,35 @@ async function loadList() {
   document.getElementById("count").textContent = jobs.length === 1 ? "1 ad" : `${jobs.length} ads`;
   list.replaceChildren(...jobs.map((job) => {
     const line = [job.company, job.location].filter(Boolean).join(", ");
-    const button = el("button", { type: "button", onclick: () => run(() => open(job.id)) },
-      el("strong", { textContent: job.title }), el("span", { className: "muted", textContent: line }),
-      el("br"), stars(job.shown_stars));
-    if (job.status !== "new") button.append(el("span", { className: "tag", textContent: job.status }));
-    if (job.places > 1) button.append(el("span", { className: "tag", textContent: `+${job.places - 1} more` }));
-    if (job.site) button.append(el("span", { className: "tag", textContent: job.site }));
-    if (job.closed) button.append(el("span", { className: "tag", textContent: "closed" }));
+    const more = [job.status !== "new" && job.status, job.closed && "closed", job.places > 1 && `${job.places - 1} more ${job.places > 2 ? "places" : "place"}`,
+      job.site && `from ${job.site}`].filter(Boolean).join(", ");
+    const button = el("button", { type: "button", onclick: () => run(() => open(job.id, true)) },
+      el("strong", {}, el("span", { textContent: job.title })), stars(job.shown_stars), el("span", { className: "where", textContent: line }));
+    if (more) button.append(el("span", { className: "more", textContent: more[0].toUpperCase() + more.slice(1) }));
     button.dataset.id = job.id;
     button.setAttribute("aria-current", job.id === current);
     return el("li", {}, button);
   }));
+  if (!jobs.length) {
+    const filtered = [...new FormData(form).values()].some((v) => v && v !== "0");
+    list.append(el("li", { className: "empty", textContent: !progress.hidden && fetchButton.disabled ? "The first ads appear here as soon as they are found."
+      : filtered ? "No ad fits these filters. Try a lower rating or another word." : "No ads yet. Upload your CV on the CV page to start the search." }));
+  }
+  if (current === null && jobs.length && !narrow.matches) await open(jobs[0].id);
 }
+
+// "+2.5 title: storage" becomes the points and the word, marked like in the ad.
+function reasons(job) {
+  const places = { title: " in the title", text: " in the ad", "close by": " is close by" };
+  return el("dl", { className: "why" }, ...job.reasons.split("\n").filter(Boolean).flatMap((line) => {
+    const [, points = "", rest = line] = line.match(/^([+-][\d.]+) (.*)$/) || [];
+    const [, where, word] = rest.match(/^(title|text|close by): (.*)$/) || [];
+    return [el("dt", { textContent: points }), el("dd", {}, ...(word ? [points.startsWith("-") ? word : el("mark", { textContent: word }), places[where]] : [rest]))];
+  }));
+}
+
+// The words that brought points. They are marked in the title and the text.
+const hits = (job) => [...job.reasons.matchAll(/^\+[\d.]+ (?:title|text): (.+)$/gm)].map((m) => m[1]);
 
 function choice(label, options, value, onchange) {
   const select = el("select", { onchange: () => onchange(select.value) },
@@ -40,7 +61,7 @@ function choice(label, options, value, onchange) {
   return el("label", {}, label, select);
 }
 
-async function open(id) {
+async function open(id, chosen) {
   const job = await api(`/api/jobs/${id}`);
   current = id;
   for (const b of list.querySelectorAll("button")) b.setAttribute("aria-current", Number(b.dataset.id) === id);
@@ -48,41 +69,47 @@ async function open(id) {
   const money = (n) => n.toLocaleString("en");
   const pay = [...new Set([job.salary_from, job.salary_to].filter(Boolean))].map(money).join(" to ");
   const facts = [job.company, job.location, job.remote && !/remote/i.test(job.location) && "remote", pay && `${pay} ${job.currency}`,
-    job.posted && `posted ${job.posted}`].filter(Boolean).join(" · ");
+    job.posted && `posted ${job.posted}`].filter(Boolean).join(", ");
   const note = el("textarea", { value: job.note, onchange: () => save({ note: note.value }) });
-  note.setAttribute("aria-label", "Your note");
-  const parts = [el("h2", { textContent: job.title }), el("p", { className: "muted", textContent: facts }),
-    stars(job.shown_stars)];
+  const words = hits(job);
+  const actions = el("div", { className: "actions" }, applyBox(job, save),
+    el("a", { className: "button cv-link", href: `cv?job=${id}`, textContent: job.has_cv ? "Open the CV for this job" : "Adapt your CV to this job" }));
   if (/^https?:\/\//i.test(job.url)) {
-    parts.push(el("p", {}, el("a", { href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: job.url })));
-    if (job.site) parts.push(el("p", {}, "Source: ", el("a", { href: job.url, target: "_blank", rel: "noopener", textContent: job.site })));
+    actions.append(el("a", { href: job.url, target: "_blank", rel: job.site ? "noopener" : "noopener noreferrer", textContent: job.site ? `Source: ${job.site}` : new URL(job.url).host }));
   }
-  parts.push(applyBox(job, save));
-  parts.push(el("p", {}, el("a", { className: "cv-link", href: `cv?job=${id}`, textContent: job.has_cv ? "Open the CV for this job" : "Adapt your CV to this job" })));
-  parts.push(el("div", { className: "controls" },
-    choice("Status", STATUSES.map((s) => [s, s]), job.status, (v) => save({ status: v })),
-    choice("Your rating", [["", "automatic"], ...[0, 1, 2, 3, 4, 5].map((n) => [String(n), String(n)])],
-      String(job.own_stars ?? ""), (v) => run(async () => {
-        await api(`/api/jobs/${id}`, { own_stars: v === "" ? null : Number(v) });
-        await loadList();
-        await open(id);
-      }))));
+  const side = el("aside", {},
+    el("section", {}, el("h3", { textContent: "Why this rating?" }), stars(job.shown_stars), reasons(job)),
+    el("section", { className: "controls" },
+      choice("Status", STATUSES.map((s) => [s, s]), job.status, (v) => save({ status: v })),
+      choice("Your rating", [["", "automatic"], ...[0, 1, 2, 3, 4, 5].map((n) => [String(n), String(n)])],
+        String(job.own_stars ?? ""), (v) => run(async () => {
+          await api(`/api/jobs/${id}`, { own_stars: v === "" ? null : Number(v) });
+          await loadList();
+          await open(id);
+        })),
+      el("label", {}, "Note", note)));
   if (job.others.length) {
-    parts.push(el("h3", { textContent: "Same job in other places" }), el("ul", { className: "places" },
-      ...job.others.map((o) => el("li", {}, el("button", { type: "button", onclick: () => run(() => open(o.id)),
-        textContent: (o.location || o.title) + (o.status === "new" ? "" : ` (${o.status})`) })))));
+    side.append(el("section", {}, el("h3", { textContent: "Same job in other places" }), el("ul", { className: "places" },
+      ...job.others.map((o) => el("li", {}, el("button", { type: "button", onclick: () => run(() => open(o.id, true)),
+        textContent: (o.location || o.title) + (o.status === "new" ? "" : ` (${o.status})`) }))))));
   }
-  parts.push(el("h3", { textContent: "Note" }), note, el("h3", { textContent: "Why this rating?" }),
-    el("ul", {}, ...job.reasons.split("\n").filter(Boolean).map((r) => el("li", { textContent: r }))),
-    el("h3", { textContent: "Ad" }), el("div", { className: "text", textContent: job.text || "No text stored." }));
-  detail.replaceChildren(...parts);
-  // On small screens the ad is below the list, so move there.
-  if (matchMedia("(max-width: 50rem)").matches) detail.scrollIntoView();
+  detail.replaceChildren(el("button", { type: "button", id: "back", className: "quiet", textContent: "Back to the list", onclick: () => {
+    document.body.classList.remove("reading");
+    scrollTo(0, listTop);
+  } }), el("h2", {}, ...marked(job.title, words)), el("p", { className: "facts muted", textContent: facts }), actions,
+  el("div", { className: "sheet" }, el("div", { className: "text" }, ...marked(job.text.replace(/^[ \u00a0](?=\S)/gm, "") || "No text stored.", words)), side));
+  detail.scrollTop = 0;
+  // On a phone the ad replaces the list.
+  if (chosen && narrow.matches) {
+    if (!document.body.classList.contains("reading")) listTop = scrollY;
+    document.body.classList.add("reading");
+    scrollTo(0, 0);
+  }
 }
 
 // One click opens the application page. Only the user knows whether the application was really sent.
 function applyBox(job, save) {
-  const box = el("p", { className: "apply" });
+  const box = el("div", { className: "apply" });
   if (!/^https?:\/\//i.test(job.url) || !["new", "saved", "hidden"].includes(job.status)) return box;
   box.append(el("a", { className: "button main", href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: "Apply", onclick: () => setTimeout(() => {
     box.replaceChildren("The application page is open in a new tab. Did you send your application? ",
@@ -101,8 +128,6 @@ async function run(action) {
 }
 
 // Reading the job boards runs in the background on the server.
-const progress = document.getElementById("progress");
-const fetchButton = document.getElementById("fetch");
 
 async function follow() {
   fetchButton.disabled = true;
@@ -111,13 +136,15 @@ async function follow() {
     for (;;) {
       const s = await api("/api/fetch");
       if (!s.running) {
-        progress.textContent = `Finished: ${s.done} of ${s.total} sources read.` + (s.errors.length ? ` Problems: ${s.errors.join("; ")}` : "");
+        progress.hidden = Boolean(online) && !s.errors.length; // The list itself is the answer.
+        progress.textContent = online ? s.errors.join("; ") : `Finished: ${s.done} of ${s.total} sources read.` + (s.errors.length ? ` Problems: ${s.errors.join("; ")}` : "");
         break;
       }
-      progress.textContent = `Reading job boards… ${s.done + s.errors.length} of ${s.total} done. This can take a few minutes.`;
+      progress.textContent = online ? "Searching the job sites. This can take a minute." : `Reading job boards… ${s.done + s.errors.length} of ${s.total} done. This can take a few minutes.`;
       await loadList();
       await new Promise((r) => setTimeout(r, 2000));
     }
+    fetchButton.disabled = false;
     await loadList();
   } catch (e) { progress.textContent = `Something went wrong: ${e.message}`; }
   fetchButton.disabled = false;
@@ -219,10 +246,12 @@ async function showSettings() {
   } }, field("Address of a careers page or of one of its ads", address), find);
 
   const rules = { title: null, text: null };
+  const group = (title, hint, ...content) => el("section", { className: "group" },
+    el("div", {}, el("h3", { textContent: title }), el("p", { className: "muted", textContent: hint })), el("div", {}, ...content));
   const ruleBox = (key, title, hint) => {
     rules[key] = el("div", {}, ...(old[key] || []).map(ruleRow));
-    return [el("h3", { textContent: title }), el("p", { className: "muted", textContent: hint }), rules[key],
-      el("button", { type: "button", textContent: "Add rule", onclick: () => rules[key].append(ruleRow({ words: [], points: 1 })) })];
+    return group(title, hint, rules[key],
+      el("button", { type: "button", className: "add", textContent: "Add rule", onclick: () => rules[key].append(ruleRow({ words: [], points: 1 })) }));
   };
   const lists = { exclude_title: words(old.exclude_title), exclude_text: words(old.exclude_text), near: words(old.near) };
   const numbers = { near_points: numberInput(old.near_points ?? 0.5, "any"), remote_points: numberInput(old.remote_points ?? 0.5, "any"),
@@ -244,19 +273,16 @@ async function showSettings() {
 
   panel.replaceChildren(
     el("h2", { textContent: "Settings" }),
-    el("h3", { textContent: "Companies and job sites" }), finder, sources,
-    ...ruleBox("title", "Points for words in the title", "An ad needs at least one rule with positive points here, otherwise it gets 0 stars."),
-    ...ruleBox("text", "Points for words in the title or text", "Each rule counts once per ad."),
-    el("h3", { textContent: "Never show me" }),
-    el("div", { className: "grid" }, field("Words in the title, one per line", lists.exclude_title), field("Words in the text, one per line", lists.exclude_text)),
-    el("h3", { textContent: "Places and salary" }),
-    el("div", { className: "grid" }, field("Places you can reach, one per line", lists.near),
+    group("Companies and job sites", "Their ads are read when you press \"Look for new ads\".", finder, sources),
+    ruleBox("title", "Points for words in the title", "An ad needs at least one rule with positive points here, otherwise it gets 0 stars."),
+    ruleBox("text", "Points for words in the title or text", "Each rule counts once per ad."),
+    group("Never show me", "Ads with one of these words get 0 stars.", el("div", { className: "grid" },
+      field("Words in the title, one per line", lists.exclude_title), field("Words in the text, one per line", lists.exclude_text))),
+    group("Places and salary", "", el("div", { className: "grid" }, field("Places you can reach, one per line", lists.near),
       field("Points for a place you can reach", numbers.near_points), field("Points for remote jobs", numbers.remote_points),
-      field("Most stars for jobs too far away", numbers.far_limit), field("Lowest yearly salary", numbers.min_salary), field("Currency", currency)),
-    el("h3", { textContent: "Messages" }),
-    el("p", { className: "muted", textContent: data.messages ? "Messages are switched on."
-      : "Messages are off. Set up Discord or email under [notify] in config.toml." }),
-    field("Send a message from this many stars", minStars),
+      field("Most stars for jobs too far away", numbers.far_limit), field("Lowest yearly salary", numbers.min_salary), field("Currency", currency))),
+    group("Messages", data.messages ? "Messages are switched on." : "Messages are off. Set up Discord or email under [notify] in config.toml.",
+      field("Send a message from this many stars", minStars)),
     el("div", { className: "save" }, saveButton, message));
 }
 
@@ -265,9 +291,9 @@ toggle.addEventListener("click", () => run(async () => {
   if (show) await showSettings();
   panel.hidden = !show;
   document.querySelector("main").hidden = show;
-  form.hidden = show;
-  toggle.textContent = show ? "Back to the ads" : "Settings";
   toggle.setAttribute("aria-expanded", show);
+  document.getElementById("ads-tab").toggleAttribute("aria-current", false);
+  if (!show) document.getElementById("ads-tab").setAttribute("aria-current", "page");
 }));
 
 if (online) fetchButton.hidden = toggle.hidden = true; // There is nothing to set up on the test page.

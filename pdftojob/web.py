@@ -16,7 +16,8 @@ STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/base.js": ("base.js", "text/javascript"),
          "/app.css": ("app.css", "text/css"), "/cv": ("cv.html", "text/html"), "/cv.js": ("cv.js", "text/javascript"),
-         "/cv.css": ("cv.css", "text/css"), "/icon.svg": ("icon.svg", "image/svg+xml")}
+         "/cv.css": ("cv.css", "text/css"), "/icon.svg": ("icon.svg", "image/svg+xml"),
+         "/font.woff2": ("font.woff2", "font/woff2"), "/font-ext.woff2": ("font-ext.woff2", "font/woff2")}
 SUMMARY = ("id", "title", "company", "location", "posted", "remote", "shown_stars", "status", "closed", "places")
 DETAIL = SUMMARY[:-1] + ("url", "text", "reasons", "own_stars", "note", "salary_from", "salary_to", "currency",
                     "first_seen", "source", "has_cv")
@@ -91,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(code)
         for name, value in (("Content-Type", kind + "; charset=utf-8"), ("Content-Length", str(len(body))),
-                            ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
+                            ("Cache-Control", "max-age=604800" if kind.startswith("font/") else "no-store"), ("X-Content-Type-Options", "nosniff"),
                             ("Content-Security-Policy", f"default-src 'self'; img-src 'self' data:; frame-ancestors {self.frames}")):
             self.send_header(name, value)
         self.end_headers()

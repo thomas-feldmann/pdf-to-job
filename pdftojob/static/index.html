@@ -9,28 +9,34 @@
 <script src="base.js" defer></script>
 <script src="app.js" defer></script>
 </head>
-<body>
+<body class="ads">
 <header>
-  <h1>PDF-to-Job</h1>
-  <form id="filter">
-    <input type="search" name="q" placeholder="Search title, company, text" aria-label="Search">
-    <select name="stars" aria-label="Minimum stars">
-      <option value="0">Any rating</option><option value="1">1 star and up</option>
-      <option value="2">2 stars and up</option><option value="3">3 stars and up</option>
-      <option value="4">4 stars and up</option><option value="5">5 stars</option>
-    </select>
-    <select name="status" aria-label="Status"><option value="">Any status</option></select>
-    <label><input type="checkbox" name="remote" value="1"> Remote only</label>
-  </form>
-  <a class="button" href="cv">CV</a>
+  <a class="brand" href="./"><img src="icon.svg" width="26" height="26" alt="">PDF-to-Job</a>
+  <nav class="tabs" aria-label="Pages">
+    <a href="./" id="ads-tab" aria-current="page">Ads</a>
+    <a href="cv">CV</a>
+    <button type="button" id="toggle" aria-expanded="false" aria-controls="settings">Settings</button>
+  </nav>
   <button type="button" id="fetch">Look for new ads</button>
-  <button type="button" id="toggle" aria-expanded="false" aria-controls="settings">Settings</button>
 </header>
-<section id="settings" aria-label="Settings" hidden></section>
 <p id="progress" role="status" hidden></p>
+<section id="settings" aria-label="Settings" hidden></section>
 <main>
-  <section aria-label="Job ads"><p id="count" role="status"></p><ul id="list"></ul></section>
-  <article id="detail"><p class="muted">Choose an ad to read it.</p></article>
+  <section id="found" aria-label="Job ads">
+    <form id="filter">
+      <input type="search" name="q" placeholder="Search title, company, text" aria-label="Search">
+      <select name="stars" aria-label="Minimum stars">
+        <option value="0">Any rating</option><option value="1">1 star and up</option>
+        <option value="2">2 stars and up</option><option value="3">3 stars and up</option>
+        <option value="4">4 stars and up</option><option value="5">5 stars</option>
+      </select>
+      <select name="status" aria-label="Status"><option value="">Any status</option></select>
+      <label><input type="checkbox" name="remote" value="1"> Remote only</label>
+      <p id="count" role="status"></p>
+    </form>
+    <ul id="list"></ul>
+  </section>
+  <article id="detail"></article>
 </main>
 </body>
 </html>

@@ -1,5 +1,13 @@
 # Changelog
 
+## Not released yet
+
+- New look for the web pages: white paper, black ink and a text marker. Words that fit your CV are marked in the title and the text of an ad, with the points next to them.
+- New start page for the upload. A PDF can also be dropped anywhere on the page.
+- The list and the ad scroll separately. On a phone, an ad takes the whole page and "Back to the list" leads back to where you were.
+- Own typeface, Schibsted Grotesk (SIL Open Font License), delivered with the program. Nothing is loaded from other sites.
+- Public test page: optional count of CVs and searches per day (`--counts`), without any other data.
+
 ## 1.3 (2026-12-20)
 
 - Search by job title and country on job sites worldwide: Himalayas, Jobicy, Remote OK, Working Nomads, Arbetsförmedlingen (Sweden), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands) and Feina Activa (Catalonia). The README says what each site permits.

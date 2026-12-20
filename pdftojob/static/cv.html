@@ -12,21 +12,45 @@
 </head>
 <body class="cv">
 <header>
-  <h1>CV</h1>
+  <a class="brand" href="./"><img src="icon.svg" width="26" height="26" alt="">PDF-to-Job</a>
+  <nav class="tabs" aria-label="Pages">
+    <a href="./">Ads</a>
+    <a href="cv" aria-current="page">CV</a>
+  </nav>
   <p id="which" class="muted"></p>
   <p id="state" role="status"></p>
   <button type="button" id="general" hidden>Discard this version</button>
   <button type="button" id="print" class="main">Save as PDF</button>
-  <a class="button" href="./">Back to the ads</a>
 </header>
 <div id="work">
   <section id="editor" aria-label="Content and design"></section>
-  <section aria-label="Preview">
+  <section id="preview" aria-label="Preview">
     <h2 class="small">Designs with your CV</h2>
     <div id="designs"></div>
     <p id="warning" role="status"></p>
     <div id="pages"></div>
   </section>
+  <!-- Shown until there is a CV: what the program does, with invented data. -->
+  <figure id="example">
+    <div class="slip cv-slip">
+      <p class="name">Alex Example</p>
+      <p>Linux and storage support</p>
+      <p class="head">Experience</p>
+      <p><b>Technical Support Engineer</b><br>Harbour Systems, 2021 to today</p>
+      <p>Solve customer cases around <mark>Linux</mark> servers, networks and <mark>backup</mark>. Write the guides for our help centre.</p>
+      <p><b>Service Desk Assistant</b><br>Maple Office Supplies, 2018 to 2021</p>
+      <p>Accounts, laptops and printers for 200 colleagues.</p>
+      <p class="head">Skills</p>
+      <p>Windows, <mark>Docker</mark>, networks, office applications</p>
+    </div>
+    <div class="slip ad-slip">
+      <p class="stars">★★★★★</p>
+      <p class="name"><mark>Linux</mark> System Administrator</p>
+      <p>Northwind Hosting, Exampleville</p>
+      <p>You run our Debian servers, look after <mark>backup</mark> and help colleagues with <mark>Docker</mark>.</p>
+    </div>
+    <figcaption>Example with invented data</figcaption>
+  </figure>
 </div>
 <div id="bench" aria-hidden="true"></div>
 </body>

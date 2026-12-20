@@ -59,6 +59,7 @@ function button(text, label, onclick) {
   const node = el("button", { type: "button", textContent: text, onclick });
   if (label) node.setAttribute("aria-label", label);
   if (label) node.title = label;
+  if (label) node.className = "icon";
   return node;
 }
 
@@ -107,14 +108,18 @@ function entryBox(entry, list, index) {
 function itemRow(item, list, index) {
   const input = el("input", { value: item.text });
   input.setAttribute("aria-label", "List item");
-  const hit = el("span", { className: "hit", textContent: mentioned(item.text) ? "✓ in the ad" : "" });
+  const hit = el("mark", { className: "hit", textContent: mentioned(item.text) ? "in the ad" : "" });
   input.addEventListener("input", () => {
     item.text = input.value;
-    hit.textContent = mentioned(item.text) ? "✓ in the ad" : "";
+    hit.textContent = mentioned(item.text) ? "in the ad" : "";
     changed();
   });
   return el("div", { className: "row" }, shown(item), input, hit, ...arrange(list, index, "item"));
 }
+
+let byHand = false;
+const isEmpty = (data) => !["name", "headline", "contact", "summary", "photo"].some((key) => data[key]) && !data.sections.some((s) => s.entries.length)
+  && !data.lists.some((l) => l.items.length);
 
 function build() {
   const box = (title, ...content) => el("div", { className: "box" }, el("h2", { textContent: title }), ...content);
@@ -138,6 +143,13 @@ function build() {
   });
 
   const parts = [];
+  const start = !ad && !draft && !byHand && isEmpty(cv);
+  document.body.classList.toggle("start", start);
+  document.body.classList.toggle("checking", Boolean(draft));
+  if (start) {
+    editor.replaceChildren(el("h1", { textContent: "Upload your CV. See the jobs that fit." }), uploadBox(box));
+    return;
+  }
   parts.push(ad ? adBox(box) : uploadBox(box));
   if (draft) {
     editor.replaceChildren(...parts);
@@ -186,8 +198,7 @@ function uploadBox(box) {
   };
   if (draft) return checkBox(box, message);
   const file = el("input", { type: "file", id: "upload", accept: "application/pdf" });
-  file.addEventListener("change", async () => {
-    const chosen = file.files[0];
+  readFile = async (chosen) => {
     if (!chosen) return;
     if (chosen.size > 10e6) { message.textContent = "This file is larger than 10 MB."; return; }
     const url = await new Promise((done) => {
@@ -196,14 +207,38 @@ function uploadBox(box) {
       reader.readAsDataURL(chosen);
     });
     await read({ pdf: url.slice(url.indexOf(",") + 1) });
-  });
+  };
+  file.addEventListener("change", () => readFile(file.files[0]));
+  const start = isEmpty(cv) && !byHand;
   const text = el("textarea", { rows: 5 });
-  return box("Start with your own CV", el("p", { textContent: "Upload your CV and PDF-to-Job looks for jobs with your current job title and your skills. "
+  return box("Start with your own CV", el("p", { textContent: "PDF-to-Job reads your job title and skills from it and looks for jobs that match. "
     + (online ? "The server reads the file in its memory and does not store it." : "The file stays on this computer.") }),
-    el("label", {}, "CV as PDF", file), message,
+    el("div", { className: "choose" }, file, el("label", { className: "button main", htmlFor: "upload", textContent: "Choose your CV (PDF)" }),
+      el("span", { className: "muted", textContent: "or drop it on this page" })), message,
     el("details", {}, el("summary", { textContent: "Paste text instead" }), el("label", {}, "Text of your CV", text),
-      button("Read this text", "", () => read({ text: text.value }))));
+      button("Read this text", "", () => read({ text: text.value }))),
+    ...(start ? [el("p", { className: "other" }, "No CV yet? ", el("button", { type: "button", className: "quiet", textContent: "Write one here", onclick: () => {
+      byHand = true;
+      build();
+      draw();
+    } }))] : []));
 }
+
+// A PDF may be dropped anywhere on the page, as long as the upload is shown.
+let readFile = null;
+const droppable = (e) => readFile && !draft && !ad && e.dataTransfer?.types.includes("Files");
+addEventListener("dragover", (e) => {
+  if (!droppable(e)) return;
+  e.preventDefault();
+  document.body.classList.add("drop");
+});
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("drop"); });
+addEventListener("drop", (e) => {
+  document.body.classList.remove("drop");
+  if (!droppable(e)) return;
+  e.preventDefault();
+  readFile(e.dataTransfer.files[0]);
+});
 
 function checkBox(box, message) {
   const area = (list) => el("textarea", { value: list.join("\n"), rows: Math.min(10, Math.max(2, list.length + 1)) });
@@ -244,7 +279,7 @@ function checkBox(box, message) {
     el("p", { className: "muted", textContent: "Himalayas, Jobicy, Remote OK and Working Nomads list remote jobs worldwide. Some countries have more sites with jobs on site: Germany, Switzerland, the UK, the USA, France, the Netherlands, Sweden and Spain (Catalonia). "
       + (online ? "If you run PDF-to-Job yourself, it also reads the job boards of the companies you choose." : "You can add the job boards of companies under Settings.") }),
     el("p", { className: "muted", hidden: Boolean(online), textContent: "This replaces your general CV and your rating rules with positive points. The old settings are kept in config.toml.before-cv." }),
-    el("div", { className: "row" }, go, button("Cancel", "", () => { draft = null; build(); draw(); })), message);
+    el("div", { className: "row go" }, go, button("Cancel", "", () => { draft = null; build(); draw(); })), message);
 }
 
 function adBox(box) {
@@ -393,11 +428,14 @@ function render(target, data) {
 }
 
 function draw() {
+  const pane = document.getElementById("preview");
   const top = scrollY;
+  const paneTop = pane.scrollTop;
   pages.style.zoom = 1;
   warning.textContent = render(pages, current()) ? "One part is longer than a page and is cut off. Please shorten or split it." : "";
   fit();
   scrollTo(scrollX, top);
+  pane.scrollTop = paneTop;
   clearTimeout(designTimer);
   designTimer = setTimeout(drawDesigns, designs.childElementCount ? 400 : 0);
 }
@@ -427,7 +465,7 @@ function drawDesigns() {
       if (draft) draw();
       else { build(); changed(); }
       mark();
-    } }, picture, name);
+    } }, picture, el("span", { textContent: name }));
     choice.setAttribute("aria-label", `Design ${name}`);
     return choice;
   }));
@@ -444,7 +482,11 @@ function mark() {
 function fit() {
   pages.style.zoom = 1;
   const page = pages.firstElementChild;
-  if (page) pages.style.zoom = Math.min(1, pages.parentElement.clientWidth / page.offsetWidth);
+  if (page) {
+    const pane = getComputedStyle(pages.parentElement);
+    const room = pages.parentElement.clientWidth - parseFloat(pane.paddingLeft) - parseFloat(pane.paddingRight);
+    pages.style.zoom = Math.max(0.1, Math.min(1.15, room / page.offsetWidth));
+  }
 }
 
 // ---------- Start

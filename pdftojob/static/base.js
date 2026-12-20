@@ -6,8 +6,17 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// Splits a text and puts the words that fit the CV into <mark>.
+function marked(text, words) {
+  if (!words.length) return [text];
+  const any = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|");
+  return text.split(new RegExp(`(?<![\\p{L}\\p{N}_])(${any})(?![\\p{L}\\p{N}_])`, "giu"))
+    .map((part, i) => (i % 2 ? el("mark", { textContent: part }) : part));
+}
+
 // On the public test page this page runs in a frame, and the page around it keeps all data in its memory.
 const online = parent !== window && parent.pdfToJobOnline;
+if (online) document.body.classList.add("framed");
 
 async function api(path, body) {
   if (online) return online(path, body);
