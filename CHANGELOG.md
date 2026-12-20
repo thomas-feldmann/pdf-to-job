@@ -1,11 +1,13 @@
 # Changelog
 
-## Not released yet
+## 1.4 (2026-12-20)
 
 - New look for the web pages: white paper, black ink and a text marker. Words that fit your CV are marked in the title and the text of an ad, with the points next to them.
 - New start page for the upload. A PDF can also be dropped anywhere on the page.
 - The list and the ad scroll separately. On a phone, an ad takes the whole page and "Back to the list" leads back to where you were.
-- Own typeface, Schibsted Grotesk (SIL Open Font License), delivered with the program. Nothing is loaded from other sites.
+- Both phone apps have the new look, too, with a new icon. The text of an ad now comes right after the reasons for its rating, and status, rating and note stand below it.
+- Own typeface, Schibsted Grotesk (SIL Open Font License), delivered with the program and the apps. Nothing is loaded from other sites.
+- The CV page says at once when a version for an ad exists.
 - Public test page: optional count of CVs and searches per day (`--counts`), without any other data.
 
 ## 1.3 (2026-12-20)

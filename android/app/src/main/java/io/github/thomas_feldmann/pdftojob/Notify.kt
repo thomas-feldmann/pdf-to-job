@@ -99,7 +99,7 @@ object Notify {
             .putExtra(EXTRA_JOB, if (one) first.id else SHOW_LIST)
         val lines = Notification.InboxStyle()
         jobs.take(6).forEach { lines.addLine("${"★".repeat(it.stars)} ${it.title}, ${it.company}") }
-        val message = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.icon).setAutoCancel(true)
+        val message = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.icon_line).setAutoCancel(true)
             .setContentTitle(if (one) first.title else "${jobs.size} new ads")
             .setContentText(if (one) "${"★".repeat(first.stars)} ${first.company}, ${first.location}" else jobs.joinToString(", ") { it.title })
             .setContentIntent(PendingIntent.getActivity(context, number, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))

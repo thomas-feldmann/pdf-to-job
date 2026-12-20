@@ -12,13 +12,13 @@ struct DetailView: View {
     @State private var problem: String?
 
     var body: some View {
-        Form {
-            if let d = details {
-                content(d)
-            } else {
-                Text(message)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let d = details { content(d) } else { Text(message) }
             }
+            .frame(maxWidth: 700, alignment: .leading).padding(20).frame(maxWidth: .infinity)
         }
+        .background(Color.paper)
         .navigationTitle("Ad").navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         .task { await load() }
@@ -31,51 +31,82 @@ struct DetailView: View {
 
     @ViewBuilder
     private func content(_ d: Details) -> some View {
-        let applied = !["new", "saved", "hidden"].contains(d.job.status)
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(d.job.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(d.facts).foregroundStyle(.secondary)
-                if !d.job.site.isEmpty, !d.url.isEmpty { Button("Source: \(d.job.site)") { open(d.url) }.buttonStyle(.borderless) }
-                Stars(count: d.job.stars)
-            }
-            if asked && !applied {
-                Text("Did you send your application?")
-                Button("Yes, mark as applied") { save(.status("applied")) }.bold()
-            }
-            if !d.url.isEmpty {
-                if applied {
-                    Button("Open the ad") { open(d.url) }
-                } else {
-                    Button(asked ? "Open the page again" : "Apply") { if open(d.url) { asked = true } }.bold(!asked)
+        let applied = !["new", "saved", "hidden"].contains(d.job.status), words = hits(d.reasons)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(marked(d.job.title, words)).font(.groteskHeavy(28)).accessibilityAddTraits(.isHeader)
+            Text(d.facts).foregroundStyle(Color.faded)
+        }
+        if asked && !applied {
+            Text("Did you send your application?")
+            Button("Yes, mark as applied") { save(.status("applied")) }.buttonStyle(InkButton())
+        }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { actions(d, applied) }
+            VStack(alignment: .leading, spacing: 10) { actions(d, applied) }
+        }
+        if !d.job.site.isEmpty, !d.url.isEmpty {
+            Button { open(d.url) } label: { Text("Source: \(d.job.site)").underline().foregroundStyle(Color.webLink) }
+        }
+        InkLine()
+        heading("Why this rating?")
+        Stars(count: d.job.stars)
+        if d.reasons.isEmpty { Text("No rule matched.") }
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 7) {
+            ForEach(d.reasons, id: \.self) { line in
+                let reason = Reason(line: line)
+                GridRow {
+                    if reason.points.isEmpty {
+                        Text(reason.rest).gridCellColumns(2)
+                    } else {
+                        Text(reason.points).font(.groteskBold(17))
+                        Text(marked((reason.word + " " + reason.rest).stripped, reason.good ? [reason.word] : []))
+                    }
                 }
-            }
-            if let page = api.cvPage(d.job.id) { Button("CV for this job") { open(page) } }
-        }
-        Section {
-            Picker("Status", selection: Binding(get: { d.job.status }, set: { save(.status($0)) })) {
-                ForEach(statuses, id: \.self) { Text($0).tag($0) }
-            }
-            Picker("Your rating", selection: Binding(get: { d.ownStars }, set: { save(.ownStars($0)) })) {
-                Text("automatic").tag(Int?.none)
-                ForEach(0..<6) { Text("\($0)").tag(Int?.some($0)) }
+                .accessibilityElement(children: .combine)
             }
         }
+        InkLine()
+        Text(marked(d.text.isEmpty ? "No text stored." : tidy(d.text), words)).lineSpacing(4).textSelection(.enabled)
+        InkLine()
+        heading("Your notes")
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { choices(d) }
+            VStack(alignment: .leading, spacing: 10) { choices(d) }
+        }
+        TextField("Your note", text: $note, axis: .vertical).lineLimit(3...).padding(12)
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.faded))
+        if note != d.note { Button("Save note") { save(.note(note)) }.buttonStyle(InkButton()) }
         if !d.others.isEmpty {
-            Section("Same job in other places") {
-                ForEach(d.others) { NavigationLink($0.place, value: $0.id) }
+            heading("Same job in other places")
+            ForEach(d.others) { other in
+                NavigationLink(value: other.id) { Text(other.place).underline() }
             }
         }
-        Section("Note") {
-            TextField("Your note", text: $note, axis: .vertical).lineLimit(2...)
-            if note != d.note { Button("Save note") { save(.note(note)) } }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.groteskBold(19, .headline)).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private func actions(_ d: Details, _ applied: Bool) -> some View {
+        if !d.url.isEmpty {
+            if applied {
+                Button("Open the ad") { open(d.url) }.buttonStyle(EdgeButton())
+            } else if asked {
+                Button("Open the page again") { open(d.url) }.buttonStyle(EdgeButton())
+            } else {
+                Button("Apply") { if open(d.url) { asked = true } }.buttonStyle(InkButton())
+            }
         }
-        Section("Why this rating?") {
-            Text(d.reasons.isEmpty ? "No rule matched." : d.reasons.joined(separator: "\n"))
-        }
-        Section("Ad") {
-            Text(d.text.isEmpty ? "No text stored." : d.text).textSelection(.enabled)
-        }
+        if let page = api.cvPage(d.job.id) { Button("CV for this job") { open(page) }.buttonStyle(EdgeButton()) }
+    }
+
+    @ViewBuilder
+    private func choices(_ d: Details) -> some View {
+        Choice(label: "Status: \(d.job.status)", value: Binding(get: { d.job.status }, set: { save(.status($0)) }), options: statuses.map { ($0, $0) })
+        Choice(label: "Your rating: \(d.ownStars.map(String.init) ?? "automatic")", value: Binding(get: { d.ownStars }, set: { save(.ownStars($0)) }),
+               options: [(nil, "automatic")] + (0..<6).map { ($0, String($0)) })
     }
 
     private func load() async {

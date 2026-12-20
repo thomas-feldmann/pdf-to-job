@@ -12,7 +12,7 @@ struct ServerView: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        Form {
+        List {
             Section {
                 Text("The app can show the ads from your own PDF-to-Job server. Start it on your computer or home server so that your home network can reach it:")
                 Text("python3 -m pdftojob serve --host 0.0.0.0").font(.callout.monospaced()).textSelection(.enabled)
@@ -22,7 +22,7 @@ struct ServerView: View {
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.go).focused($typing).onSubmit(connect)
                     .accessibilityIdentifier("address")
-                Button("Connect", action: connect).disabled(busy || input.isEmpty)
+                Button("Connect", action: connect).buttonStyle(InkButton()).disabled(busy || input.isEmpty)
                 if !message.isEmpty { Text(message) }
             }
             if isSettings {
@@ -31,10 +31,10 @@ struct ServerView: View {
                 Section { PrivacyLink() }
             }
             Section {
-                Text("PDF-to-Job has no login. Use it only in a network you trust.").foregroundStyle(.secondary)
+                Text("PDF-to-Job has no login. Use it only in a network you trust.").foregroundStyle(Color.faded)
             }
         }
-        .navigationTitle(isSettings ? "Settings" : "Your own server")
+        .desk().navigationTitle(isSettings ? "Settings" : "Your own server").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isSettings { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
@@ -87,7 +87,7 @@ struct NotificationSection: View {
         } header: {
             Text("Notifications")
         } footer: {
-            Text(explanation)
+            Text(explanation).small()
         }
     }
 

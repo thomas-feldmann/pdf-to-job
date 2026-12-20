@@ -19,38 +19,38 @@ struct ListView: View {
 
     var body: some View {
         List {
-            Section {
-                HStack {
-                    Picker("Rating", selection: $stars) {
-                        Text("Any rating").tag(0)
-                        ForEach(1..<6) { Text($0 == 5 ? "5 stars" : "\($0) stars and up").tag($0) }
-                    }
-                    Spacer()
-                    Picker("Status", selection: $status) {
-                        Text("Any status").tag("")
-                        ForEach(statuses, id: \.self) { Text($0).tag($0) }
-                    }
-                }
-                .labelsHidden().pickerStyle(.menu).buttonStyle(.borderless)
-                if !progress.isEmpty { Text(progress) }
-                if !problem.isEmpty { Text(problem).foregroundStyle(.red) }
+            if !progress.isEmpty {
+                Text(progress).foregroundStyle(Color.onMarker).listRowBackground(Color.marker).listRowSeparator(.hidden)
             }
-            Section(count) {
-                ForEach(jobs ?? []) { job in
-                    NavigationLink(value: job.id) { JobRow(job: job) }
+            VStack(alignment: .leading, spacing: 10) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { filters }
+                    VStack(alignment: .leading, spacing: 10) { filters }
                 }
+                if !problem.isEmpty { Text(problem).foregroundStyle(Color.warning) }
+                HStack {
+                    Text(count).foregroundStyle(Color.faded)
+                    Spacer()
+                    Button("Look for new ads", action: startFetch).buttonStyle(InkButton()).disabled(fetching)
+                }
+            }
+            .padding(.vertical, 5).listRowBackground(Color.desk).listRowSeparator(.hidden, edges: .top)
+            .alignmentGuide(.listRowSeparatorLeading) { _ in -20 }
+            ForEach(jobs ?? []) { job in
+                Button { Navigation.shared.path.append(job.id) } label: { JobRow(job: job) }
+                    .listRowBackground(Color.desk).alignmentGuide(.listRowSeparatorLeading) { _ in -20 }
             }
         }
-        .navigationTitle("PDF-to-Job")
+        .listStyle(.plain).scrollContentBackground(.hidden).background(Color.desk)
+        .listRowSeparatorTint(.hairline)
+        .navigationTitle("PDF-to-Job").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search title, company, text")
         .autocorrectionDisabled()
         .refreshable { await load() }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Settings", systemImage: "gearshape") { Navigation.shared.showSettings = true }
-            }
+            ToolbarItem(placement: .principal) { Brand() }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Look for new ads", systemImage: "arrow.triangle.2.circlepath", action: startFetch).disabled(fetching)
+                Button { Navigation.shared.showSettings = true } label: { Text("Settings").font(.groteskBold(17)) }
             }
         }
         .task(id: Filter(search: search, stars: stars, status: status, changes: changes)) {
@@ -61,6 +61,13 @@ struct ListView: View {
             if !fetching, let state = try? await api.fetchState(), state.running { fetching = true }
             await followFetch()
         }
+    }
+
+    @ViewBuilder
+    private var filters: some View {
+        let ratings = [(0, "Any rating")] + (1..<6).map { ($0, $0 == 5 ? "5 stars" : "\($0) star\($0 == 1 ? "" : "s") and up") }
+        Choice(label: ratings[stars].1, value: $stars, options: ratings)
+        Choice(label: status.isEmpty ? "Any status" : status, value: $status, options: [("", "Any status")] + statuses.map { ($0, $0) })
     }
 
     private var count: String {
@@ -118,22 +125,13 @@ private struct JobRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(job.title).font(.headline).lineLimit(3)
-            Text([job.company, job.location].filter { !$0.isEmpty }.joined(separator: ", ")).foregroundStyle(.secondary).lineLimit(2)
-            HStack(spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(job.title).font(.groteskBold(18)).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
                 Stars(count: job.stars)
-                if !job.tags.isEmpty { Text(job.tags).font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor) }
             }
+            Text([job.company, job.location].filter { !$0.isEmpty }.joined(separator: ", ")).lineLimit(2)
+            if !job.tags.isEmpty { Text(job.tags).font(.grotesk(15, .subheadline)).foregroundStyle(Color.faded) }
         }
-        .padding(.vertical, 2)
-    }
-}
-
-struct Stars: View {
-    let count: Int
-
-    var body: some View {
-        Text(String(repeating: "★", count: count) + String(repeating: "☆", count: 5 - count))
-            .foregroundStyle(.orange).accessibilityLabel("\(count) of 5 stars")
+        .multilineTextAlignment(.leading).foregroundStyle(Color.ink).padding(.vertical, 4).contentShape(.rect)
     }
 }

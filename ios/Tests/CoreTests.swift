@@ -24,7 +24,7 @@ final class CoreTests: XCTestCase {
         let job = try decode(Job.self, #"{"id": 7, "title": "Administrator", "company": null, "location": "Köln", "shown_stars": 9, "status": "saved", "closed": 1, "places": 3}"#)
         XCTAssertEqual(job.stars, 5)
         XCTAssertEqual(job.company, "")
-        XCTAssertEqual(job.tags, "saved · +2 more · closed")
+        XCTAssertEqual(job.tags, "Saved, 2 more places, Closed")
     }
 
     func testDetails() throws {
@@ -33,7 +33,7 @@ final class CoreTests: XCTestCase {
              "currency": "EUR", "posted": "2026-01-02", "url": "https://example.com", "text": "Text", "reasons": "+2 Linux\n\n+1 Python\n",
              "own_stars": null, "shown_stars": 4, "status": "new", "note": null, "others": [{"id": 2, "location": "", "title": "Admin 2"}]}
             """#)
-        XCTAssertEqual(d.facts, "Example · Berlin · remote · 50,000 to 1,250,000 EUR · posted 2026-01-02")
+        XCTAssertEqual(d.facts, "Example, Berlin, remote, 50,000 to 1,250,000 EUR, posted 2026-01-02")
         XCTAssertEqual(d.reasons, ["+2 Linux", "+1 Python"])
         XCTAssertNil(d.ownStars)
         XCTAssertEqual(d.others.first?.place, "Admin 2")

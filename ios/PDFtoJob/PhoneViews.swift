@@ -16,21 +16,50 @@ struct PrivacyLink: View {
 /// First screen: with a CV on this phone, or with a server.
 struct StartView: View {
     var body: some View {
-        Form {
-            Section {
-                Text("Choose the PDF of your CV and get job ads that fit. You need no account and no server.")
-                NavigationLink("Use your CV") { WishesView() }.bold()
-            } footer: {
-                Text(Phone.privacy)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Choose your CV.\nSee the jobs that fit.").font(.groteskHeavy(34, .largeTitle)).tracking(-1).accessibilityAddTraits(.isHeader)
+                    Text("The app reads your job title and skills from the PDF, finds job ads and rates them with up to five stars. You need no account and no server.")
+                    NavigationLink("Use your CV") { WishesView() }.buttonStyle(InkButton())
+                }
+                .padding(.horizontal, 20).padding(.vertical, 28)
+                Example()
+                VStack(alignment: .leading, spacing: 18) {
+                    Text(Phone.privacy).small()
+                    Text("Do you run PDF-to-Job on a computer at home? Then the app can show the ads from there.")
+                    NavigationLink("Connect to your own server") { ServerView() }.buttonStyle(EdgeButton())
+                    PrivacyLink().underline()
+                }
+                .padding(.horizontal, 20).padding(.vertical, 28)
             }
-            Section {
-                NavigationLink("Connect to your own server") { ServerView() }
-            } footer: {
-                Text("For people who run PDF-to-Job on a computer at home.")
-            }
-            Section { PrivacyLink() }
         }
-        .navigationTitle("PDF-to-Job")
+        .background(Color.paper)
+        .navigationTitle("PDF-to-Job").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .principal) { Brand() } }
+    }
+}
+
+/// An ad as a sheet of paper on a yellow desk. Paper is white in the dark, too.
+private struct Example: View {
+    private let words = ["Linux", "backup", "Docker"]
+    private let yellow = Color(UIColor(rgb: 0xFFE53B))
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("★★★★★").tracking(1).accessibilityLabel("5 of 5 stars")
+                Text(marked("Linux System Administrator", words, marker: yellow)).font(.groteskHeavy(21))
+                Text("Northwind Hosting, Exampleville")
+                Text(marked("You run our Debian servers, look after backup and help colleagues with Docker.", words, marker: yellow))
+            }
+            .padding(20).frame(maxWidth: 420, alignment: .leading).background(.white)
+            .overlay(alignment: .top) { Color.onMarker.frame(height: 6) }
+            .shadow(color: .black.opacity(0.22), radius: 9, y: 5).rotationEffect(.degrees(-2)).frame(maxWidth: .infinity)
+            Text("Example with invented data").font(.grotesk(14, .footnote))
+        }
+        .foregroundStyle(Color.onMarker).padding(.horizontal, 24).padding(.top, 34).padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading).background(Color.marker)
     }
 }
 
@@ -48,12 +77,12 @@ struct WishesView: View {
     @State private var loaded = false
 
     var body: some View {
-        Form {
+        List {
             Section {
-                Button("Choose PDF", systemImage: "doc.text") { choosing = true }.disabled(busy)
+                Button("Choose PDF") { choosing = true }.buttonStyle(InkButton()).disabled(busy)
                 if !message.isEmpty { Text(message) }
             } footer: {
-                Text(Phone.privacy + " You can also fill in the fields yourself.")
+                Text(Phone.privacy + " You can also fill in the fields yourself.").small()
             }
             Section("Job title") {
                 TextField("For example Linux Administrator", text: $title).accessibilityIdentifier("title")
@@ -71,15 +100,15 @@ struct WishesView: View {
             } header: {
                 Text("Places nearby, one per line")
             } footer: {
-                Text("Optional. Ads from other places get at most 3 stars, except remote jobs.")
+                Text("Optional. Ads from other places get at most 3 stars, except remote jobs.").small()
             }
             Section {
-                Button("Find jobs", action: find).bold().disabled(busy || wishes.title.count < 3)
+                Button("Find jobs", action: find).buttonStyle(InkButton()).disabled(busy || wishes.title.count < 3)
             } footer: {
-                Text("The app asks job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia).")
+                Text("The app asks job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia).").small()
             }
         }
-        .navigationTitle("Your CV")
+        .desk().navigationTitle("Your CV").navigationBarTitleDisplayMode(.inline)
         .autocorrectionDisabled()
         .scrollDismissesKeyboard(.interactively)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.pdf]) { result in
@@ -154,16 +183,16 @@ struct PhoneSettings: View {
     @State private var message = ""
 
     var body: some View {
-        Form {
+        List {
             Section {
                 NavigationLink("Change your CV data") { WishesView() }
             } footer: {
-                Text("Ads that you have saved, rated or given a note stay in the list.")
+                Text("Ads that you have saved, rated or given a note stay in the list.").small()
             }
             Section {
                 NavigationLink("Companies") { CompaniesView() }
             } footer: {
-                Text("The app can also read the job boards of companies that you choose.")
+                Text("The app can also read the job boards of companies that you choose.").small()
             }
             NotificationSection(explanation: "The app looks for new ads about twice a day. iOS decides the exact time and may wait much longer if you rarely open the app.")
             Section {
@@ -173,11 +202,11 @@ struct PhoneSettings: View {
                 Button("Delete everything", role: .destructive) { asking = true }
                 if !message.isEmpty { Text(message) }
             } footer: {
-                Text("Deletes your CV data, all ads and your notes from this phone.")
+                Text("Deletes your CV data, all ads and your notes from this phone.").small()
             }
             Section { PrivacyLink() }
         }
-        .navigationTitle("Settings")
+        .desk().navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .confirmationDialog("Delete your CV data, all ads and your notes?", isPresented: $asking, titleVisibility: .visible) {
             Button("Delete everything now", role: .destructive, action: delete)

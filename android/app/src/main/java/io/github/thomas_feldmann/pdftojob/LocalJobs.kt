@@ -104,7 +104,7 @@ class LocalJobs(
         val facts = listOf(
             x.ad.company, x.ad.location, if (x.ad.remote && !x.ad.location.contains("remote", true)) "remote" else "",
             if (x.ad.posted.isEmpty()) "" else "posted ${x.ad.posted}",
-        ).filter { it.isNotBlank() }.joinToString(" · ")
+        ).filter { it.isNotBlank() }.joinToString(", ")
         Details(x.summary(), facts, x.ad.url, x.ad.text, x.rating.reasons, x.ownStars, x.note, emptyList())
     }
 

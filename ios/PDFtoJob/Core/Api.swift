@@ -32,10 +32,10 @@ struct Job: Decodable, Identifiable, Equatable, Sendable {
         closed = try c.decodeIfPresent(Int.self, forKey: .closed) == 1
     }
 
-    /// The small line next to the stars, for example "saved · +2 more · closed".
+    /// The small line below the company, for example "Saved, 2 more places, Closed".
     var tags: String {
-        [status == "new" ? nil : status, places > 1 ? "+\(places - 1) more" : nil, closed ? "closed" : nil, site.isEmpty ? nil : site]
-            .compactMap { $0 }.joined(separator: " · ")
+        [status == "new" ? nil : status.capitalized, places > 1 ? "\(places - 1) more place\(places > 2 ? "s" : "")" : nil, closed ? "Closed" : nil, site.isEmpty ? nil : "From \(site)"]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -88,7 +88,7 @@ struct Details: Decodable, Equatable, Sendable {
             job.company, job.location, remote ? "remote" : "",
             salary.isEmpty ? "" : salary.joined(separator: " to ") + " " + (try c.text(.currency)),
             posted.isEmpty ? "" : "posted \(posted)",
-        ].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " · ")
+        ].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: ", ")
     }
 }
 

@@ -5,6 +5,8 @@ struct PDFtoJobApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
 
+    init() { setUpBars() }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -67,6 +69,6 @@ struct RootView: View {
                 NavigationStack { StartView() }
             }
         }
-        .tint(.accentColor)
+        .tint(.ink).font(.grotesk(17)).foregroundStyle(Color.ink)
     }
 }

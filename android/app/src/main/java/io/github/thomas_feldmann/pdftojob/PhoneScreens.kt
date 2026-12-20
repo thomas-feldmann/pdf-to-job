@@ -7,24 +7,25 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +36,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -51,9 +56,7 @@ private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Rem
 /** A screen with a title bar and text that scrolls. */
 @Composable
 internal fun Sheet(title: String, back: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(title) }, navigationIcon = { if (back != null) TextButton(back) { Text("Back") } })
-    }) { inner ->
+    Scaffold(topBar = { Bar(title, back) }) { inner ->
         Column(
             Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
@@ -65,17 +68,44 @@ internal fun Sheet(title: String, back: (() -> Unit)?, content: @Composable Colu
 internal fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
 
 @Composable
-internal fun Small(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Small(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 
 @Composable
-fun WelcomeScreen(useCv: () -> Unit, useServer: () -> Unit) = Sheet("PDF-to-Job", null) {
-    Title("Find jobs that fit your CV")
-    Text("Choose the PDF of your CV. The app finds job ads for it and rates them with up to five stars.")
-    Button(useCv, Modifier.fillMaxWidth()) { Text("Use your CV") }
-    Small(PRIVACY)
-    Small(SOURCES)
-    Text("Do you run PDF-to-Job on your own computer or home server? Then the app can show the ads from there.", Modifier.padding(top = 18.dp))
-    OutlinedButton(useServer, Modifier.fillMaxWidth()) { Text("Connect to your own server") }
+fun WelcomeScreen(useCv: () -> Unit, useServer: () -> Unit) = Scaffold(topBar = { Bar("PDF-to-Job") }) { inner ->
+    Column(Modifier.padding(inner).verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(20.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("Choose your CV.\nSee the jobs that fit.", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+            Text("The app reads your job title and skills from the PDF, finds job ads and rates them with up to five stars.")
+            InkButton(useCv) { Text("Use your CV") }
+        }
+        Example()
+        Column(Modifier.padding(20.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Small(PRIVACY)
+            Small(SOURCES)
+            Text("Do you run PDF-to-Job on your own computer or home server? Then the app can show the ads from there.", Modifier.padding(top = 14.dp))
+            EdgeButton(useServer) { Text("Connect to your own server") }
+        }
+    }
+}
+
+/** An ad as a sheet of paper on a yellow desk. Paper is white in the dark, too. */
+@Composable
+private fun Example() {
+    val words = listOf("Linux", "backup", "Docker")
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(24.dp, 34.dp, 24.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+        Surface(Modifier.rotate(-2f), color = Color.White, contentColor = Ink, shadowElevation = 6.dp) {
+            Column {
+                Box(Modifier.fillMaxWidth().height(6.dp).background(Ink))
+                Column(Modifier.padding(20.dp, 16.dp, 20.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("★★★★★", Modifier.clearAndSetSemantics { contentDescription = "5 of 5 stars" })
+                    Text(marked("Linux System Administrator", words, Marker), style = MaterialTheme.typography.titleLarge)
+                    Text("Northwind Hosting, Exampleville")
+                    Text(marked("You run our Debian servers, look after backup and help colleagues with Docker.", words, Marker))
+                }
+            }
+        }
+        Text("Example with invented data", color = Ink, style = MaterialTheme.typography.bodySmall)
+    }
 }
 
 /** Choose a PDF and check what was found in it. With edit, only the fields are shown. */
@@ -120,9 +150,9 @@ fun CvScreen(current: Wishes?, edit: Boolean, back: () -> Unit, save: (Wishes) -
         Sheet("PDF-to-Job", back) {
             Title("Use your CV")
             Text("Choose the PDF of your CV. The app looks for your job titles and skills, and you can correct them before the search.")
-            Button(::pick, enabled = file == null) { Text("Choose PDF") }
+            InkButton(::pick, enabled = file == null) { Text("Choose PDF") }
             if (file != null) Text("Reading your CV…")
-            TextButton({ checking = true }, enabled = file == null) { Text("Fill in the fields without a PDF") }
+            LinkButton({ checking = true }, enabled = file == null, padding = PaddingValues(0.dp)) { Text("Fill in the fields without a PDF") }
             Small(PRIVACY)
         }
         return
@@ -137,7 +167,7 @@ fun CvScreen(current: Wishes?, edit: Boolean, back: () -> Unit, save: (Wishes) -
         Lines("Places nearby (optional)", "One per line. Ads from other places get at most 3 stars.", near) { near = it }
         Text("Country you want to work from")
         Choice(Countries.find { it.code == country }?.name ?: ALL, listOf("" to ALL) + Countries.map { it.code to it.name }) { country = it }
-        Button({
+        InkButton({
             val wishes = Wishes(title.oneLine(), titles.entries(), skills.entries(), near.entries(), country)
             if (wishes.title.size !in 3..100) message = "Please enter a job title with 3 to 100 letters."
             else if (listOf(wishes.titles, wishes.skills, wishes.near).any { it.size > 100 }) message = "Please enter at most 100 lines in each field."
@@ -180,26 +210,26 @@ fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, chooseP
     var asking by rememberSaveable { mutableStateOf(false) }
     Sheet("Settings", back) {
         Title("Your wishes")
-        wishes?.let { Text(listOf(it.title, count(it.titles.size, "earlier title"), count(it.skills.size, "skill"), count(it.near.size, "place"), Countries.find { c -> c.code == it.country }?.name ?: ALL).joinToString(" · ")) }
-        Button(change) { Text("Change your wishes") }
-        OutlinedButton(choosePdf) { Text("Choose another PDF") }
+        wishes?.let { Text(listOf(it.title, count(it.titles.size, "earlier title"), count(it.skills.size, "skill"), count(it.near.size, "place"), Countries.find { c -> c.code == it.country }?.name ?: ALL).joinToString(", ")) }
+        InkButton(change) { Text("Change your wishes") }
+        EdgeButton(choosePdf) { Text("Choose another PDF") }
         Text("Companies", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
         Text("The app can also read the job boards of companies that you choose.")
-        OutlinedButton(companies) { Text("Choose companies") }
+        EdgeButton(companies) { Text("Choose companies") }
         Messages(local = true)
         Text("Server", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
         Text("The app can also show the ads from your own PDF-to-Job server. The ads on this phone are kept.")
-        OutlinedButton(useServer) { Text("Connect to your own server") }
+        EdgeButton(useServer) { Text("Connect to your own server") }
         Text("Your data", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
         Text("$PRIVACY The app does not keep the PDF. It stores your wishes and the ads, and no backup contains them.")
-        OutlinedButton({ asking = true }) { Text("Delete everything") }
-        TextButton(licences) { Text("Licences") }
+        EdgeButton({ asking = true }) { Text("Delete everything") }
+        LinkButton(licences, padding = PaddingValues(0.dp)) { Text("Licences") }
     }
     if (asking) AlertDialog(
         { asking = false }, title = { Text("Delete everything?") },
         text = { Text("Your wishes, all ads, status, ratings and notes are deleted from this phone.") },
         confirmButton = {
-            TextButton({
+            LinkButton({
                 asking = false
                 scope.launch {
                     Notify.forget(context.applicationContext)
@@ -208,7 +238,7 @@ fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, chooseP
                 }
             }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton({ asking = false }) { Text("Cancel") } },
+        dismissButton = { LinkButton({ asking = false }) { Text("Cancel") } },
     )
 }
 

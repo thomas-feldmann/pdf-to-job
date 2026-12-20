@@ -2,6 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>SchibstedGrotesk-Regular.ttf</string>
+		<string>SchibstedGrotesk-SemiBold.ttf</string>
+		<string>SchibstedGrotesk-ExtraBold.ttf</string>
+	</array>
+	<!-- Flat bars and buttons as drawn by the app, without the glass of iOS 26. -->
+	<key>UIDesignRequiresCompatibility</key>
+	<true/>
 	<!-- Only the normal https of iOS is used. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

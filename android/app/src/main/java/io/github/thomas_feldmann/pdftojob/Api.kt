@@ -42,7 +42,7 @@ class Api(private val server: String) : Backend {
             if (o.optInt("remote") == 1 && !o.text("location").contains("remote", true)) "remote" else "",
             if (salary.isEmpty()) "" else "$salary ${o.text("currency")}",
             if (o.text("posted").isEmpty()) "" else "posted ${o.text("posted")}",
-        ).filter { it.isNotBlank() }.joinToString(" · ")
+        ).filter { it.isNotBlank() }.joinToString(", ")
         Details(
             job(o), facts, o.text("url"), o.text("text"), o.text("reasons").lines().filter { it.isNotBlank() },
             if (o.isNull("own_stars")) null else o.getInt("own_stars"), o.text("note"),

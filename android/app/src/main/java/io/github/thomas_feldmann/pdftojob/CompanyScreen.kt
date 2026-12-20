@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,17 +60,17 @@ fun CompanyScreen(jobs: LocalJobs, back: () -> Unit, search: () -> Unit) = Sheet
         supportingText = { Text("For example jobs.lever.co/company, or the page of the company that shows its jobs") },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { if (address.isNotBlank()) add() },
     )
-    Button({ add() }, enabled = !busy && address.isNotBlank()) { Text(if (busy) "Please wait…" else "Add company") }
+    InkButton({ add() }, enabled = !busy && address.isNotBlank()) { Text(if (busy) "Please wait…" else "Add company") }
     if (message.isNotEmpty()) Text(message, color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     if (companies.isNotEmpty()) {
         Title("Your companies")
         companies.forEach { company ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(company.name, Modifier.weight(1f))
-                TextButton({ run { jobs.removeCompany(company); "${company.name} was removed. Ads that you saved, rated or gave a note stay." } }, enabled = !busy) { Text("Remove") }
+                LinkButton({ run { jobs.removeCompany(company); "${company.name} was removed. Ads that you saved, rated or gave a note stay." } }, enabled = !busy) { Text("Remove") }
             }
         }
-        Button(search, enabled = !busy) { Text("Find jobs") }
+        InkButton(search, enabled = !busy) { Text("Find jobs") }
     }
     Small("You see the ads that fit your job titles. It works with the job boards of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday. " +
         "The phone asks them directly. Only Workday gets your job title, to search for it.")

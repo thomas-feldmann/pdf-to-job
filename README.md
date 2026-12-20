@@ -57,9 +57,9 @@ PDF-to-Job shows your CV in eight designs right after the upload. Click one to u
 
 [![Video: the Android app explained in two minutes, with sound](docs/android-video.png)](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)
 
-**[Watch the video](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data.
+**[Watch the video](https://thomas-feldmann.github.io/pdf-to-job/android-app.mp4)** (2 minutes, spoken in English, with the text on the screen). It shows every step with invented demo data, still in the look of version 1.3.
 
-**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 3.4 MB)
+**[Download PDF-to-Job.apk](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.apk)** (Android 8 or newer, about 3.6 MB)
 
 Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store. Then choose one of two ways:
 
@@ -76,7 +76,7 @@ Both ways have search, filters, status, rating, note, notifications about new ad
 
 **Notifications:** Without a server, the app looks for new ads about twice a day. With a server, the app asks your server every three hours, as long as it can reach it. No push service and no other company is involved. Android decides the exact moment and may wait longer to save battery. The server must read the job boards itself, for example with a daily `python3 -m pdftojob fetch`.
 
-The app has no ads and no tracking. Without a server, it stores the job title, skills, places, ads and notes on the phone, and **Delete everything** in the settings removes them. With a server, it stores only its address and your choice for notifications. Reading PDF files uses [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0). The source code of the app is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
+The app has no ads and no tracking. Without a server, it stores the job title, skills, places, ads and notes on the phone, and **Delete everything** in the settings removes them. With a server, it stores only its address and your choice for notifications. Reading PDF files uses [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0), and the typeface is [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) (SIL Open Font License). The source code of the app is in [`android`](android). Every release is signed with the same key, SHA-256 `cd4c6281 27162c58 081abd91 8c90070d e659cf6c ef7e37a1 cafe849f 01ae2a9f`.
 
 ## iPhone app
 
@@ -89,7 +89,7 @@ The iPhone app can do the same as the Android app, with or without a server. It 
 
 **Install the finished app:**
 
-**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.5 MB)
+**[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.8 MB)
 
 The file has no signature yet. A program on your computer, for example [Sideloadly](https://sideloadly.io/) or [AltStore Classic](https://faq.altstore.io/), signs it with your own Apple account and installs it. These programs are made by others and ask for your Apple account.
 

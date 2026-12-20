@@ -8,15 +8,15 @@ struct CompaniesView: View {
     @State private var busy = false
 
     var body: some View {
-        Form {
+        List {
             Section {
                 TextField("Address of the careers page", text: $address)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .submitLabel(.done).onSubmit(add).accessibilityIdentifier("company")
-                Button(busy ? "Please wait…" : "Add company", action: add).disabled(busy || address.stripped.isEmpty)
+                Button(busy ? "Please wait…" : "Add company", action: add).buttonStyle(InkButton()).disabled(busy || address.stripped.isEmpty)
                 if !message.isEmpty { Text(message) }
             } footer: {
-                Text("For example jobs.lever.co/company, or the page of the company that shows its jobs.")
+                Text("For example jobs.lever.co/company, or the page of the company that shows its jobs.").small()
             }
             if !companies.isEmpty {
                 Section("Your companies") {
@@ -29,14 +29,14 @@ struct CompaniesView: View {
                         }
                     }
                 }
-                Section { Button("Find jobs", action: find).bold() }
+                Section { Button("Find jobs", action: find).buttonStyle(InkButton()) }
             }
             Section {} footer: {
-                Text("You see the ads that fit your job titles. It works with the job boards of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday. The phone asks them directly. Only Workday gets your job title, to search for it.")
+                Text("You see the ads that fit your job titles. It works with the job boards of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday. The phone asks them directly. Only Workday gets your job title, to search for it.").small()
             }
         }
         .disabled(busy)
-        .navigationTitle("Companies")
+        .desk().navigationTitle("Companies").navigationBarTitleDisplayMode(.inline)
         .task { companies = await Phone.jobs.companies }
     }
 
