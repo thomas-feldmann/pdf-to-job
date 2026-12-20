@@ -27,7 +27,7 @@ function save() {
     try {
       await api("/api/cv", { job: job && Number(job), cv });
       if (!unsaved) state.textContent = "Saved";
-      if (job) document.getElementById("general").hidden = false;
+      if (job) showWhich(true);
     } catch (e) {
       unsaved = true;
       state.textContent = `Not saved: ${e.message}`;
@@ -503,12 +503,16 @@ document.getElementById("general").addEventListener("click", async () => {
 });
 addEventListener("resize", () => { if (cv) fit(); });
 
+function showWhich(adapted) {
+  document.getElementById("general").hidden = !adapted;
+  document.getElementById("which").textContent = !ad ? "General version"
+    : `For: ${ad.title}, ${ad.company}` + (adapted ? "" : " (same as your general CV until you change something)");
+}
+
 async function start() {
   const data = await api("/api/cv" + (job ? `?job=${encodeURIComponent(job)}` : ""));
   ({ cv, ad } = data);
-  document.getElementById("general").hidden = !data.adapted;
-  document.getElementById("which").textContent = !ad ? "General version"
-    : `For: ${ad.title}, ${ad.company}` + (data.adapted ? "" : " (same as your general CV until you change something)");
+  showWhich(data.adapted);
   // Browsers suggest the page title as the name of the PDF file.
   document.title = ["CV", cv.name, ad && ad.company].filter(Boolean).join(" ");
   state.textContent = "";
