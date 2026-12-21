@@ -103,6 +103,9 @@ summary { cursor: pointer; }
 .page[data-columns=one] .head { display: flex; gap: 8mm; justify-content: space-between; }
 .page[data-columns=one] img { width: 30mm; height: 38mm; flex: none; }
 .page[data-columns=one] .contact { display: flex; flex-wrap: wrap; gap: 0 1.2em; margin-top: .5em; }
+.page .sub { margin-bottom: .4em; break-inside: avoid; }
+.page .sub h3 { font-size: 1em; font-weight: 700; margin: 0; }
+.page .sub p { margin: 0; }
 .page[data-columns=one] .list ul { display: flex; flex-wrap: wrap; gap: .1em 1.4em; }
 /* A coloured header on the first page. The rest of the page takes what is left. */
 .page[data-layout=band] { display: flex; flex-direction: column; }

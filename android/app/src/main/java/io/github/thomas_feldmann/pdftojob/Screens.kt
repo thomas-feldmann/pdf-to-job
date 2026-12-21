@@ -95,7 +95,7 @@ fun ServerScreen(current: String, first: Boolean, cancel: () -> Unit, withoutSer
     }
     Scaffold(topBar = { Bar("PDF-to-Job") }) { inner ->
         Column(
-            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).readable().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(if (first) "Connect to your server" else "Server", style = MaterialTheme.typography.headlineSmall)
@@ -128,6 +128,11 @@ fun Messages(local: Boolean) {
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var asked by rememberSaveable { mutableIntStateOf(0) }
+    var testing by rememberSaveable { mutableStateOf(false) } // The permission was asked for the test message.
+    fun test() {
+        message = if (Notify.test(context.applicationContext)) "The test notification was sent."
+        else "Android does not allow notifications for this app. You can change this in the Android settings."
+    }
     fun choose(value: Int) {
         scope.launch {
             message = try {
@@ -135,17 +140,22 @@ fun Messages(local: Boolean) {
                 stars = value
                 if (value == 0) "Notifications are off." else "Saved. New ads are reported from now on."
             } catch (e: ApiError) {
-                "Not saved. ${e.message}"
+                "Not saved." + " ${e.message}"
             }
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) choose(asked) else message = "Android does not allow notifications for this app. You can change this in the Android settings."
+        if (testing) {
+            testing = false
+            test()
+        } else if (granted) choose(asked)
+        else message = "Android does not allow notifications for this app. You can change this in the Android settings."
     }
     Text("Notifications", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
     Text(if (local) "The app searches by itself about twice a day and reports new ads. Android decides the exact moment."
     else "The app asks your server every three hours for new ads, as long as it can reach it. The server itself must read the job boards regularly.")
-    Choice(if (stars == 0) "Off" else "New ads: $stars stars and up", listOf(0 to "Off", 3 to "3 stars and up", 4 to "4 stars and up", 5 to "5 stars")) {
+    val off = "Off"
+    Choice(if (stars == 0) off else "New ads: " + ratingName(stars), listOf(0 to off) + (3..5).map { it to ratingName(it) }) {
         asked = it
         if (it == 0 || Notify.allowed(context)) choose(it)
         else if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -158,13 +168,20 @@ fun Messages(local: Boolean) {
             message = try {
                 val count = Notify.check(context.applicationContext)
                 if (!Notify.allowed(context)) "Android does not allow notifications for this app."
-                else if (count == 0) "No new ads." else "Reported: $count"
+                else if (count == 0) "No new ads." else "Reported: " + count
             } catch (e: ApiError) {
                 e.message ?: ""
             }
             busy = false
         }
     }, enabled = !busy) { Text("Check now") }
+    EdgeButton({
+        if (Notify.allowed(context)) test()
+        else if (Build.VERSION.SDK_INT >= 33) {
+            testing = true
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else message = "Notifications for this app are turned off in the Android settings."
+    }) { Text("Send a test notification") }
     if (message.isNotEmpty()) Text(message)
 }
 
@@ -198,8 +215,9 @@ fun ListScreen(api: Backend, changes: Int, openSettings: () -> Unit, open: (Long
             while (fetching) {
                 val s = api.fetchState()
                 progress = if (s.total == 0 && api.local) "" // The app was closed during the search.
-                else if (s.running) "Reading job boards… ${s.done + s.errors.size} of ${s.total} done."
-                else "Finished: ${s.done} of ${s.total} sources read." + if (s.errors.isEmpty()) "" else " Problems: ${s.errors.joinToString("; ")}"
+                else if (s.running) "Reading job sites… ${s.done + s.errors.size} of ${s.total} done."
+                else "Finished: ${s.done} of ${s.total} sources read." +
+                    if (s.errors.isEmpty()) "" else " Problems: " + s.errors.joinToString("; ")
                 reload++
                 if (s.running) delay(2_000) else fetching = false
             }
@@ -229,7 +247,7 @@ fun ListScreen(api: Backend, changes: Int, openSettings: () -> Unit, open: (Long
                     Text(progress, Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(16.dp, 10.dp), color = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
                 item("filter") {
-                    Column(Modifier.padding(16.dp, 14.dp, 16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.readable().padding(16.dp, 14.dp, 16.dp, 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         val paper = MaterialTheme.colorScheme.surface
                         OutlinedTextField(
                             search, { search = it }, Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search title, company, text") },
@@ -237,18 +255,24 @@ fun ListScreen(api: Backend, changes: Int, openSettings: () -> Unit, open: (Long
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Choice(ratingName(stars), (0..5).map { it to ratingName(it) }) { stars = it }
-                            Choice(status.ifEmpty { "Any status" }, (listOf("") + Statuses).map { it to it.ifEmpty { "Any status" } }) { status = it }
+                            val any = "Any status"
+                            Choice(if (status.isEmpty()) any else status, (listOf("") + Statuses).map { it to it.ifEmpty { any } }) { status = it }
                         }
-                        val count = jobs?.size
+                        val shown = jobs?.size
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                error.ifEmpty { if (count == null) "Loading…" else if (count == 1) "1 ad" else "$count ads" }, Modifier.weight(1f),
+                                error.ifEmpty { if (shown == null) "Loading…" else count(shown, "ad", "ads") }, Modifier.weight(1f),
                                 color = if (error.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                             )
                             InkButton(::fetch, enabled = !fetching) { Text("Look for new ads") }
                         }
-                        if (api.local && count == 0 && !fetching && error.isEmpty() && search.isEmpty() && stars == 0 && status.isEmpty())
+                        val filtered = search.isNotEmpty() || stars > 0 || status.isNotEmpty()
+                        if (api.local && shown == 0 && !fetching && error.isEmpty() && !filtered)
                             Text("Tap \"Look for new ads\" to search again, or change your job title in the settings.")
+                        if (shown == 0 && error.isEmpty() && filtered) {
+                            Text(emptyFilter(search.trim(), stars, status))
+                            EdgeButton({ search = ""; stars = 0; status = "" }) { Text("Reset filter") }
+                        }
                     }
                 }
                 items(jobs.orEmpty(), key = { it.id }) { job -> JobRow(job) { open(job.id) } }
@@ -264,10 +288,20 @@ private fun ratingName(stars: Int) = when (stars) {
     else -> "$stars stars and up"
 }
 
+/** Why the list is empty, such as "No ad with 5 stars. Loosen the filter?" */
+private fun emptyFilter(search: String, stars: Int, status: String): String {
+    val parts = listOfNotNull(
+        when (stars) { 0 -> null; 5 -> "with 5 stars"; 1 -> "with 1 star or more"; else -> "with $stars stars or more" },
+        status.takeIf { it.isNotEmpty() }?.let { "with status \"$it\"" },
+        search.takeIf { it.isNotEmpty() }?.let { "containing \"$it\"" },
+    )
+    return "No ad " + parts.joinToString(" and ") + ". Loosen the filter?"
+}
+
 @Composable
 private fun JobRow(job: Job, open: () -> Unit) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)) {
+    Column(Modifier.readable().clickable(role = Role.Button, onClick = open)) {
         HorizontalDivider()
         Column(Modifier.padding(16.dp, 13.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -276,7 +310,8 @@ private fun JobRow(job: Job, open: () -> Unit) {
             }
             Text(listOf(job.company, job.location).filter { it.isNotBlank() }.joinToString(", "), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val more = listOfNotNull(
-                job.status.takeIf { it != "new" }?.replaceFirstChar { it.uppercase() }, "${job.places - 1} more places".takeIf { job.places > 2 }, "1 more place".takeIf { job.places == 2 },
+                job.status.takeIf { it != "new" }?.let { it.replaceFirstChar { c -> c.uppercase() } },
+                count(job.places - 1, "more place", "more places").takeIf { job.places > 1 },
                 "Closed".takeIf { job.closed }, "From ${job.site}".takeIf { job.site.isNotEmpty() },
             )
             if (more.isNotEmpty()) Text(more.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = grey)
@@ -323,7 +358,7 @@ fun DetailScreen(api: Backend, id: Long, close: () -> Unit, show: (Long) -> Unit
                 load()
                 if (done.isNotEmpty()) hint(done)
             } catch (e: ApiError) {
-                hint("Not saved. ${e.message}")
+                hint("Not saved." + " ${e.message}")
             }
         }
     }
@@ -332,7 +367,7 @@ fun DetailScreen(api: Backend, id: Long, close: () -> Unit, show: (Long) -> Unit
         snackbarHost = { SnackbarHost(hints, Modifier.imePadding()) }) { inner ->
         androidx.compose.runtime.key(id) {
             Column(
-                Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp, 22.dp),
+                Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).readable().padding(20.dp, 22.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (message.isNotEmpty()) Text(message)
@@ -365,7 +400,7 @@ private fun ColumnScope.AdPage(d: Details, cvPage: String?, show: (Long) -> Unit
         }
         if (cvPage != null) EdgeButton({ page(cvPage) }) { Text("CV for this job") }
     }
-    if (d.job.site.isNotEmpty() && d.url.isNotEmpty()) LinkButton({ page(d.url) }, padding = PaddingValues(0.dp)) { Text("Source: ${d.job.site}", color = MaterialTheme.colorScheme.tertiary) }
+    if (d.job.site.isNotEmpty() && d.url.isNotEmpty()) LinkButton({ page(d.url) }, padding = PaddingValues(0.dp)) { Text("Source: " + d.job.site, color = MaterialTheme.colorScheme.tertiary) }
     HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurface)
     Heading("Why this rating?")
     Stars(d.job.stars)
@@ -376,7 +411,8 @@ private fun ColumnScope.AdPage(d: Details, cvPage: String?, show: (Long) -> Unit
     Heading("Your notes")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Choice("Status: ${d.job.status}", Statuses.map { it to it }) { save("status", it, "") }
-        Choice("Your rating: ${d.ownStars ?: "automatic"}", (listOf<Int?>(null) + (0..5)).map { it to (it?.toString() ?: "automatic") }) { save("own_stars", it, "") }
+        val automatic = "automatic"
+        Choice("Your rating: " + (d.ownStars?.toString() ?: automatic), (listOf<Int?>(null) + (0..5)).map { it to (it?.toString() ?: automatic) }) { save("own_stars", it, "") }
     }
     OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Your note") }, minLines = 2)
     if (note != d.note) InkButton({ save("note", note, "Note saved.") }) { Text("Save note") }

@@ -117,6 +117,34 @@ function itemRow(item, list, index) {
   return el("div", { className: "row" }, shown(item), input, hit, ...arrange(list, index, "item"));
 }
 
+const lastGroup = (list) => list.items.at(-1)?.group || "";
+
+// Items of a list, each group under its own name. Renaming a group renames it for all its items.
+function listRows(list) {
+  const rows = [];
+  let into = rows; // Items of a group go into its block.
+  for (const [n, item] of list.items.entries()) {
+    const group = item.group || "";
+    if (n === 0 || (list.items[n - 1].group || "") !== group) into = rows;
+    if (group && (n === 0 || (list.items[n - 1].group || "") !== group)) {
+      const name = el("input", { value: group, className: "group-name" });
+      name.setAttribute("aria-label", "Group");
+      name.addEventListener("change", () => {
+        for (let k = n; k < list.items.length && (list.items[k].group || "") === group; k++) {
+          if (name.value.trim()) list.items[k].group = name.value.trim(); else delete list.items[k].group;
+        }
+        build();
+        changed();
+      });
+      const block = el("div", { className: "subgroup" }, el("label", {}, "Group", name));
+      rows.push(block);
+      into = { push: (node) => block.append(node) };
+    }
+    into.push(itemRow(item, list.items, n));
+  }
+  return rows;
+}
+
 let byHand = false;
 const isEmpty = (data) => !["name", "headline", "contact", "summary", "photo"].some((key) => data[key]) && !data.sections.some((s) => s.entries.length)
   && !data.lists.some((l) => l.items.length);
@@ -173,8 +201,9 @@ function build() {
       }), ...arrange(cv.sections, i, "section"))));
   }
   for (const [i, list] of cv.lists.entries()) {
-    parts.push(box(list.heading || "List", bind(list, "heading", "Heading"), ...list.items.map((e, n) => itemRow(e, list.items, n)),
-      el("div", { className: "row" }, adder("Add item", list.items, () => ({ text: "", show: true })), ...arrange(cv.lists, i, "list"))));
+    parts.push(box(list.heading || "List", bind(list, "heading", "Heading"), ...listRows(list),
+      el("div", { className: "row" }, adder("Add item", list.items, () => ({ text: "", show: true, ...(lastGroup(list) ? { group: lastGroup(list) } : {}) })),
+        adder("Add group", list.items, () => ({ text: "", show: true, group: "New group" })), ...arrange(cv.lists, i, "list"))));
   }
   parts.push(el("div", { className: "row" }, adder("Add section", cv.sections, () => ({ heading: "New section", entries: [] })),
     adder("Add list", cv.lists, () => ({ heading: "New list", items: [] }))));
@@ -245,7 +274,10 @@ function checkBox(box, message) {
   const lines = (node) => node.value.split("\n").map((w) => w.trim()).filter(Boolean);
   const title = el("input", { value: draft.title, id: "job-title" });
   const others = area(draft.titles.filter((t) => t !== draft.title));
-  const skills = area(draft.skills);
+  // One line per group, such as "Storage: RAID / mdadm, LVM, iSCSI". The search gets every skill on its own.
+  const skills = area((draft.skill_groups || [["", draft.skills]]).flatMap(([g, list]) => (g ? [`${g}: ${list.join(", ")}`] : list)));
+  const skillList = () => lines(skills).flatMap((line) => line.replace(/^[^:,()]{1,60}:\s*/, "").split(/,(?![^(]*\))/))
+    .map((w) => w.trim()).filter(Boolean);
   const near = area(draft.near);
   const everywhere = el("option", { value: "", textContent: "All countries" });
   const country = el("select", {}, everywhere, ...draft.countries.map(([code, text]) => el("option", { value: code, textContent: text })));
@@ -259,7 +291,7 @@ function checkBox(box, message) {
       clearTimeout(timer);
       unsaved = false;
       await saving;
-      await api("/api/cv/use", { cv: draft.cv, title: title.value, titles: lines(others), skills: lines(skills), near: lines(near),
+      await api("/api/cv/use", { cv: draft.cv, title: title.value, titles: lines(others), skills: skillList(), near: lines(near),
         search: search.checked, country: country.value });
       const status = await api("/api/fetch");
       if (!status.demo) await api("/api/fetch", {});
@@ -270,9 +302,9 @@ function checkBox(box, message) {
     }
   });
   const count = draft.cv.sections.reduce((n, s) => n + s.entries.length, 0);
-  return box("Please check what was found", el("p", { textContent: `Found ${count} entries and ${draft.skills.length} skills. Programs misread some layouts, so correct what is wrong.` }),
+  return box("Please check what was found", el("p", { textContent: `Found ${count} entries and ${draft.skills.length} skills${(draft.skill_groups || []).filter(([g]) => g).length ? ` in ${draft.skill_groups.filter(([g]) => g).length} groups` : ""}. Programs misread some layouts, so correct what is wrong.` }),
     el("label", {}, "Current job title. Jobs with exactly this title come first", title),
-    el("label", {}, "Earlier job titles, one per line", others), el("label", {}, "Skills, one per line", skills),
+    el("label", {}, "Earlier job titles, one per line", others), el("label", {}, "Skills, one group per line, such as \"Storage: RAID, LVM\"", skills),
     el("label", {}, "Places you can reach, one per line. Leave empty for everywhere", near),
     el("label", {}, "Country you want to work from", country),
     el("label", { className: "check" }, search, "Search for this title on job sites"),
@@ -373,8 +405,17 @@ function blocks(data) {
   for (const list of data.lists) {
     const items = list.items.filter((i) => i.show && i.text.trim());
     if (!items.length) continue;
-    (simple ? main : side).push(el("div", { className: "part list" }, el("h2", { textContent: list.heading }),
-      el("ul", {}, ...items.map((i) => el("li", { textContent: i.text })))));
+    // Items with a group are shown as "Storage" and below it "RAID · LVM · iSCSI".
+    const groups = [];
+    for (const item of items) {
+      const group = item.group || "";
+      if (!groups.length || groups.at(-1).name !== group) groups.push({ name: group, items: [] });
+      groups.at(-1).items.push(item.text);
+    }
+    const body = groups.map((g) => (g.name
+      ? el("div", { className: "sub" }, el("h3", { textContent: g.name }), el("p", { textContent: g.items.join(" · ") }))
+      : el("ul", {}, ...g.items.map((t) => el("li", { textContent: t })))));
+    (simple ? main : side).push(el("div", { className: "part list" }, el("h2", { textContent: list.heading }), ...body));
   }
   return { main, side, band };
 }

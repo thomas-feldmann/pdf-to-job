@@ -44,6 +44,9 @@ class CompanyBoardsTest {
         val quick = readBoard(board, title, get, post, {}, quick = true) { false }
         assertEquals(board.type, board.name, quick.name.ifEmpty { board.board })
         assertTrue(board.type, quick.total > 0)
+        // The first look counts the ads that fit, if it sees all titles.
+        val counted = readBoard(board, title, get, post, {}, quick = true) { words.find(it) != null }
+        if (counted.fit != null) assertEquals(board.type, ads.size, counted.fit)
     }
 
     @Test fun companiesOnThePhone() = runBlocking {
@@ -63,6 +66,8 @@ class CompanyBoardsTest {
 
         jobs = phone() // The app was restarted.
         assertEquals(listOf("workable", "ashby"), jobs.companies().map { it.type })
+        assertEquals(2, jobs.counts().getValue("workable:acme:").total)
+        assertTrue(jobs.counts().getValue("workable:acme:").fit != null)
         assertEquals(emptyList<String>(), jobs.search())
         val first = jobs.jobs("", 0, "")
         assertEquals(4, first.size)

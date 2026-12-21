@@ -87,16 +87,23 @@ object Notify {
         return found.size
     }
 
-    @SuppressLint("MissingPermission") // check() asks allowed() first.
-    private fun show(context: Context, jobs: List<Job>) {
+    /** Shows an invented ad at once, so that the user sees how a message looks. Returns false if Android does not allow it. */
+    fun test(context: Context): Boolean {
+        if (!allowed(context)) return false
+        show(context, listOf(Job(0, "Linux System Administrator (example)", "Northwind Hosting", "Exampleville", 5, "new", false, 1)), test = true)
+        return true
+    }
+
+    @SuppressLint("MissingPermission") // check() and test() ask allowed() first.
+    private fun show(context: Context, jobs: List<Job>, test: Boolean = false) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "New ads", NotificationManager.IMPORTANCE_DEFAULT))
         val first = jobs.first()
         val one = jobs.size == 1
         // The number makes the intents different. Otherwise Android would reuse the ad of an older message.
-        val number = first.id.toInt()
+        val number = if (test) Int.MAX_VALUE else first.id.toInt()
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(EXTRA_JOB, if (one) first.id else SHOW_LIST)
+            .putExtra(EXTRA_JOB, if (one && !test) first.id else SHOW_LIST)
         val lines = Notification.InboxStyle()
         jobs.take(6).forEach { lines.addLine("${"★".repeat(it.stars)} ${it.title}, ${it.company}") }
         val message = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.icon_line).setAutoCancel(true)

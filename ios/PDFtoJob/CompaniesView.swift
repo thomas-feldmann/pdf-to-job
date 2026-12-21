@@ -43,9 +43,9 @@ struct CompaniesView: View {
     private func add() {
         guard !address.stripped.isEmpty else { return }
         run {
-            let (company, ads) = try await Phone.jobs.addCompany(address)
+            let (company, ads, fitting) = try await Phone.jobs.addCompany(address)
             address = ""
-            return "\(company.name) was added. It has \(ads == 1 ? "1 ad" : "\(ads) ads") at the moment."
+            return added(company.name, ads, fitting)
         }
     }
 
@@ -62,6 +62,20 @@ struct CompaniesView: View {
             Navigation.shared.startAgain()
             return ""
         }
+    }
+
+    /// "Acme was added. 12 ads, 3 of them fit your job title." and a hint if none fits.
+    private func added(_ name: String, _ ads: Int, _ fitting: Int?) -> String {
+        var text = "\(name) was added."
+        if let fitting {
+            text += " " + (ads == 1 ? "1 ad, \(fitting) of them fit your job title." : "\(ads) ads, \(fitting) of them fit your job title.")
+            if fitting == 0, ads > 0 {
+                text += " Ads in another language need your job title in that language, too, for example as an earlier job title."
+            }
+        } else {
+            text += " " + (ads == 1 ? "1 ad" : "\(ads) ads") + "."
+        }
+        return text
     }
 
     private func run(_ action: @escaping () async throws -> String) {

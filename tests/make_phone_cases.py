@@ -66,6 +66,33 @@ Deutsch, Englisch
 """,
     "sidebar": "Alex Sample\nDevOps Engineer\nExperience\n2022 - present DevOps Engineer at Paper Boat Games\nBuild pipelines in 2023 with 5 people.\n"
                "Career History\nDeveloper, Quartz Analytics | Jan 2019 - Dec 2021\n\n\f\nAlex\nSkills\nPython • Kubernetes • Terraform\nInterests\nMusic, Hiking",
+    # Headings with their first line, as in "Kenntnisse: Linux, Debian". Inside an entry such a line stays text.
+    "inline_headings": """Max Beispiel - Lebenslauf
+
+Linux Systemadministrator
+
+Kenntnisse: Linux, Debian, Ubuntu, Bash,
+Ansible, Git
+
+Berufserfahrung:
+2018 - 2025 Systemadministrator, Beispiel GmbH, Berlin
+Tools: Puppet, Nagios
+Skills: Perl, Cobol
+2015 - 2018 Techniker, Muster AG
+
+Ausbildung: Fachinformatiker für Systemintegration
+
+Sprachen: Deutsch, Englisch
+Technical skills: Docker; Proxmox
+""",
+    # Skills in groups, in four layouts, with a quote, broken words and attachments after them.
+    "grouped_skills": "Kim Muster\n# Kenntnisse\nBetriebssysteme\nLinux | Debian\nWindows\nStorage\nRAID | LVM\nNetzwerk\nVPN | SSH\nFernwartung\n"
+                      "Skills\nOperating systems: Linux, Windows\nStorage: RAID, Hyper-\nV\nKenntnisse\nServer | Docker, Docker Compose\n"
+                      "Netzwerk | VPN, DNS\nAus eigenen Projekten nginx, Git\nSkills\nSystems | Linux | Windows\nStorage | RAID | LVM\n"
+                      "Own projects nginx | Git\n„A quote from a letter.“\nA t t a c h m e n t s\nReference letter",
+    # A year at the end of a line is no postal code of the word below it.
+    "year_at_line_end": "Kim Muster\nSupport seit 2025\nAdresse\nMusterweg 1\n12345 Musterstadt\nExperience\nTechnician 2020 - 2025",
+    "plain_skills": "Skills\nPython | Java | Go\nDocker | Kubernetes | Helm\nLinux\nWindows, macOS",
     "without_jobs": "Jo Nobody\nCook\nI like to cook and I am looking for a job in a kitchen.\nSkills\nCooking, Baking",
     "empty": "",
 }
@@ -102,7 +129,12 @@ RATINGS = [(WISH, {**JOB, **job}) for job in (
      {**JOB, "title": "IT-Systemadministrator", "location": "Berlin"}),
     ({"title": "Fachinformatiker-Systemintegration", "titles": ["IT-Techniker"], "skills": [], "near": ["Düsseldorf"]},
      {**JOB, "title": "Fachinformatiker Systemintegration", "location": "DÜSSELDORF"}),
-    ({"title": "Cook", "titles": [], "skills": ["Baking"], "near": ["Bonn"]}, {**JOB, "title": "COOK", "text": "baking", "location": "Bonn"})]
+    ({"title": "Cook", "titles": [], "skills": ["Baking"], "near": ["Bonn"]}, {**JOB, "title": "COOK", "text": "baking", "location": "Bonn"}),
+    # German titles also fit ads in English.
+    ({"title": "Linux Systemadministratorin", "titles": [], "skills": [], "near": []},
+     {**JOB, "title": "Senior Linux System Administrator", "location": "Remote", "remote": 1}),
+    ({"title": "Fachinformatiker für Systemintegration", "titles": [], "skills": [], "near": []},
+     {**JOB, "title": "System Administrator (Windows)", "location": ""})]
 
 def himalaya(number, title, **more):
     page = f"https://himalayas.app/companies/acme/jobs/{number}"
@@ -116,7 +148,7 @@ ITEM = "<item><title>{}</title><link>{}</link><pubDate>{}</pubDate><description>
 ANSWERS = {
     f"https://himalayas.app/jobs/api/search?q={SEARCH}&country=DE&page=1": {"totalCount": 21, "jobs": [
         himalaya("linux-1", "Linux Administrator (m/w/d)", locationRestrictions=["Germany", "Austria"]),
-        himalaya("linux-2", "Linux Administrator", locationRestrictions=list("ABCDEFG")), himalaya("linux-3", "Linux Administrator old", expiryDate=1),
+        himalaya("linux-2", "Linux Administrator", locationRestrictions=list("ABCDEFG"), companyName="Yamaha&amp;#x9;"), himalaya("linux-3", "Linux Administrator old", expiryDate=1),
         himalaya("cook", "Cook")]},
     f"https://himalayas.app/jobs/api/search?q={SEARCH}&country=DE&page=2": {"totalCount": 21, "jobs": [himalaya("linux-4", "Linux Administrator II", companyName=None)]},
     f"https://jobicy.com/api/jobs?count=100&tag={SEARCH}&geo=germany": {"success": True, "jobs": [
@@ -181,7 +213,7 @@ def layout_text(pages):
 
 def read_cv(text):
     found = cvimport.parse(text)
-    return {"title": found["title"], "titles": found["titles"], "skills": found["skills"]}
+    return {"title": found["title"], "titles": found["titles"], "skills": found["skills"], "near": found["near"]}
 
 
 def rate(wish, job):
@@ -204,6 +236,8 @@ def make():
         "ratings": [rate(*case) for case in RATINGS],
         "places": [{"location": p, "country": c, "open": countries.is_open(p, c)} for p in PLACES for c in ("", "DE", "US", "GB", "CR", "CH", "IN", "PG")],
         "sites": {c: [s["type"] for s in sources.site_searches(TITLE, c)] for c in ("", "DE", "SE", "US", "CH", "ES")},
+        # What each site is asked for: Himalayas and Jobicy get the English words of a German title.
+        "queries": {t: {s["type"]: s.get("search", "") for s in sources.site_searches(t)} for t in (TITLE, "Linux Systemadministratorin", "Koch")},
         "search": {"title": TITLE, "wanted": WORDS, "country": COUNTRY, "answers": ANSWERS, "found": found},
     }
 

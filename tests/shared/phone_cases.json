@@ -14,6 +14,9 @@
     "Docker",
     "Ansible",
     "Bash"
+   ],
+   "near": [
+    "Exampleville"
    ]
   },
   {
@@ -29,6 +32,9 @@
     "Windows 11",
     "PowerShell",
     "Git"
+   ],
+   "near": [
+    "Musterstadt"
    ]
   },
   {
@@ -44,7 +50,93 @@
     "Python",
     "Kubernetes",
     "Terraform"
+   ],
+   "near": []
+  },
+  {
+   "name": "inline_headings",
+   "text": "Max Beispiel - Lebenslauf\n\nLinux Systemadministrator\n\nKenntnisse: Linux, Debian, Ubuntu, Bash,\nAnsible, Git\n\nBerufserfahrung:\n2018 - 2025 Systemadministrator, Beispiel GmbH, Berlin\nTools: Puppet, Nagios\nSkills: Perl, Cobol\n2015 - 2018 Techniker, Muster AG\n\nAusbildung: Fachinformatiker für Systemintegration\n\nSprachen: Deutsch, Englisch\nTechnical skills: Docker; Proxmox\n",
+   "title": "Systemadministrator",
+   "titles": [
+    "Systemadministrator",
+    "Techniker"
+   ],
+   "skills": [
+    "Linux",
+    "Debian",
+    "Ubuntu",
+    "Bash",
+    "Ansible",
+    "Git",
+    "Docker",
+    "Proxmox"
+   ],
+   "near": [
+    "Berlin"
    ]
+  },
+  {
+   "name": "grouped_skills",
+   "text": "Kim Muster\n# Kenntnisse\nBetriebssysteme\nLinux | Debian\nWindows\nStorage\nRAID | LVM\nNetzwerk\nVPN | SSH\nFernwartung\nSkills\nOperating systems: Linux, Windows\nStorage: RAID, Hyper-\nV\nKenntnisse\nServer | Docker, Docker Compose\nNetzwerk | VPN, DNS\nAus eigenen Projekten nginx, Git\nSkills\nSystems | Linux | Windows\nStorage | RAID | LVM\nOwn projects nginx | Git\n„A quote from a letter.“\nA t t a c h m e n t s\nReference letter",
+   "title": "",
+   "titles": [],
+   "skills": [
+    "Linux",
+    "Debian",
+    "Windows",
+    "RAID",
+    "LVM",
+    "VPN",
+    "SSH",
+    "Fernwartung",
+    "Linux",
+    "Windows",
+    "RAID",
+    "Hyper-V",
+    "Docker",
+    "Docker Compose",
+    "VPN",
+    "DNS",
+    "nginx",
+    "Git",
+    "Linux",
+    "Windows",
+    "RAID",
+    "LVM",
+    "nginx",
+    "Git"
+   ],
+   "near": []
+  },
+  {
+   "name": "year_at_line_end",
+   "text": "Kim Muster\nSupport seit 2025\nAdresse\nMusterweg 1\n12345 Musterstadt\nExperience\nTechnician 2020 - 2025",
+   "title": "Technician",
+   "titles": [
+    "Technician"
+   ],
+   "skills": [],
+   "near": [
+    "Musterstadt"
+   ]
+  },
+  {
+   "name": "plain_skills",
+   "text": "Skills\nPython | Java | Go\nDocker | Kubernetes | Helm\nLinux\nWindows, macOS",
+   "title": "",
+   "titles": [],
+   "skills": [
+    "Python",
+    "Java",
+    "Go",
+    "Docker",
+    "Kubernetes",
+    "Helm",
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "near": []
   },
   {
    "name": "without_jobs",
@@ -54,14 +146,16 @@
    "skills": [
     "Cooking",
     "Baking"
-   ]
+   ],
+   "near": []
   },
   {
    "name": "empty",
    "text": "",
    "title": "",
    "titles": [],
-   "skills": []
+   "skills": [],
+   "near": []
   }
  ],
  "layouts": [
@@ -712,6 +806,49 @@
     "+0.25 text: Baking",
     "+0.5 close by: Bonn"
    ]
+  },
+  {
+   "wish": {
+    "title": "Linux Systemadministratorin",
+    "titles": [],
+    "skills": [],
+    "near": []
+   },
+   "job": {
+    "title": "Senior Linux System Administrator",
+    "text": "",
+    "location": "Remote",
+    "remote": 1,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 4,
+   "reasons": [
+    "+3 title: Linux System Administrator",
+    "+0.5 remote"
+   ]
+  },
+  {
+   "wish": {
+    "title": "Fachinformatiker für Systemintegration",
+    "titles": [],
+    "skills": [],
+    "near": []
+   },
+   "job": {
+    "title": "System Administrator (Windows)",
+    "text": "",
+    "location": "",
+    "remote": 0,
+    "salary_from": null,
+    "salary_to": null,
+    "currency": null
+   },
+   "stars": 3,
+   "reasons": [
+    "+3 title: System Administrator"
+   ]
   }
  ],
  "places": [
@@ -1329,6 +1466,53 @@
    "feinaactiva"
   ]
  },
+ "queries": {
+  "Linux Administrator & mehr": {
+   "himalayas": "Linux Administrator & mehr",
+   "jobicy": "Linux Administrator & mehr",
+   "remoteok": "",
+   "workingnomads": "",
+   "arbetsformedlingen": "Linux Administrator & mehr",
+   "germantechjobs": "",
+   "berlinstartupjobs": "",
+   "swissdevjobs": "",
+   "devitjobs-uk": "",
+   "devitjobs-us": "",
+   "devitjobs-fr": "",
+   "devitjobs-nl": "",
+   "feinaactiva": ""
+  },
+  "Linux Systemadministratorin": {
+   "himalayas": "Linux System Administrator",
+   "jobicy": "Linux System Administrator",
+   "remoteok": "",
+   "workingnomads": "",
+   "arbetsformedlingen": "Linux Systemadministratorin",
+   "germantechjobs": "",
+   "berlinstartupjobs": "",
+   "swissdevjobs": "",
+   "devitjobs-uk": "",
+   "devitjobs-us": "",
+   "devitjobs-fr": "",
+   "devitjobs-nl": "",
+   "feinaactiva": ""
+  },
+  "Koch": {
+   "himalayas": "Cook",
+   "jobicy": "Cook",
+   "remoteok": "",
+   "workingnomads": "",
+   "arbetsformedlingen": "Koch",
+   "germantechjobs": "",
+   "berlinstartupjobs": "",
+   "swissdevjobs": "",
+   "devitjobs-uk": "",
+   "devitjobs-us": "",
+   "devitjobs-fr": "",
+   "devitjobs-nl": "",
+   "feinaactiva": ""
+  }
+ },
  "search": {
   "title": "Linux Administrator & mehr",
   "wanted": [
@@ -1354,7 +1538,7 @@
      },
      {
       "title": "Linux Administrator",
-      "companyName": "Acme",
+      "companyName": "Yamaha&amp;#x9;",
       "guid": "https://himalayas.app/companies/acme/jobs/linux-2",
       "applicationLink": "https://himalayas.app/companies/acme/jobs/linux-2?utm_source=api",
       "locationRestrictions": [
@@ -1520,7 +1704,7 @@
     {
      "key": "himalayas:online:acme/jobs/linux-2",
      "title": "Linux Administrator",
-     "company": "Acme",
+     "company": "Yamaha",
      "location": "Remote: 7 countries",
      "url": "https://himalayas.app/companies/acme/jobs/linux-2?utm_source=api",
      "posted": "2026-12-19",

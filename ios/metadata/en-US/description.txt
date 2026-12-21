@@ -1,0 +1,25 @@
+Choose the PDF of your CV, and PDF-to-Job looks for jobs that fit. It rates every ad with one to five stars and tells you why.
+
+HOW IT WORKS
+• Choose your CV as a PDF. The app finds your job title, earlier titles, skills and a place nearby.
+• Check what it found, correct it and choose the country you want to work from.
+• Tap "Find jobs". The best ads come first.
+
+WHERE THE ADS COME FROM
+The app asks job sites directly: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia). You can also add the job boards of companies you like: Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday.
+
+WHAT YOU CAN DO
+• See the reasons for every rating
+• Search and filter by stars and status
+• Open the application page with one tap
+• Mark ads as saved, applied, interview or offer
+• Add notes and your own rating
+• Get a notification about new ads that fit
+
+YOUR DATA STAYS WITH YOU
+There is no account, no advertising and no tracking. The app reads your CV on your device and does not store the file. Only your job title and the country are sent, directly to Himalayas, Jobicy and Arbetsförmedlingen. From the other job sites the app only fetches their newest ads. "Delete everything" removes all your data.
+
+FOR PEOPLE WITH THEIR OWN SERVER
+PDF-to-Job is open source. If you run the free PDF-to-Job server at home, the app can show the ads from there. You do not need a server to use the app.
+
+PDF-to-Job is a private project and not connected with the job sites it reads. The rating is a help for sorting and no promise that you will get a job.

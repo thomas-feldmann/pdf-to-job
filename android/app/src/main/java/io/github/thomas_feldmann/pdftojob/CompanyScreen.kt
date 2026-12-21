@@ -1,5 +1,6 @@
 package io.github.thomas_feldmann.pdftojob
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -26,11 +27,20 @@ import kotlinx.coroutines.launch
 fun CompanyScreen(jobs: LocalJobs, back: () -> Unit, search: () -> Unit) = Sheet("Companies", back) {
     val scope = rememberCoroutineScope()
     var companies by remember { mutableStateOf(emptyList<Company>()) }
+    var counts by remember { mutableStateOf(emptyMap<String, BoardCount>()) }
+    var title by remember { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf("") }
     var failed by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
 
+    suspend fun load() {
+        runCatching {
+            companies = jobs.companies()
+            counts = jobs.counts()
+            title = jobs.wishes()?.title.orEmpty()
+        }
+    }
     fun run(action: suspend () -> String) {
         if (busy) return
         busy = true
@@ -43,17 +53,17 @@ fun CompanyScreen(jobs: LocalJobs, back: () -> Unit, search: () -> Unit) = Sheet
                 message = e.message ?: ""
                 failed = true
             }
-            runCatching { companies = jobs.companies() }
+            load()
             busy = false
         }
     }
     fun add() = run {
         val (company, ads) = jobs.addCompany(address)
         address = ""
-        "${company.name} was added. It has ${if (ads == 1) "1 ad" else "$ads ads"} at the moment."
+        "${company.name} was added. It has ${count(ads, "ad", "ads")} at the moment."
     }
 
-    LaunchedEffect(jobs) { runCatching { companies = jobs.companies() } }
+    LaunchedEffect(jobs) { load() }
     Text("Add a company that you would like to work for. The app then reads its job board together with the job sites.")
     OutlinedTextField(
         address, { address = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Address of the careers page") },
@@ -65,13 +75,32 @@ fun CompanyScreen(jobs: LocalJobs, back: () -> Unit, search: () -> Unit) = Sheet
     if (companies.isNotEmpty()) {
         Title("Your companies")
         companies.forEach { company ->
+            val number = counts[company.prefix]
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(company.name, Modifier.weight(1f))
-                LinkButton({ run { jobs.removeCompany(company); "${company.name} was removed. Ads that you saved, rated or gave a note stay." } }, enabled = !busy) { Text("Remove") }
+                Column(Modifier.weight(1f)) {
+                    Text(company.name)
+                    if (number != null) Small(companyCount(number))
+                    if (number?.fit == 0 && number.total > 0 && title.isNotEmpty()) Text(
+                        "None of its ads fits \"$title\" at the moment. The app keeps looking and shows new fitting ads after the next search.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                LinkButton({
+                    run {
+                        jobs.removeCompany(company)
+                        "${company.name} was removed. Ads that you saved, rated or gave a note stay."
+                    }
+                }, enabled = !busy) { Text("Remove") }
             }
         }
         InkButton(search, enabled = !busy) { Text("Find jobs") }
     }
     Small("You see the ads that fit your job titles. It works with the job boards of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday. " +
         "The phone asks them directly. Only Workday gets your job title, to search for it.")
+}
+
+/** "12 ads, 2 of them fit the title" */
+private fun companyCount(c: BoardCount): String {
+    val all = count(c.total, "ad", "ads")
+    return if (c.fit == null) all else all + ", ${c.fit} of them ${if (c.fit == 1) "fits" else "fit"} the title"
 }

@@ -41,6 +41,15 @@ enum Source: String, CaseIterable, Sendable {
 
     var prefix: String { rawValue + ":" }
 
+    /// What this site gets to search for: Himalayas and Jobicy only know English titles. "" for sites that get nothing.
+    func query(for title: String) -> String {
+        switch self {
+        case .himalayas, .jobicy: englishTitle(title).isEmpty ? title : englishTitle(title)
+        case .arbetsformedlingen: title
+        default: ""
+        }
+    }
+
     private var onlyIn: String? {
         switch self {
         case .arbetsformedlingen: "SE"
@@ -63,8 +72,8 @@ enum Source: String, CaseIterable, Sendable {
     /// The ads with a wanted title. pause: seconds between two requests.
     func ads(title: String, country: String, wanted: (String) -> Bool, pause: Double = 0.5, get: Getter) async throws -> [FoundAd] {
         switch self {
-        case .himalayas: try await Self.readHimalayas(title, country, wanted, pause, get)
-        case .jobicy: try await Self.readJobicy(title, country, wanted, get)
+        case .himalayas: try await Self.readHimalayas(query(for: title), country, wanted, pause, get)
+        case .jobicy: try await Self.readJobicy(query(for: title), country, wanted, get)
         case .remoteok: try await newest("https://remoteok.com/api", "position", "company", "date", country, wanted, get)
         case .workingnomads: try await newest("https://www.workingnomads.com/api/exposed_jobs/", "title", "company_name", "pub_date", country, wanted, get)
         case .arbetsformedlingen: try await Self.readArbetsformedlingen(title, wanted, get)
@@ -88,7 +97,7 @@ enum Source: String, CaseIterable, Sendable {
             for j in jobs where wanted(j["title"]) && !isOver(j.day("expiryDate")) {
                 let places = j.values["locationRestrictions"] as? [String] ?? []
                 let number = j["guid"].components(separatedBy: "/companies/").last ?? ""
-                found.append(Self.himalayas.remoteAd(number, j["title"], j["companyName"], places.count < 7 ? places.joined(separator: ", ") : "\(places.count) countries",
+                found.append(Self.himalayas.remoteAd(number, j["title"], plain(j["companyName"]), places.count < 7 ? places.joined(separator: ", ") : "\(places.count) countries",
                                                      j["applicationLink"], j.day("pubDate"), j["description"]))
             }
             if jobs.isEmpty || page * 20 >= Int(data["totalCount"]) ?? 0 { break }

@@ -208,9 +208,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             cfg = self.load_config()
             untouched = any(s["board"] == "your-board" for s in cfg.get("sources", []))  # Invented places of the template
-            draft["near"] = [] if untouched else cfg["rating"].get("near", [])
+            # The places of the settings win; without them, the place found in the CV is the draft.
+            draft["near"] = (not untouched and cfg["rating"].get("near")) or draft["near"]
         except (BadRequest, config.ConfigError):
-            draft["near"] = []
+            pass
         draft["countries"] = countries.CHOICES
         return draft
 

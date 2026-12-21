@@ -69,9 +69,11 @@ actor LocalJobs: JobSource {
     var lastSearch: Date? { memory.searched }
     var companies: [Company] { memory.companies ?? [] }
 
-    /// Adds the company with this careers page. Returns it and the number of its ads. The next search reads them.
-    func addCompany(_ address: String) async throws -> (company: Company, ads: Int) {
-        let found = try await lookUp(address, get: get, post: post, page: page)
+    /// Adds the company with this careers page. Returns it, the number of its ads and how many of them fit the job titles,
+    /// if that is known without reading them all. The next search reads them.
+    func addCompany(_ address: String) async throws -> (company: Company, ads: Int, fitting: Int?) {
+        let rating = Rating(memory.wishes)
+        let found = try await lookUp(address, get: get, post: post, page: page) { rating.wants($0) }
         await stop()
         if companies.contains(where: { $0.prefix == found.company.prefix }) { throw ApiError(message: "\(found.company.name) is already in your list.") }
         if companies.count >= 50 { throw ApiError(message: "The app can read at most 50 companies.") }

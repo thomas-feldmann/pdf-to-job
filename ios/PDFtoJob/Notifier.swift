@@ -57,6 +57,15 @@ enum Notifier {
         try? BGTaskScheduler.shared.submit(request)
     }
 
+    /// A message with invented content, at once.
+    static func sendTest() async throws {
+        let content = UNMutableNotificationContent()
+        content.title = "Test notification"
+        content.body = "★★★★ This is how PDF-to-Job reports new ads."
+        content.sound = .default
+        try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "test", content: content, trigger: nil))
+    }
+
     /// Reports new ads and returns their number.
     static func check() async throws -> Int {
         guard stars > 0, let source = currentSource() else { return 0 }

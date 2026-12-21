@@ -230,6 +230,31 @@ class ImportTest(unittest.TestCase):
         dates = "".join(line(20, 50 + 20 * i, f"201{i} - 201{i + 1}", 60) + line(200, 50 + 20 * i, f"Job {i}") for i in range(8))
         self.assertIn("2011 - 2012 | Job 1", cvimport.read_columns('<page width="600" height="800">' + dates))
 
+    def test_skills_keep_their_groups(self):
+        layouts = {
+            "lines": "Skills\nOperating systems\nLinux | Debian\nWindows\nStorage\nRAID | LVM\nNetworking\nVPN | SSH\nRemote support",
+            "labels": "Skills\nOperating systems: Linux, Debian, Windows\nStorage: RAID, LVM\nNetworking: VPN, SSH, Remote support",
+            "table": "Skills\nOperating systems | Linux, Debian, Windows\nStorage | RAID, LVM\nNetworking | VPN, SSH, Remote support",
+            "rows": "Skills\nOperating systems | Linux | Debian | Windows\nStorage | RAID | LVM\nNetworking | VPN | SSH | Remote support",
+        }
+        groups = [["Operating systems", ["Linux", "Debian", "Windows"]], ["Storage", ["RAID", "LVM"]], ["Networking", ["VPN", "SSH", "Remote support"]]]
+        for name, text in layouts.items():
+            d = cvimport.parse(text)
+            self.assertEqual(d["skill_groups"], groups, name)
+            self.assertEqual(d["skills"], [x for _, found in groups for x in found], name)
+            self.assertEqual(cv.check(d["cv"])["lists"][0]["items"][3], {"text": "RAID", "show": True, "group": "Storage"}, name)
+
+    def test_plain_skills_get_no_groups(self):
+        for text in ("Skills\nPython | Java | Go\nDocker | Kubernetes | Helm", "Skills\nLinux\nWindows, macOS", "Skills\nPython, Java\nDocker, Git"):
+            self.assertEqual([g for g, _ in cvimport.parse(text)["skill_groups"]], [""], text)
+
+    def test_languages_interests_and_attachments(self):
+        d = cvimport.parse("Languages\nGerman | native speaker\nEnglish | C1\nInterests\nHomelab, open source, Linux-\nDistributionen\n"
+                           "A t t a c h m e n t s\nReference letter\nFurther certificates on request")
+        lists = {x["heading"]: [i["text"] for i in x["items"]] for x in d["cv"]["lists"]}
+        self.assertEqual(lists, {"Languages": ["German (native speaker)", "English (C1)"],
+                                 "Interests": ["Homelab", "open source", "Linux-Distributionen"]})
+
     def test_strange_text_does_not_break_it(self):
         for text in ("", "x", "\f\f2020", "Experience\n2020 - 2021", "Skills\n((,,", "Experience\n" + "2020 - 2021\n" * 300):
             cv.check(cvimport.parse(text)["cv"])
@@ -499,7 +524,7 @@ class WebTest(unittest.TestCase):
         for country, kinds in (("DE", 6), ("US", 5), ("", 13)):  # A new search replaces the old one.
             self.assertEqual(self.call("POST", "/api/cv/use", json.dumps({**use, "search": True, "country": country}))[0], 200)
             found = config.load(self.config)["sources"]
-            self.assertEqual((len(found), found[0]["search"], found[0].get("country", "")), (kinds, "IT-Systemadministrator", country))
+            self.assertEqual((len(found), found[0]["search"], found[0].get("country", "")), (kinds, "IT System Administrator", country))  # Himalayas gets the English title
         self.assertEqual((cfg["rating"]["exclude_text"], cfg["notify"]), (demo.RULES["exclude_text"], {"discord_webhook_file": "hidden-name"}))
         self.assertEqual(json.loads(self.call("GET", "/api/cv")[1])["cv"]["name"], "Alex Beispiel")
         for path, bad in (("read", {"pdf": "!!"}), ("read", {"pdf": "PGh0bWw+"}), ("read", {}), ("use", {**use, "title": ""}), ("use", {**use, "country": "XX"}), ("use", {**use, "country": ["DE"]}), ("use", {**use, "skills": "x"})):

@@ -4,7 +4,7 @@ import XCTest
 /// Compares the app with the Python program, see tests/make_phone_cases.py.
 final class PhoneTests: XCTestCase {
     private struct Cases: Decodable {
-        struct Cv: Decodable { let name, text, title: String; let titles, skills: [String] }
+        struct Cv: Decodable { let name, text, title: String; let titles, skills, near: [String] }
         struct Layout: Decodable { let name, text: String; let pages: [TextPage] }
         struct Html: Decodable { let html, text: String }
         struct Rated: Decodable {
@@ -14,6 +14,7 @@ final class PhoneTests: XCTestCase {
         struct Search: Decodable { let title, country: String; let wanted: [String]; let found: [String: [FoundAd]] }
         struct Place: Decodable { let location, country: String; let open: Bool }
         let cvs: [Cv], layouts: [Layout], html: [Html], ratings: [Rated], search: Search, places: [Place], sites: [String: [String]]
+        let queries: [String: [String: String]] // What each job site gets to search for a title; "" for nothing.
     }
 
     private static let data = try! Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -29,7 +30,14 @@ final class PhoneTests: XCTestCase {
     }
 
     func testCvs() {
-        for c in cases.cvs { XCTAssertEqual(readCv(c.text), Wishes(title: c.title, titles: c.titles, skills: c.skills), c.name) }
+        for c in cases.cvs { XCTAssertEqual(readCv(c.text), Wishes(title: c.title, titles: c.titles, skills: c.skills, near: c.near), c.name) }
+    }
+
+    func testQueries() {
+        XCTAssertFalse(cases.queries.isEmpty)
+        for (title, sites) in cases.queries {
+            for source in Source.allCases { XCTAssertEqual(source.query(for: title), sites[source.rawValue] ?? "", "\(title) \(source.name)") }
+        }
     }
 
     func testLayouts() {

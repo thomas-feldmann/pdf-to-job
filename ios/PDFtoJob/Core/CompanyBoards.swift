@@ -17,6 +17,8 @@ struct Company: Codable, Hashable, Sendable {
 /// What a board answered: the name of the company if the board knows it, the number of its ads, and those with a wanted title.
 struct BoardAds: Sendable {
     var name = "", total = 0, ads: [FoundAd] = []
+    /// How many ads fit the job title, if a quick read could count them without reading them all.
+    var fitting: Int?
 }
 
 /// Sends a JSON text to an address and returns the answer.
@@ -88,7 +90,9 @@ func detectInPage(_ page: String) -> Company? {
 }
 
 /// Finds the board for the address of a careers page and tries it out. Throws an ApiError that the user can read.
-func lookUp(_ address: String, get: @escaping Getter, post: @escaping Poster, page: PageReader) async throws -> (company: Company, ads: Int) {
+/// fitting counts the ads whose title is wanted; it is nil when only a full read could tell.
+func lookUp(_ address: String, get: @escaping Getter, post: @escaping Poster, page: PageReader,
+            wanted: @escaping @Sendable (String) -> Bool = { _ in false }) async throws -> (company: Company, ads: Int, fitting: Int?) {
     var url = address.stripped
     if url.lowercased().hasPrefix("http://") { url = "https" + url.dropFirst(4) }
     else if !Pattern("^(?i)[a-z][a-z0-9+.-]*://").found(in: url) { url = "https://" + url }
@@ -108,9 +112,11 @@ func lookUp(_ address: String, get: @escaping Getter, post: @escaping Poster, pa
         throw ApiError(message: "No supported job board was found on this page. Open one of the company's ads and use its address.")
     }
     do {
-        let first = try await readBoard(company, search: "", pause: 0, get: get, post: post, quick: true) { _ in false }
+        let first = try await readBoard(company, search: "", pause: 0, get: get, post: post, quick: true, wanted: wanted)
         if !first.name.stripped.isEmpty { company.name = first.name }
-        return (company, first.total)
+        // The other boards send all ads in the first answer, so their quick read already holds the fitting ones.
+        let fitting = first.fitting ?? (["smartrecruiters", "workday"].contains(company.type) ? nil : first.ads.count)
+        return (company, first.total, fitting)
     } catch {
         throw ApiError(message: "The job board of \(company.board) did not answer.")
     }
@@ -164,7 +170,7 @@ private struct BoardReader: Sendable {
 
     func greenhouse() async throws -> BoardAds {
         let jobs = try need(Fields(await get("https://boards-api.greenhouse.io/v1/boards/\(board)/jobs?content=true")), "jobs")
-        return BoardAds(total: jobs.count, ads: jobs.filter { fits($0) }.map { j in
+        return BoardAds(name: jobs.first?["company_name"] ?? "", total: jobs.count, ads: jobs.filter { fits($0) }.map { j in
             let location = j.part("location")["name"]
             return ad(j["id"], j["title"], location, j["absolute_url"], j["updated_at"], plain(j["content"]), isRemote(j["title"] + " " + location))
         })
@@ -193,7 +199,10 @@ private struct BoardReader: Sendable {
         var ads: [FoundAd] = [], offset = 0
         while true {
             let page = try Fields(await get("\(base)?limit=100&offset=\(offset)")), jobs = try need(page, "content"), total = Int(page["totalFound"]) ?? 0
-            if quick { return BoardAds(total: total) }
+            if quick {
+                return BoardAds(name: jobs.first?.part("company")["name"] ?? "", total: total,
+                                fitting: total <= jobs.count ? jobs.filter { fits($0, "name") }.count : nil)
+            }
             for j in jobs where fits(j, "name") { // The full text costs one request per ad.
                 try await wait()
                 let sections = try Fields(await get("\(base)/\(j["id"])")).part("jobAd").part("sections"), place = j.part("location")
@@ -259,7 +268,7 @@ private struct BoardReader: Sendable {
             let page = try Fields(await post(base + "/jobs", JSONSerialization.data(withJSONObject: body))), jobs = try need(page, "jobPostings")
             let all = total ?? Int(page["total"]) ?? 0 // Later pages say 0.
             total = all
-            if quick { return BoardAds(name: tenant, total: all) }
+            if quick { return BoardAds(name: tenant, total: all, fitting: all <= jobs.count ? jobs.filter { fits($0) }.count : nil) }
             for j in jobs where !j["externalPath"].isEmpty && fits(j) {
                 try await wait()
                 let path = j["externalPath"], info = try Fields(await get(base + path)).part("jobPostingInfo")

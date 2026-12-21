@@ -36,12 +36,19 @@ struct ListView: View {
             }
             .padding(.vertical, 5).listRowBackground(Color.desk).listRowSeparator(.hidden, edges: .top)
             .alignmentGuide(.listRowSeparatorLeading) { _ in -20 }
+            if let jobs, jobs.isEmpty, problem.isEmpty, isFiltered {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("No ad fits this filter.")
+                    Button("Reset the filter", action: resetFilter).buttonStyle(EdgeButton())
+                }
+                .padding(.vertical, 8).listRowBackground(Color.desk).listRowSeparator(.hidden)
+            }
             ForEach(jobs ?? []) { job in
                 Button { Navigation.shared.path.append(job.id) } label: { JobRow(job: job) }
                     .listRowBackground(Color.desk).alignmentGuide(.listRowSeparatorLeading) { _ in -20 }
             }
         }
-        .listStyle(.plain).scrollContentBackground(.hidden).background(Color.desk)
+        .listStyle(.plain).scrollContentBackground(.hidden).readable().background(Color.desk)
         .listRowSeparatorTint(.hairline)
         .navigationTitle("PDF-to-Job").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search title, company, text")
@@ -73,6 +80,14 @@ struct ListView: View {
     private var count: String {
         guard let jobs else { return problem.isEmpty ? "Loading…" : "" }
         return jobs.count == 1 ? "1 ad" : "\(jobs.count) ads"
+    }
+
+    private var isFiltered: Bool { !search.trimmingCharacters(in: .whitespaces).isEmpty || stars > 0 || !status.isEmpty }
+
+    private func resetFilter() {
+        search = ""
+        stars = 0
+        status = ""
     }
 
     private func load() async {

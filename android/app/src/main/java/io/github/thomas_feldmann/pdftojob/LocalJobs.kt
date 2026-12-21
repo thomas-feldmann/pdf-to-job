@@ -32,7 +32,10 @@ private data class Saved(
 private class Place(val name: String, val prefix: String, val read: () -> Sequence<Ad>)
 
 /** Everything that is stored. The user knows all ads up to the number seen. ids also remembers ads that are gone, so that they are not new again when they come back. */
-private data class Data(val wishes: Wishes? = null, val companies: List<Company> = emptyList(), val ids: Map<String, Long> = emptyMap(), val ads: List<Saved> = emptyList(), val seen: Long = 0) {
+private data class Data(
+    val wishes: Wishes? = null, val companies: List<Company> = emptyList(), val ids: Map<String, Long> = emptyMap(), val ads: List<Saved> = emptyList(), val seen: Long = 0,
+    val counts: Map<String, BoardCount> = emptyMap(), // By company prefix
+) {
     val newest get() = ids.values.maxOrNull() ?: 0
 }
 
@@ -53,26 +56,33 @@ class LocalJobs(
     /** Saves the wishes. The next search uses them. */
     suspend fun setWishes(wishes: Wishes) {
         stop()
-        update { it.copy(wishes = wishes) }
+        // Other wishes let other ads through, so the numbers of fitting ads are old now.
+        update { it.copy(wishes = wishes, counts = if (it.wishes == wishes) it.counts else it.counts.mapValues { (_, c) -> c.copy(fit = null) }) }
     }
 
     suspend fun companies(): List<Company> = read { it.companies }
 
+    /** How many ads each company had at the last look, by company prefix. */
+    suspend fun counts(): Map<String, BoardCount> = read { it.counts }
+
     /** Adds the company with this careers page. Returns it and the number of its ads. The next search reads them. */
     suspend fun addCompany(address: String): Pair<Company, Int> {
-        val found = withContext(Dispatchers.IO) { lookUp(address, get, post, page) }
+        val wishes = read { it.wishes }
+        val rules = wishes?.let { Rules(it) }
+        val (company, first) = withContext(Dispatchers.IO) { lookUp(address, get, post, page, wishes?.title.orEmpty(), rules?.let { it::isWanted } ?: { false }) }
         val known = companies()
-        if (known.any { it.prefix == found.first.prefix }) throw ApiError("${found.first.name} is already in your list.")
+        if (known.any { it.prefix == company.prefix }) throw ApiError("${company.name} is already in your list.")
         if (known.size >= MAX_COMPANIES) throw ApiError("The app can read at most $MAX_COMPANIES companies.")
         stop()
-        update { it.copy(companies = it.companies + found.first) }
-        return found
+        val count = BoardCount(first.total, if (rules == null) null else first.fit)
+        update { it.copy(companies = it.companies + company, counts = it.counts + (company.prefix to count)) }
+        return company to first.total
     }
 
     /** Ads with a status, a note or an own rating stay. */
     suspend fun removeCompany(company: Company) {
         stop()
-        update { data -> data.copy(companies = data.companies - company, ads = data.ads.filter { it.touched || !it.ad.key.startsWith(company.prefix) }) }
+        update { data -> data.copy(companies = data.companies - company, counts = data.counts - company.prefix, ads = data.ads.filter { it.touched || !it.ad.key.startsWith(company.prefix) }) }
     }
 
     suspend fun deleteAll() {
@@ -150,11 +160,12 @@ class LocalJobs(
             val wishes = read { it.wishes } ?: return@withLock emptyList()
             val rules = Rules(wishes)
             val companies = read { it.companies }
+            val counts = mutableMapOf<String, BoardCount>()
             val sites = sitesFor(wishes.country).map { site ->
                 Place(site.name, site.type + ":") { readSite(site, wishes.title, wishes.country, rules::isWanted, get, pause) }
             } + companies.map { company ->
                 val wait = { ensureActive(); pause() } // A large board needs many requests.
-                Place(company.name, company.prefix) { wait(); readBoard(company, wishes.title, get, post, wait, wanted = rules::isWanted).ads.asSequence() }
+                Place(company.name, company.prefix) { wait(); readBoard(company, wishes.title, get, post, wait, wanted = rules::isWanted).also { counts[company.prefix] = BoardCount(it.total, it.ads.size) }.ads.asSequence() }
             }
             val found = LinkedHashMap<String, Ad>()
             val failed = mutableListOf<String>()
@@ -180,7 +191,7 @@ class LocalJobs(
             }
             update { data ->
                 if (data.wishes != wishes || data.companies != companies) data // Changed or deleted during the search
-                else merge(data, rules, found, failed).let { if (byUser) it.copy(seen = it.newest) else it }
+                else merge(data, rules, found, failed).let { if (byUser) it.copy(seen = it.newest) else it }.let { it.copy(counts = it.counts + counts) }
             }
             state = FetchState(false, sites.size - errors.size, sites.size, errors.toList())
             errors
@@ -234,7 +245,8 @@ class LocalJobs(
     }.also { data = it }
 }
 
-private fun write(data: Data) = JSONObject().put("seen", data.seen).put("companies", JSONArray(data.companies.map { JSONObject().put("type", it.type).put("board", it.board).put("name", it.name) })).put("ids", JSONObject(data.ids)).put("ads", JSONArray(data.ads.map {
+private fun write(data: Data) = JSONObject().put("seen", data.seen)
+    .put("counts", JSONObject(data.counts.mapValues { (_, c) -> JSONObject().put("total", c.total).put("fit", c.fit ?: JSONObject.NULL) })).put("companies", JSONArray(data.companies.map { JSONObject().put("type", it.type).put("board", it.board).put("name", it.name) })).put("ids", JSONObject(data.ids)).put("ads", JSONArray(data.ads.map {
     JSONObject().put("id", it.id).put("key", it.ad.key).put("title", it.ad.title).put("company", it.ad.company).put("location", it.ad.location)
         .put("url", it.ad.url).put("posted", it.ad.posted).put("text", it.ad.text).put("remote", it.ad.remote).put("stars", it.rating.stars)
         .put("reasons", JSONArray(it.rating.reasons)).put("status", it.status).put("own_stars", it.ownStars).put("note", it.note)
@@ -260,6 +272,9 @@ private fun parse(o: JSONObject): Data {
                 if (it.isNull("own_stars")) null else it.getInt("own_stars"), it.text("note"))
         },
         o.getLong("seen"),
+        o.optJSONObject("counts")?.let { c ->
+            c.keys().asSequence().associateWith { c.getJSONObject(it).let { x -> BoardCount(x.getInt("total"), if (x.isNull("fit")) null else x.getInt("fit")) } }
+        }.orEmpty(),
     )
 }
 

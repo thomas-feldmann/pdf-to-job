@@ -1,0 +1,1 @@
+Reads your CV, finds job ads and rates them with up to five stars.

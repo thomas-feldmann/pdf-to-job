@@ -59,9 +59,47 @@ class Rules(wishes: Wishes) {
     }
 }
 
-/** Spellings of the whole title, and its last words as a weaker sign. */
+// German job titles and their English words, so that ads in English fit, too. Female forms end in "in". As in pdftojob/cvimport.py.
+private val EnglishPhrases = mapOf(
+    "fachinformatiker für systemintegration" to "System Administrator",
+    "fachinformatiker für anwendungsentwicklung" to "Software Developer",
+)
+private val EnglishWords = mapOf(
+    "systemadministrator" to "System Administrator", "netzwerkadministrator" to "Network Administrator",
+    "datenbankadministrator" to "Database Administrator", "softwareentwickler" to "Software Developer",
+    "webentwickler" to "Web Developer", "anwendungsentwickler" to "Application Developer", "entwickler" to "Developer",
+    "systemingenieur" to "Systems Engineer", "softwareingenieur" to "Software Engineer", "ingenieur" to "Engineer",
+    "netzwerktechniker" to "Network Technician", "servicetechniker" to "Service Technician", "systemtechniker" to "Systems Technician",
+    "techniker" to "Technician", "berater" to "Consultant", "projektleiter" to "Project Manager", "teamleiter" to "Team Lead",
+    "systemarchitekt" to "Systems Architect", "architekt" to "Architect", "datenanalyst" to "Data Analyst",
+    "supportmitarbeiter" to "Support Specialist", "kundenberater" to "Customer Advisor", "fachinformatiker" to "IT Specialist",
+    "informatiker" to "Computer Scientist", "buchhalter" to "Accountant", "verkäufer" to "Sales Assistant", "koch" to "Cook",
+    "lehrer" to "Teacher", "elektriker" to "Electrician", "mechaniker" to "Mechanic", "krankenpfleger" to "Nurse",
+    "pflegefachkraft" to "Nurse", "grafiker" to "Graphic Designer", "sachbearbeiter" to "Clerk",
+)
+
+/** The English words for a German job title, such as "Linux System Administrator", or "" if there are none. */
+fun englishTitle(title: String): String {
+    EnglishPhrases[title.lowercase()]?.let { return it }
+    var changed = false
+    val words = title.split(' ').filter { it.isNotEmpty() }.map { word ->
+        val lower = word.lowercase()
+        val it = lower.startsWith("it-")
+        val base = if (it) lower.drop(3) else lower
+        val english = EnglishWords[base] ?: if (base.endsWith("in")) EnglishWords[base.dropLast(2)] else null
+        if (english != null) {
+            changed = true
+            (if (it) "IT " else "") + english
+        } else word
+    }
+    return if (changed) words.joinToString(" ") else ""
+}
+
+/** Spellings of the whole title, its English words, and its last words as a weaker sign. */
 private fun titleWords(title: String): Pair<List<String>, String?> {
-    val exact = listOf(title, title.replace("-", " "), anyCase("(?<![$W])IT (?=[$W])").replace(title, "IT-")).distinct()
+    val english = englishTitle(title)
+    val exact = (listOf(title, title.replace("-", " "), anyCase("(?<![$W])IT (?=[$W])").replace(title, "IT-")) +
+        listOfNotNull(english.ifEmpty { null })).distinct()
     val parts = title.split(Regex("[$S-]+"))
     val loose = if (parts.size > 1 && parts.last().size >= 12) parts.last() else if (parts.size > 2) parts.takeLast(2).joinToString(" ") else ""
     return exact to loose.takeIf { it.isNotEmpty() && it !in exact }

@@ -40,7 +40,9 @@ struct Rating: Sendable {
 
     /// Spellings of the whole title, and its last words as a weaker sign.
     private static func spellings(_ title: String) -> ([String], String?) {
-        let exact = [title, title.replacingOccurrences(of: "-", with: " "), Pattern(#"(?i)\bIT (?=\w)"#).replace(in: title, with: "IT-")].unique
+        let english = englishTitle(title)
+        let exact = ([title, title.replacingOccurrences(of: "-", with: " "), Pattern(#"(?i)\bIT (?=\w)"#).replace(in: title, with: "IT-")]
+            + (english.isEmpty ? [] : [english])).unique
         let parts = Pattern(#"[\s-]+"#).split(title)
         let loose = parts.count > 1 && parts[parts.count - 1].count >= 12 ? parts[parts.count - 1]
             : parts.count > 2 ? parts.suffix(2).joined(separator: " ") : ""

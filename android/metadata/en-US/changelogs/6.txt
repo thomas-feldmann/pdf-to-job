@@ -1,0 +1,7 @@
+• German job titles also find ads in English.
+• The place from your CV is suggested for "Places nearby".
+• Companies show their real name, the number of ads and how many fit your job title.
+• An empty filtered list explains why and offers a reset.
+• Text stays readable in landscape and on tablets.
+• New button: send a test notification.
+• Skills in one line, such as "Skills: Linux, Docker", are found.

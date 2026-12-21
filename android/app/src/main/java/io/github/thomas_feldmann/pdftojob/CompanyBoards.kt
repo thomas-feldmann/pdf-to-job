@@ -20,7 +20,11 @@ data class Company(val type: String, val board: String, val name: String) {
 }
 
 /** What a board answered: the name of the company if the board knows it, the number of its ads, and those with a wanted title. */
-class BoardAds(val name: String, val total: Int, val ads: List<Ad>)
+/** fit is the number of ads that fit the job title, or null if the first request did not show all titles. */
+class BoardAds(val name: String, val total: Int, val ads: List<Ad>, val fit: Int? = ads.size)
+
+/** How many ads a company has, and how many of them fit the job title (null: not known yet). */
+data class BoardCount(val total: Int, val fit: Int?)
 
 class WebPage(val address: String, val text: String)
 
@@ -83,7 +87,7 @@ fun detectInPage(page: String): Company? = Link.findAll(unescape(page).replace("
     .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
 /** Finds the board for the address of a careers page and tries it out. Throws an ApiError that the user can read. */
-fun lookUp(address: String, get: Getter, post: Poster, page: (String) -> WebPage): Pair<Company, Int> {
+fun lookUp(address: String, get: Getter, post: Poster, page: (String) -> WebPage, search: String = "", wanted: (String) -> Boolean = { false }): Pair<Company, BoardAds> {
     val typed = address.trim()
     val url = when {
         typed.startsWith("http://", true) -> "https" + typed.drop(4)
@@ -97,13 +101,13 @@ fun lookUp(address: String, get: Getter, post: Poster, page: (String) -> WebPage
         throw ApiError("This page could not be read. Please check the address.")
     } ?: throw ApiError("No supported job board was found on this page. Open one of the company's ads and use its address.")
     val first = try {
-        readBoard(found, "", get, post, {}, quick = true) { false }
+        readBoard(found, search, get, post, {}, quick = true, wanted = wanted)
     } catch (e: IOException) {
         throw ApiError("The job board of ${found.board} did not answer.")
     } catch (e: JSONException) {
         throw ApiError("The job board of ${found.board} sent an answer that this app does not understand.")
     }
-    return found.copy(name = first.name.ifBlank { found.board }) to first.total
+    return found.copy(name = first.name.ifBlank { found.board }) to first
 }
 
 /** Reads the ads of one company. With quick, only the first request is sent, to learn the name and the number of ads. */
@@ -135,7 +139,7 @@ private class Reader(
 
     fun greenhouse(): BoardAds {
         val jobs = JSONObject(get("https://boards-api.greenhouse.io/v1/boards/$board/jobs?content=true")).getJSONArray("jobs").objects()
-        return BoardAds("", jobs.size, jobs.filter { wanted(plain(it.text("title"))) }.map { j ->
+        return BoardAds(jobs.firstOrNull()?.text("company_name").orEmpty(), jobs.size, jobs.filter { wanted(plain(it.text("title"))) }.map { j ->
             val location = j.optJSONObject("location")?.text("name").orEmpty()
             ad(j.text("id"), j.text("title"), location, j.text("absolute_url"), j.text("updated_at"), plain(j.text("content")), isRemote(j.text("title") + " " + location))
         })
@@ -165,11 +169,13 @@ private class Reader(
         val base = "https://api.smartrecruiters.com/v1/companies/$board/postings"
         val ads = mutableListOf<Ad>()
         var offset = 0
+        var name = ""
         while (true) {
             val page = JSONObject(get("$base?limit=100&offset=$offset"))
             val jobs = page.getJSONArray("content").objects()
             val total = page.optInt("totalFound")
-            if (quick) return BoardAds("", total, ads)
+            if (name.isEmpty()) name = jobs.firstOrNull()?.optJSONObject("company")?.text("name").orEmpty()
+            if (quick) return BoardAds(name, total, ads, jobs.count { wanted(plain(it.text("name"))) }.takeIf { jobs.size >= total })
             for (j in jobs.filter { wanted(plain(it.text("name"))) }) { // The full text costs one request per ad.
                 pause()
                 val sections = JSONObject(get("$base/${j.text("id")}")).optJSONObject("jobAd")?.optJSONObject("sections") ?: JSONObject()
@@ -181,7 +187,7 @@ private class Reader(
                     names.map { plain(sections.optJSONObject(it)?.text("text").orEmpty()) }.join(), where.optBoolean("remote") || isRemote(j.text("name")))
             }
             offset += jobs.size
-            if (jobs.isEmpty() || offset >= total) return BoardAds("", total, ads)
+            if (jobs.isEmpty() || offset >= total) return BoardAds(name, total, ads)
             pause()
         }
     }
@@ -238,7 +244,7 @@ private class Reader(
             val page = JSONObject(post("$base/jobs", body.toString()))
             if (total < 0) total = page.getInt("total") // Later pages say 0.
             val jobs = page.getJSONArray("jobPostings").objects()
-            if (quick) return BoardAds(host.substringBefore('.'), total, ads)
+            if (quick) return BoardAds(host.substringBefore('.'), total, ads, jobs.count { wanted(plain(it.text("title"))) }.takeIf { jobs.size >= total })
             for (j in jobs.filter { it.text("externalPath").isNotEmpty() && wanted(plain(it.text("title"))) }) {
                 pause()
                 val path = j.text("externalPath")

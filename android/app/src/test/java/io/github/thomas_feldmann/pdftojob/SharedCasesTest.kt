@@ -29,7 +29,17 @@ class SharedCasesTest {
     }
 
     @Test fun cvs() = each("cvs") {
-        assertEquals(it.getString("name"), Wishes(it.getString("title"), it.strings("titles"), it.strings("skills"), emptyList()), parseCv(it.getString("text")))
+        assertEquals(it.getString("name"), Wishes(it.getString("title"), it.strings("titles"), it.strings("skills"), it.strings("near")), parseCv(it.getString("text")))
+    }
+
+    @Test fun queries() {
+        val queries = cases.getJSONObject("queries")
+        assertTrue(queries.length() > 0)
+        for (title in queries.keys()) {
+            val expected = queries.getJSONObject(title)
+            assertEquals(Sites.map { it.type }.toSet(), expected.keys().asSequence().toSet())
+            for (site in Sites) assertEquals("$title at ${site.type}", expected.getString(site.type), query(site, title))
+        }
     }
 
     @Test fun layouts() = each("layouts") { case ->

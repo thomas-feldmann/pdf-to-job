@@ -1,0 +1,7 @@
+• German job titles also find English ads on Himalayas and Jobicy, for example "Systemadministratorin" finds "System Administrator".
+• The app reads a place nearby from your CV and fills it in for you.
+• Skills written as "Skills: Linux, Docker" are found, too.
+• Company job boards show the real company name and how many of their ads fit your job title.
+• If no ad fits your filter, one tap resets it.
+• Easier to read on the iPad and in landscape.
+• New: send a test notification in the settings.

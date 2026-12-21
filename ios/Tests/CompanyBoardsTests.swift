@@ -53,6 +53,23 @@ final class CompanyBoardsTests: XCTestCase {
         }
     }
 
+    /// Greenhouse and SmartRecruiters name the company in each ad; the board id is only the fallback.
+    func testRealCompanyNames() async throws {
+        let answers = [
+            "https://boards-api.greenhouse.io/v1/boards/acme/jobs?content=true": #"{"jobs": [{"id": 1, "title": "Cook", "company_name": "Acme Foods"}]}"#,
+            "https://api.smartrecruiters.com/v1/companies/Acme1/postings?limit=100&offset=0": #"{"totalFound": 1, "content": [{"id": "1", "name": "Cook", "company": {"name": "Acme One"}}]}"#,
+        ]
+        let get: Getter = { url in
+            guard let answer = answers[url] else { throw URLError(.badServerResponse) }
+            return Data(answer.utf8)
+        }
+        for (type, board, name) in [("greenhouse", "acme", "Acme Foods"), ("smartrecruiters", "Acme1", "Acme One")] {
+            let quick = try await readBoard(Company(type: type, board: board, name: board), search: "", pause: 0, get: get, post: Self.post, quick: true) { $0 == "Cook" }
+            XCTAssertEqual(quick.name, name, type)
+            XCTAssertEqual(quick.total, 1, type)
+        }
+    }
+
     func testCompaniesOnThePhone() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -66,6 +83,7 @@ final class CompanyBoardsTests: XCTestCase {
         let added = try await phone.addCompany(" http://apply.workable.com/acme/ ")
         XCTAssertEqual(added.company.name, "Acme Ltd")
         XCTAssertEqual(added.ads, 2)
+        XCTAssertEqual(added.fitting, cases.boards.first { $0.type == "workable" }?.ads.count)
         _ = try await phone.addCompany("example.com/careers")
         for bad in ["", "nonsense", "ftp://example.com", "example.com/nothing", "https://jobs.lever.co/unknown", "https://example.com/careers"] {
             do {

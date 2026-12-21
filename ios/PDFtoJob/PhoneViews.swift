@@ -3,7 +3,7 @@ import SwiftUI
 /// The app without a server: it finds and keeps the ads on this phone.
 enum Phone {
     static let jobs = LocalJobs(file: URL.applicationSupportDirectory.appending(path: "jobs.json"))
-    static let privacy = "Your CV stays on this phone and is not stored. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. If you add companies, it also asks their job boards."
+    static let privacy = "Your CV stays on this phone and is not stored. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. From the other job sites (Remote OK, Working Nomads, GermanTechJobs, Berlin Startup Jobs, SwissDevJobs, DevITjobs and Feina Activa) it only fetches their newest ads, without any of your data. If you add companies, it also asks their job boards."
 }
 
 /// Apple wants the privacy policy to be reachable in the app.
@@ -23,7 +23,7 @@ struct StartView: View {
                     Text("The app reads your job title and skills from the PDF, finds job ads and rates them with up to five stars. You need no account and no server.")
                     NavigationLink("Use your CV") { WishesView() }.buttonStyle(InkButton())
                 }
-                .padding(.horizontal, 20).padding(.vertical, 28)
+                .padding(.horizontal, 20).padding(.vertical, 28).readable()
                 Example()
                 VStack(alignment: .leading, spacing: 18) {
                     Text(Phone.privacy).small()
@@ -31,7 +31,7 @@ struct StartView: View {
                     NavigationLink("Connect to your own server") { ServerView() }.buttonStyle(EdgeButton())
                     PrivacyLink().underline()
                 }
-                .padding(.horizontal, 20).padding(.vertical, 28)
+                .padding(.horizontal, 20).padding(.vertical, 28).readable()
             }
         }
         .background(Color.paper)
@@ -58,6 +58,7 @@ private struct Example: View {
             .shadow(color: .black.opacity(0.22), radius: 9, y: 5).rotationEffect(.degrees(-2)).frame(maxWidth: .infinity)
             Text("Example with invented data").font(.grotesk(14, .footnote))
         }
+        .readable()
         .foregroundStyle(Color.onMarker).padding(.horizontal, 24).padding(.top, 34).padding(.bottom, 14)
         .frame(maxWidth: .infinity, alignment: .leading).background(Color.marker)
     }

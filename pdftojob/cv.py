@@ -47,7 +47,8 @@ def check(data):
         {**{k: text(e, k, 300) for k in ("title", "place", "period")}, "text": text(e, "text", 5000),
          "show": e.get("show") is not False} for e in rows(s, "entries", 60)]} for s in rows(data, "sections", 12)]
     cv["lists"] = [{"heading": text(s, "heading", 200), "items": [
-        {"text": text(i, "text", 300), "show": i.get("show") is not False} for i in rows(s, "items", 80)]}
+        {"text": text(i, "text", 300), "show": i.get("show") is not False, **({"group": text(i, "group", 60)} if text(i, "group", 60) else {})}
+        for i in rows(s, "items", 80)]}
         for s in rows(data, "lists", 20)]
     style = {**EMPTY["style"], **(data.get("style") if isinstance(data.get("style"), dict) else {})}
     if style["layout"] not in LAYOUTS or style["font"] not in FONTS:

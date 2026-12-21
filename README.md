@@ -85,9 +85,11 @@ The app has no ads and no tracking. Without a server, it stores the job title, s
 <img src="docs/iphone-ad.png" width="30%" alt="iPhone app: an opened ad with the Apply button">
 </p>
 
-The iPhone app can do the same as the Android app, with or without a server. It is not in the App Store, and iPhones only start apps that are signed with an Apple account. A free account is enough. There are two ways:
+The iPhone app can do the same as the Android app, with or without a server. It is not in the App Store. There are three ways:
 
-**Install the finished app:**
+**Install it with TestFlight:** Install Apple's free [TestFlight](https://apps.apple.com/app/testflight/id899247664) app, then open **[testflight.apple.com/join/9763a12a](https://testflight.apple.com/join/9763a12a)** on your iPhone and tap **Accept** and **Install**. No computer and no own Apple developer account are needed. Apple checks every new beta first; until version 1.5 is approved, the link may say that the beta is not open yet. TestFlight builds run for 90 days and are then replaced by the next version.
+
+**Install the finished file:** iPhones only start apps that are signed with an Apple account. A free account is enough.
 
 **[Download PDF-to-Job.ipa](https://github.com/thomas-feldmann/pdf-to-job/releases/latest/download/PDF-to-Job.ipa)** (iOS 17 or newer, about 0.8 MB)
 

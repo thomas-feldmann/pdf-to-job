@@ -15,6 +15,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+from . import cvimport
 from .config import SEARCHES
 from .countries import JOBICY, is_open
 
@@ -28,6 +29,7 @@ SITES = {"himalayas": "Himalayas", "jobicy": "Jobicy", "remoteok": "Remote OK", 
          "arbetsformedlingen": "Arbetsförmedlingen", "germantechjobs": "GermanTechJobs", "berlinstartupjobs": "Berlin Startup Jobs",
          "swissdevjobs": "SwissDevJobs", "devitjobs-uk": "DevITjobs UK", "devitjobs-us": "DevITjobs US", "devitjobs-fr": "DevITjobs FR",
          "devitjobs-nl": "DevITjobs NL", "feinaactiva": "Feina Activa"}
+ENGLISH_SITES = ("himalayas", "jobicy")
 ONLY_IN = {"arbetsformedlingen": "SE", "germantechjobs": "DE", "berlinstartupjobs": "DE", "swissdevjobs": "CH", "devitjobs-uk": "GB",
            "devitjobs-us": "US", "devitjobs-fr": "FR", "devitjobs-nl": "NL", "feinaactiva": "ES"}
 # IT job sites of one family with the same feed: address, place and currency.
@@ -105,7 +107,7 @@ def salary(low, high, currency, yearly):
 def greenhouse(board, name, wanted, get):
     for j in get(f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true")["jobs"]:
         location = (j.get("location") or {}).get("name") or ""
-        yield job("greenhouse", board, name, j["id"], j["title"], location=location,
+        yield job("greenhouse", board, name or j.get("company_name"), j["id"], j["title"], location=location,
                   url=j.get("absolute_url") or "", posted=(j.get("updated_at") or "")[:10],
                   text=plain(j.get("content")), remote=is_remote(j["title"], location))
 
@@ -153,7 +155,7 @@ def smartrecruiters(board, name, wanted, get):
                 sections = (get(f"{base}/{j['id']}").get("jobAd") or {}).get("sections") or {}
                 text = "\n\n".join(plain(s.get("text")) for s in sections.values() if s.get("text"))
             location = ", ".join(x for x in (where.get("city"), (where.get("country") or "").upper()) if x)
-            yield job("smartrecruiters", board, name, j["id"], j["name"], location=location,
+            yield job("smartrecruiters", board, name or (j.get("company") or {}).get("name"), j["id"], j["name"], location=location,
                       url=f"https://jobs.smartrecruiters.com/{board}/{j['id']}",
                       posted=(j.get("releasedDate") or "")[:10], text=text,
                       remote=int(bool(where.get("remote")) or is_remote(j["name"])))
@@ -259,7 +261,7 @@ def himalayas(board, name, wanted, get, search="", country="", pages=HIMALAYAS_P
             if wanted(j["title"]):
                 places = j.get("locationRestrictions") or []
                 yield from site_job(
-                    "himalayas", board, j.get("companyName"), j["guid"].split("/companies/")[-1], j["title"],
+                    "himalayas", board, plain(j.get("companyName")), j["guid"].split("/companies/")[-1], j["title"],
                     ", ".join(places) if len(places) < 7 else f"{len(places)} countries", day_of(j.get("pubDate")), day_of(j.get("expiryDate")),
                     url=j["applicationLink"], text=plain(j.get("description")), remote=1,
                     **salary(j.get("minSalary"), j.get("maxSalary"), j.get("currency"), j.get("salaryPeriod") == "annual"))
@@ -358,8 +360,9 @@ def berlinstartupjobs(board, name, wanted, get):
 def site_searches(title, country=""):
     """The entries of the configuration that look for a job title on all job sites."""
     label = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "search"
+    english = cvimport.english_title(title)  # Himalayas and Jobicy list ads in English.
     return [{"type": kind, "board": label if kind in SEARCHES else "newest", "name": name,
-             **({"search": title} if kind in SEARCHES else {}), **({"country": country} if country and kind not in ONLY_IN else {})}
+             **({"search": english if english and kind in ENGLISH_SITES else title} if kind in SEARCHES else {}), **({"country": country} if country and kind not in ONLY_IN else {})}
             for kind, name in SITES.items() if not country or ONLY_IN.get(kind, country) == country]
 
 

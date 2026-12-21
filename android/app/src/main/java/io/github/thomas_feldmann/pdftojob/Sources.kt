@@ -70,6 +70,16 @@ val Sites = listOf(
     Site("devitjobs-fr", "DevITjobs FR", "FR"), Site("devitjobs-nl", "DevITjobs NL", "NL"), Site("feinaactiva", "Feina Activa", "ES"),
 )
 
+/** Sites that list ads in English. They get the English words of a German title. */
+private val EnglishSites = setOf("himalayas", "jobicy")
+
+/** What a site is asked for: the title, or for some sites its English words. Sites without a search get "". As site_searches() in pdftojob/sources.py. */
+fun query(site: Site, title: String): String = when (site.type) {
+    in EnglishSites -> englishTitle(title).ifEmpty { title }
+    "arbetsformedlingen" -> title
+    else -> ""
+}
+
 /** The sites that have jobs for a country. Without a country these are all. */
 fun sitesFor(country: String) = Sites.filter { country.isEmpty() || it.onlyIn.isEmpty() || it.onlyIn == country }
 
@@ -90,8 +100,8 @@ fun isOpen(location: String, code: String): Boolean {
 
 /** Reads the ads with a wanted title from one site. */
 fun readSite(site: Site, search: String, country: String, wanted: (String) -> Boolean, get: Getter, pause: () -> Unit): Sequence<Ad> = when (site.type) {
-    "himalayas" -> himalayas(search, country, wanted, get, pause)
-    "jobicy" -> jobicy(search, country, wanted, get)
+    "himalayas" -> himalayas(query(site, search), country, wanted, get, pause)
+    "jobicy" -> jobicy(query(site, search), country, wanted, get)
     "remoteok" -> newest("remoteok", "https://remoteok.com/api", "position", "company", "date", country, wanted, get)
     "workingnomads" -> newest("workingnomads", "https://www.workingnomads.com/api/exposed_jobs/", "title", "company_name", "pub_date", country, wanted, get)
     "arbetsformedlingen" -> arbetsformedlingen(search, wanted, get)
@@ -117,7 +127,7 @@ private fun himalayas(search: String, country: String, wanted: (String) -> Boole
             if (!wanted(j.getString("title")) || isOver(j.day("expiryDate"))) continue
             val places = if (j.isNull("locationRestrictions")) emptyList() else j.strings("locationRestrictions")
             yield(siteAd(
-                "himalayas", j.getString("guid").substringAfterLast("/companies/"), cleanName(j.getString("title")), j.text("companyName"),
+                "himalayas", j.getString("guid").substringAfterLast("/companies/"), cleanName(j.getString("title")), plain(j.text("companyName")),
                 if (places.size < 7) places.joinToString(", ") else "${places.size} countries", j.getString("applicationLink"), j.day("pubDate"), j.text("description"),
             ))
         }

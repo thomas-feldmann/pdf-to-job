@@ -14,6 +14,12 @@ struct Pattern: @unchecked Sendable { // NSRegularExpression never changes after
         expression.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { Range($0.range, in: text) }
     }
 
+    /// The groups of the first match; a group that took no part is empty.
+    func groups(in text: String) -> [String]? {
+        guard let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        return (0..<match.numberOfRanges).map { Range(match.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
+    }
+
     func found(in text: String) -> Bool { first(in: text) != nil }
 
     func matchesAll(of text: String) -> Bool { first(in: text) == text.startIndex..<text.endIndex }

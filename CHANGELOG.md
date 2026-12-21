@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5 (2026-12-21)
+
+- Skills keep their groups. A CV that lists them as "Storage" with "RAID | LVM" below it, as "Storage: RAID, LVM", in a table or in rows, no longer turns the group names into skills. The check after the upload shows one line per group, the editor shows each group with its items, and the designs show the group names above the items. Same in both phone apps, which only use the skills themselves.
+- Languages keep their level, such as "German (native speaker)". "Attachments" and letter-spaced headings such as "C o n t a c t" are recognised, a quote from a reference letter no longer ends up among the interests, and words split at the end of a line are joined again.
+- Fixed: a year at the end of a line and the word below it, such as "2025" and "Adresse", were taken for a postal code and a town.
+- Fixed: skills in the same line as their heading, such as "Kenntnisse: Linux, Debian", were not read. This works for all headings now, also over several lines, while such a line inside a job entry stays part of the entry. Same in both phone apps.
+- Fixed: the privacy text of the phone apps did not say that the app also loads the newest ads of Remote OK, Working Nomads, GermanTechJobs, Berlin Startup Jobs, SwissDevJobs, DevITjobs and Feina Activa, without any of your data.
+- The place you live in (the town of your address, else the place of your current job) is suggested as a place nearby. You can change or delete it.
+- German job titles also fit ads in English, for example "Systemadministratorin" fits "System Administrator". Himalayas and Jobicy are asked with the English words.
+- Company job boards on Greenhouse and SmartRecruiters show the real name of the company.
+- Fixed: some company names from Himalayas showed a code like "&amp;#x9;".
+- Phone apps: when you add a company job board, the app says how many ads it has and how many of them fit your job title, with a hint if none does.
+- Phone apps: a filter that hides every ad says so and has a button to reset it.
+- Phone apps: on tablets and in landscape, the text stays at a readable width in the middle.
+- Phone apps: "Send a test notification" shows at once what a notification about new ads looks like.
+- The iPhone app can be installed with TestFlight, without a computer: https://testflight.apple.com/join/9763a12a
+
 ## 1.4 (2026-12-20)
 
 - New look for the web pages: white paper, black ink and a text marker. Words that fit your CV are marked in the title and the text of an ad, with the points next to them.

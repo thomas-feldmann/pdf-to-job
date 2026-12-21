@@ -138,9 +138,12 @@ struct Brand: View {
 extension View {
     /// Settings look like strips of paper on a desk.
     func desk() -> some View {
-        listStyle(.grouped).scrollContentBackground(.hidden).background(Color.desk).textCase(nil)
+        listStyle(.grouped).scrollContentBackground(.hidden).readable().background(Color.desk).textCase(nil)
             .font(.grotesk(17)).foregroundStyle(Color.ink).tint(.ink)
     }
+
+    /// Lines stay readable on an iPad or a phone held sideways: at most 720 points wide, in the middle.
+    func readable() -> some View { frame(maxWidth: 720).frame(maxWidth: .infinity) }
 
     func small() -> some View { font(.grotesk(15, .subheadline)).foregroundStyle(Color.faded) }
 }

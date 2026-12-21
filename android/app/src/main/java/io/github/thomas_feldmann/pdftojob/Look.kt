@@ -4,6 +4,9 @@ package io.github.thomas_feldmann.pdftojob
 
 // White paper, black ink and one text marker, like the web page. Yellow always means: this fits your CV, or look here.
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -146,3 +149,6 @@ internal fun marked(text: String, words: List<String>, marker: Color = MaterialT
     append(text)
     for (place in marks(text, words)) addStyle(SpanStyle(Ink, background = marker), place.first, place.last + 1)
 }
+
+/** Text lines that are too long are hard to read. In landscape and on tablets the column stays at most 720 dp wide, in the middle. */
+fun Modifier.readable() = fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth()

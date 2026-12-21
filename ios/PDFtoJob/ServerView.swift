@@ -83,6 +83,7 @@ struct NotificationSection: View {
                 Text("5 stars").tag(5)
             }
             if stars > 0 { Button("Check now", action: check).disabled(checking) }
+            Button("Send a test notification", action: test)
             if !message.isEmpty { Text(message) }
         } header: {
             Text("Notifications")
@@ -118,6 +119,22 @@ struct NotificationSection: View {
                 } else {
                     message = count == 0 ? "No new ads." : "Reported: \(count)"
                 }
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+    }
+
+    /// Shows how a message looks, so that the user can check the settings of iOS.
+    private func test() {
+        Task {
+            guard await Notifier.askPermission() else {
+                message = "iOS does not allow notifications for this app. You can change this in the iOS settings."
+                return
+            }
+            do {
+                try await Notifier.sendTest()
+                message = "Sent. It should appear in a moment."
             } catch {
                 message = error.localizedDescription
             }

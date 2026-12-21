@@ -22,3 +22,6 @@ internal fun String.stripped() = trim(::isSpace)
 internal val String.size get() = codePointCount(0, length)
 
 internal fun String.cut(most: Int) = if (size <= most) this else substring(0, offsetByCodePoints(0, most))
+
+/** "1 ad" or "3 ads" */
+internal fun count(number: Int, one: String, many: String) = "$number ${if (number == 1) one else many}"

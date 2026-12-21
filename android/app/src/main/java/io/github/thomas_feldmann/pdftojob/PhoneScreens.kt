@@ -49,7 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val PRIVACY = "Your CV stays on this phone. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. If you add companies, it also asks their job boards."
+private const val PRIVACY = "Your CV stays on this phone. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. From the other job sites (Remote OK, Working Nomads, GermanTechJobs, Berlin Startup Jobs, SwissDevJobs, DevITjobs and Feina Activa) it only fetches their newest ads, without any of your data. If you add companies, it also asks their job boards."
 private const val ALL = "All countries"
 private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia)."
 
@@ -58,7 +58,7 @@ private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Rem
 internal fun Sheet(title: String, back: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     Scaffold(topBar = { Bar(title, back) }) { inner ->
         Column(
-            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).readable().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
         )
     }
@@ -73,13 +73,13 @@ internal fun Small(text: String) = Text(text, color = MaterialTheme.colorScheme.
 @Composable
 fun WelcomeScreen(useCv: () -> Unit, useServer: () -> Unit) = Scaffold(topBar = { Bar("PDF-to-Job") }) { inner ->
     Column(Modifier.padding(inner).verticalScroll(rememberScrollState())) {
-        Column(Modifier.padding(20.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.readable().padding(20.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Choose your CV.\nSee the jobs that fit.", Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
             Text("The app reads your job title and skills from the PDF, finds job ads and rates them with up to five stars.")
             InkButton(useCv) { Text("Use your CV") }
         }
         Example()
-        Column(Modifier.padding(20.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.readable().padding(20.dp, 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Small(PRIVACY)
             Small(SOURCES)
             Text("Do you run PDF-to-Job on your own computer or home server? Then the app can show the ads from there.", Modifier.padding(top = 14.dp))
@@ -93,7 +93,7 @@ fun WelcomeScreen(useCv: () -> Unit, useServer: () -> Unit) = Scaffold(topBar = 
 private fun Example() {
     val words = listOf("Linux", "backup", "Docker")
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(24.dp, 34.dp, 24.dp, 14.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
-        Surface(Modifier.rotate(-2f), color = Color.White, contentColor = Ink, shadowElevation = 6.dp) {
+        Surface(Modifier.readable().rotate(-2f), color = Color.White, contentColor = Ink, shadowElevation = 6.dp) {
             Column {
                 Box(Modifier.fillMaxWidth().height(6.dp).background(Ink))
                 Column(Modifier.padding(20.dp, 16.dp, 20.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -104,7 +104,7 @@ private fun Example() {
                 }
             }
         }
-        Text("Example with invented data", color = Ink, style = MaterialTheme.typography.bodySmall)
+        Text("Example with invented data", Modifier.readable(), color = Ink, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -130,9 +130,10 @@ fun CvScreen(current: Wishes?, edit: Boolean, back: () -> Unit, save: (Wishes) -
             title = found.title
             titles = found.titles.lines()
             skills = found.skills.lines()
+            if (found.near.isNotEmpty() && near.isBlank()) near = found.near.lines() // A draft from the CV, the user can change it.
             message = if (found.title.isEmpty()) "No job title was found. Please enter it." else ""
         } catch (e: PdfError) {
-            message = "${e.message} You can fill in the fields yourself."
+            message = "${e.message} " + "You can fill in the fields yourself."
         }
         checking = true
         file = null
@@ -166,7 +167,8 @@ fun CvScreen(current: Wishes?, edit: Boolean, back: () -> Unit, save: (Wishes) -
         Lines("Skills", "One per line. Every skill named in an ad adds a little to its rating.", skills) { skills = it }
         Lines("Places nearby (optional)", "One per line. Ads from other places get at most 3 stars.", near) { near = it }
         Text("Country you want to work from")
-        Choice(Countries.find { it.code == country }?.name ?: ALL, listOf("" to ALL) + Countries.map { it.code to it.name }) { country = it }
+        Choice(Countries.find { it.code == country }?.name ?: ALL,
+            listOf("" to ALL) + Countries.map { it.code to it.name }) { country = it }
         InkButton({
             val wishes = Wishes(title.oneLine(), titles.entries(), skills.entries(), near.entries(), country)
             if (wishes.title.size !in 3..100) message = "Please enter a job title with 3 to 100 letters."
@@ -210,7 +212,11 @@ fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, chooseP
     var asking by rememberSaveable { mutableStateOf(false) }
     Sheet("Settings", back) {
         Title("Your wishes")
-        wishes?.let { Text(listOf(it.title, count(it.titles.size, "earlier title"), count(it.skills.size, "skill"), count(it.near.size, "place"), Countries.find { c -> c.code == it.country }?.name ?: ALL).joinToString(", ")) }
+        wishes?.let {
+            Text(listOf(it.title, count(it.titles.size, "earlier title", "earlier titles"),
+                count(it.skills.size, "skill", "skills"), count(it.near.size, "place", "places"),
+                Countries.find { c -> c.code == it.country }?.name ?: ALL).joinToString(", "))
+        }
         InkButton(change) { Text("Change your wishes") }
         EdgeButton(choosePdf) { Text("Choose another PDF") }
         Text("Companies", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
@@ -221,7 +227,7 @@ fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, chooseP
         Text("The app can also show the ads from your own PDF-to-Job server. The ads on this phone are kept.")
         EdgeButton(useServer) { Text("Connect to your own server") }
         Text("Your data", Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-        Text("$PRIVACY The app does not keep the PDF. It stores your wishes and the ads, and no backup contains them.")
+        Text("$PRIVACY " + "The app does not keep the PDF. It stores your wishes and the ads, and no backup contains them.")
         EdgeButton({ asking = true }) { Text("Delete everything") }
         LinkButton(licences, padding = PaddingValues(0.dp)) { Text("Licences") }
     }
@@ -242,7 +248,6 @@ fun PhoneSettings(jobs: LocalJobs, back: () -> Unit, change: () -> Unit, chooseP
     )
 }
 
-private fun count(number: Int, what: String) = "$number $what${if (number == 1) "" else "s"}"
 
 @Composable
 fun LicencesScreen(back: () -> Unit) = Sheet("Licences", back) {

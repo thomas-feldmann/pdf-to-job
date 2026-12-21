@@ -114,8 +114,7 @@ class OnlineHandler(web.Handler):
 
     def read(self, data):
         if not self.reader:
-            draft = self.read_cv(data)
-            return {**draft, "near": []}
+            return self.read_cv(data)
         # A second, isolated process reads the file, because PDF files from strangers can be malicious.
         request = urllib.request.Request(self.reader + "/api/cv/read", web.json.dumps(data).encode(),
                                          {"Content-Type": "application/json"})
