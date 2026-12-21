@@ -1,13 +1,19 @@
 """Rate an ad from 0 to 5 stars and say why. All rules come from the configuration."""
+import functools
 import re
 
 NEGATION = re.compile(r"(?i)\b(no|not|without|never|kein\w*|ohne|nicht)\W+(?:\w+\W+){0,3}$")
 
 
+@functools.lru_cache(maxsize=2048)
+def pattern(word):
+    return re.compile(r"(?i)(?<!\w)" + re.escape(word) + r"(?!\w)")
+
+
 def find(words, text):
     """Return the first word that occurs in text as a whole word, or None."""
     for word in words:
-        if re.search(r"(?i)(?<!\w)" + re.escape(word) + r"(?!\w)", text):
+        if pattern(word).search(text):
             return word
     return None
 
@@ -15,7 +21,7 @@ def find(words, text):
 def find_affirmed(words, text):
     """Like find(), but ignores hits such as 'no on-call duty'."""
     for word in words:
-        for hit in re.finditer(r"(?i)(?<!\w)" + re.escape(word) + r"(?!\w)", text):
+        for hit in pattern(word).finditer(text):
             if not NEGATION.search(text[max(0, hit.start() - 45):hit.start()]):
                 return word
     return None

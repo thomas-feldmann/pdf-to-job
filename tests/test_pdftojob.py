@@ -4,6 +4,7 @@ import io
 import json
 import re
 import os
+import socket
 import sqlite3
 import sys
 import tempfile
@@ -659,11 +660,53 @@ class OnlineTest(unittest.TestCase):
 
     def test_errors_do_not_quote_the_cv(self):
         port = self.start()
-        with mock.patch.object(cvimport, "parse", side_effect=RuntimeError("Alex Beispiel")), \
+        with mock.patch.object(online, "CHILD", [sys.executable, "-c", "raise SystemExit('Alex Beispiel')"]), \
                 mock.patch("sys.stderr", new_callable=io.StringIO) as log:
             answer, data = self.call(port, "POST", "/api/cv/read", {"text": CV_DE})
         self.assertEqual((answer.status, "Beispiel" in log.getvalue()), (500, False))
         self.assertIn("RuntimeError", log.getvalue())
+
+    def test_slow_uploads_do_not_block_others(self):
+        port = self.start()
+        slow = [socket.create_connection(("127.0.0.1", port)) for _ in range(6)]
+        for c in slow:
+            self.addCleanup(c.close)
+            c.sendall(b"POST /api/cv/read HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 1000000\r\n\r\n{")
+        self.assertEqual(self.call(port, "POST", "/api/cv/read", {"text": CV_DE})[0].status, 200)
+
+    def test_slow_upload_is_cut_off_and_frees_its_memory(self):
+        handler = online.OnlineHandler.__new__(online.OnlineHandler)
+        handler.memory, handler.rfile = online.Memory(100), io.BufferedReader(io.BytesIO(b"x" * 90))
+        with mock.patch.object(online.time, "monotonic", side_effect=[0, 1000]), self.assertRaises(web.BadRequest):
+            handler.receive(90)
+        handler.rfile = io.BufferedReader(io.BytesIO(b"x" * 200))
+        with self.assertRaises(online.Busy):
+            handler.receive(200)
+
+    def test_prepared_files_are_stopped(self):
+        port = self.start()
+        with mock.patch.object(online, "CHILD", [sys.executable, "-c", "while True: pass"]), mock.patch.object(online, "CHILD_TIME", 1):
+            answer, data = self.call(port, "POST", "/api/cv/read", {"text": CV_DE})
+        self.assertEqual((answer.status, json.loads(data)["error"]), (400, "reading this CV took too long"))
+        for body in (b"[" + b"{}," * 300_000 + b"0]", b"[" * 200_000):
+            c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+            c.request("POST", "/api/cv/read", body, {"Host": "localhost", "Content-Type": "application/json"})
+            self.assertEqual(c.getresponse().status, 400)
+            c.close()
+        self.assertEqual(online.OnlineHandler.memory.free, online.MAX_WAITING)
+
+    def test_very_long_words_and_wide_pages_are_read_quickly(self):
+        start = time.monotonic()
+        for text in ("a" * 200_000, "a." * 100_000, "a@" + "a-" * 100_000, "1" * 200_000, "Skills\n" + "a-\n" * 66_000, "www." * 50_000):
+            cvimport.parse(text)
+        self.assertIsNone(cvimport.find_gutter([(0, 0, 5, 5, "x")] * 50, 1e8))
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_many_spellings_of_a_skill(self):
+        found = online.short([{"words": [f"a{i}" for i in range(5000)], "points": 1}] + [{"words": ["b"], "points": 1}] * 1000)
+        self.assertEqual((len(found[0]["words"]), sum(len(r["words"]) for r in found)), (10, online.MAX_NAMES))
+        with self.assertRaises(web.BadRequest):
+            web.check_wishes({"title": "Admin", "titles": [], "skills": ["x" * 301], "near": []})
 
 
 

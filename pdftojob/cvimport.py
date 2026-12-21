@@ -6,6 +6,8 @@ import shutil
 import subprocess
 
 MAX_PAGES = 12
+MAX_WIDTH = 3000  # Points. An A4 page has 595.
+MAX_WORD, MAX_LINE = 300, 2000  # Longer ones appear in no CV, but can keep the rules below busy for minutes.
 HEADINGS = {
     "experience": r"(?:work |professional |relevant )?experience|employment(?: history)?|career(?: history)?|work history"
                   r"|berufserfahrung(?:en)?|(?:beruflicher )?werdegang|berufspraxis|berufliche stationen",
@@ -91,6 +93,8 @@ def read_columns(layout):
 
 def find_gutter(lines, width):
     """Return the x position of the empty strip between two columns, or None."""
+    if width > MAX_WIDTH:
+        return None
     best, start = (0, 0), None
     steps = range(int(width * 0.2), int(width * 0.8))
     for x in [*steps, None]:
@@ -203,7 +207,7 @@ def join_broken(lines):
     """Join words that were split at the end of a line, such as "Linux-" and "Distributionen"."""
     found = []
     for line in lines:
-        if found and re.search(r"[^\W\d_]-$", found[-1]) and line[:1].isalpha():
+        if found and len(found[-1]) < MAX_LINE and re.search(r"[^\W\d_]-$", found[-1][-2:]) and line[:1].isalpha():
             found[-1] = found[-1][:-1] + ("-" if line[0].isupper() else "") + line
         else:
             found.append(line)
@@ -212,7 +216,7 @@ def join_broken(lines):
 
 def grouped(lines):
     """Return [(group, line)]. Groups are "Systems: Linux, Windows" or a short line above a line with several items."""
-    lines = [BULLET.sub("", x).strip() for x in join_broken([x for x in lines if x.strip()])]
+    lines = [BULLET.sub("", x[:MAX_LINE]).strip() for x in join_broken([x for x in lines if x.strip()])]
     # A table with the group in the first cell: "Storage | RAID, LVM, iSCSI"
     cell = re.compile(r"^([^,;|()]{2,40}?)\s+\|\s+([^|]*[,;][^|]*)$")
     if sum(bool(cell.match(x)) for x in lines) >= 2:
@@ -277,6 +281,7 @@ def items(lines, kind="skills"):
 
 def parse(text):
     """Return {"cv", "title", "titles", "skills", "skill_groups", "near"}. It is a draft that the user checks."""
+    text = re.sub(rf"\S{{{MAX_WORD},}}", lambda word: word[0][:MAX_WORD], text)
     parts = split_sections(text)
     top = [part for kind, _, lines in parts if kind == "top" for line in lines for part in line.split(" | ") if part]
     about = "\n".join(top + [line for kind, _, lines in parts if kind == "contact" for line in lines])

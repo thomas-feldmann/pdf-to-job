@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Fill in application forms: the CV page has a bookmark "Fill in with PDF-to-Job". On the application page of a company it fills in name, e-mail, phone, address, profile links and the current job and employer from your CV, marks the fields in green and never sends the form. Tested with forms of Greenhouse, Lever and with German forms without labels. The page after "Apply" points to it.
+- Public test page: prepared uploads can no longer keep it busy. Slow uploads do not block other visitors, every CV is read in a process of its own with limits for time and memory, and bodies with millions of parts and searches with thousands of words are cut short.
+- Fixed: a text with extremely long words, or a PDF page of an absurd width, could keep the import busy for minutes.
+
 ## 1.5 (2026-12-21)
 
 - Skills keep their groups. A CV that lists them as "Storage" with "RAID | LVM" below it, as "Storage: RAID, LVM", in a table or in rows, no longer turns the group names into skills. The check after the upload shows one line per group, the editor shows each group with its items, and the designs show the group names above the items. Same in both phone apps, which only use the skills themselves.

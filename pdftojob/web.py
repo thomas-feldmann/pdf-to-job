@@ -23,6 +23,7 @@ SUMMARY = ("id", "title", "company", "location", "posted", "remote", "shown_star
 DETAIL = SUMMARY[:-1] + ("url", "text", "reasons", "own_stars", "note", "salary_from", "salary_to", "currency",
                     "first_seen", "source", "has_cv")
 MAX_BODY = 100_000
+MAX_PARTS = 250_000  # Lists, objects and commas in a body. Millions of them would fill the memory.
 MAX_CV = 3_000_000  # With a photo.
 MAX_UPLOAD = 14_000_000  # A PDF file of 10 MB, encoded as text.
 BODIES = {"/api/cv": MAX_CV, "/api/cv/use": MAX_CV, "/api/cv/read": MAX_UPLOAD}
@@ -45,7 +46,8 @@ def check_wishes(data):
     if not isinstance(data, dict) or not isinstance(data.get("title"), str) or not 2 < len(data["title"].strip()) <= 100:
         raise BadRequest("please enter a job title")
     for key in ("titles", "skills", "near"):
-        if not isinstance(data.get(key), list) or len(data[key]) > 100 or not config.is_words([*data[key], "x"]):
+        if not isinstance(data.get(key), list) or len(data[key]) > 100 or not config.is_words([*data[key], "x"]) \
+                or any(len(word) > 300 for word in data[key]):
             raise BadRequest(f"{key} must be a list of words")
     return " ".join(data["title"].split())
 
@@ -299,10 +301,16 @@ class Handler(BaseHTTPRequestHandler):
         if not (length.isascii() and length.isdigit()) or int(length) > BODIES.get(self.path, MAX_BODY):
             self.close_connection = True
             raise BadRequest("missing or too large body")
+        raw = self.receive(int(length))
+        if sum(raw.count(sign) for sign in (b"[", b"{", b",")) > MAX_PARTS:
+            raise BadRequest("the data has too many parts")
         try:
-            return json.loads(self.rfile.read(int(length)))
-        except ValueError:
+            return json.loads(raw)
+        except (ValueError, RecursionError):
             raise BadRequest("invalid JSON") from None
+
+    def receive(self, length):
+        return self.rfile.read(length)
 
     def post(self):
         data = self.body()
