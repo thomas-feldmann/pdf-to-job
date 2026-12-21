@@ -191,6 +191,7 @@ function build() {
   parts.push(box("About you", bind(cv, "name", "Name"), bind(cv, "headline", "Line below the name"),
     bind(cv, "contact", "Contact, one detail per line", { rows: 4 }), bind(cv, "summary", "Short introduction", { rows: 4 }),
     el("label", {}, "Photo", photo), ...(cv.photo ? [button("Remove photo", "", () => { cv.photo = ""; build(); changed(); })] : [])));
+  parts.push(fillBox(box));
   for (const [i, section] of cv.sections.entries()) {
     parts.push(box(section.heading || "Section", bind(section, "heading", "Heading"),
       ...section.entries.map((e, n) => entryBox(e, section.entries, n)),
@@ -468,7 +469,37 @@ function render(target, data) {
   return (side.length > 0 && fill(target, data, side, ".side .col")) || cut;
 }
 
+// ---------- A bookmark that fills in application forms with the details of this CV (see fill.js)
+let fillLink = null;
+let fillList = null;
+const FILLED = [["name", "name"], ["email", "e-mail"], ["phone", "phone"], ["street", "street"], ["postal", "postal code"], ["city", "town"],
+  ["country", "country"], ["linkedin", "LinkedIn"], ["github", "GitHub"], ["xing", "XING"], ["website", "website"], ["birthday", "date of birth"],
+  ["title", "current job"], ["company", "current employer"]];
+
+function fillBox(box) {
+  fillLink = el("a", { className: "button main fill", textContent: "Fill in with PDF-to-Job", onclick: (e) => {
+    e.preventDefault();
+    fillList.textContent = "Drag the button to your bookmarks bar, then click the bookmark on the application page.";
+  } });
+  fillList = el("p", { className: "muted" });
+  fillList.setAttribute("role", "status");
+  updateFill();
+  return box("Fill in application forms", el("p", { textContent: "Drag this button to the bookmarks bar of your browser. On the application page of a company, "
+    + "click the bookmark: it fills in the empty fields it knows with the details of this CV and marks them in green. "
+    + "You check them, attach your CV and send the form yourself. The bookmark never sends anything." }), fillLink, fillList,
+  el("p", { className: "muted", textContent: "The bookmark carries the details itself and sends them nowhere. After you change them here, drag the button again." }));
+}
+
+function updateFill() {
+  if (!fillLink?.isConnected) return;
+  const p = profileFrom(cv);
+  fillLink.href = fillBookmark(cv);
+  const known = FILLED.filter(([key]) => p[key]).map(([, label]) => label);
+  fillList.textContent = known.length ? `It fills in: ${known.join(", ")}.` : "Add your name and contact details above first.";
+}
+
 function draw() {
+  updateFill();
   const pane = document.getElementById("preview");
   const top = scrollY;
   const paneTop = pane.scrollTop;

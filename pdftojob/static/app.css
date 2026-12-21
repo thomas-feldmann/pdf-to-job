@@ -124,3 +124,4 @@ header nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: c
 .subgroup { border-left: 3px solid var(--ink); padding-left: .9rem; margin: 1rem 0; }
 .subgroup > label { font-weight: 700; }
 .subgroup > label input { font-weight: 700; }
+.box .fill { cursor: grab; margin: .2rem 0 .4rem; }

@@ -47,6 +47,12 @@ PDF-to-Job shows your CV in eight designs right after the upload. Click one to u
 
 "Adapt your CV to this job" makes a copy for this ad. It marks the skills that the ad mentions, moves them to the top if you like, and names words from your rules that are missing. Hide what does not matter, then press **Save as PDF** and choose "Save as PDF" in the print window, without margins or headers.
 
+### Fill in application forms
+
+The CV page has a button **Fill in with PDF-to-Job**. Drag it to the bookmarks bar of your browser. On the application page of a company, click the bookmark: it fills in the empty fields it recognises with name, e-mail, phone, address, LinkedIn, GitHub, XING, website and your current job and employer, and marks them in green. It reads labels in English, German, French, Spanish and Dutch.
+
+You check the fields, attach your CV and send the form yourself. The bookmark never sends anything, and it sends your details nowhere: they are part of the bookmark itself, so drag the button again after you change them. It leaves alone fields that already have a value, lists that suggest while you type, file uploads, check boxes and questions it does not know. A form that a page loads from another site in a frame cannot be reached by a bookmark.
+
 ## Android app
 
 <p>
@@ -110,7 +116,7 @@ The app was tested in the iPhone simulator, not yet on a real iPhone, and the IP
 - **Starts with your CV:** looks for jobs with your current job title and rates every ad by your skills.
 - **Searches job sites worldwide** by job title and country, see [Job sites](#job-sites).
 - **CV editor:** choose one of eight designs, shown with your own CV, change the content, make an adapted version for each job and save it as a PDF.
-- **Start an application with one click:** opens the application page of the company. You fill in the form and send it yourself, and one more click marks the job as applied.
+- **Start an application with one click:** opens the application page of the company. A bookmark fills in your contact details there, see [Fill in application forms](#fill-in-application-forms). You check the form and send it yourself, and one more click marks the job as applied.
 - Reads the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday.
 - Finds the job board of a company when you paste the address of its careers page.
 - Rates every ad and shows the reasons, for example "+2.5 title: Linux" or "too far away: at most 3 stars".
@@ -358,7 +364,8 @@ These are gaps, not promises:
 - **Built-in schedule:** regular runs need cron or a systemd timer.
 - **More about applications:** no dates for interviews or reminders, no contacts and no statistics.
 - **Cover letters:** there is an editor for the CV only.
-- **Sending applications:** you fill in the company's form yourself. This is on purpose.
+- **Sending applications:** the bookmark fills in contact details only. Questions, uploads and sending stay with you. This is on purpose.
+- **Autofill in the phone apps:** the bookmark works in desktop browsers. The apps open the application page in the browser of the phone.
 - **Export and backup:** there is no button for it. To back up, stop the program and copy the database file.
 - **Login:** there is none, so the page is not meant for several people or the open internet.
 - **Easy installation:** no package on PyPI and no ready-made Docker image.
@@ -373,6 +380,8 @@ I built this with AI tools (Claude Code) for my own job search. I decided what i
 ```sh
 python3 -m unittest discover -s tests
 ```
+
+The tests of the autofill bookmark need Node.js and are skipped without it.
 
 ## License
 

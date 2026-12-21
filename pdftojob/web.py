@@ -16,6 +16,7 @@ STATIC = Path(__file__).parent / "static"
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/base.js": ("base.js", "text/javascript"),
          "/app.css": ("app.css", "text/css"), "/cv": ("cv.html", "text/html"), "/cv.js": ("cv.js", "text/javascript"),
+         "/fill.js": ("fill.js", "text/javascript"),
          "/cv.css": ("cv.css", "text/css"), "/icon.svg": ("icon.svg", "image/svg+xml"),
          "/font.woff2": ("font.woff2", "font/woff2"), "/font-ext.woff2": ("font-ext.woff2", "font/woff2")}
 SUMMARY = ("id", "title", "company", "location", "posted", "remote", "shown_stars", "status", "closed", "places")

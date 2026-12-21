@@ -112,7 +112,8 @@ function applyBox(job, save) {
   const box = el("div", { className: "apply" });
   if (!/^https?:\/\//i.test(job.url) || !["new", "saved", "hidden"].includes(job.status)) return box;
   box.append(el("a", { className: "button main", href: job.url, target: "_blank", rel: "noopener noreferrer", textContent: "Apply", onclick: () => setTimeout(() => {
-    box.replaceChildren("The application page is open in a new tab. Did you send your application? ",
+    box.replaceChildren("The application page is open in a new tab. Your bookmark from the ", el("a", { href: "cv", textContent: "CV page" }),
+      " fills in the form there. Did you send your application? ",
       el("button", { type: "button", textContent: "Yes, mark as applied", onclick: async () => {
         await save({ status: "applied" });
         await run(() => open(job.id));
