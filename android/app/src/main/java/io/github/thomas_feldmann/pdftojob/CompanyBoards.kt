@@ -66,6 +66,9 @@ fun detectBoard(address: String): Company? {
             else if (Regex("[a-z]{2}-[A-Z]{2}").matches(first)) path = path.drop(1)
             "workday" to host.removeSuffix(".myworkdayjobs.com") + "/" + (path.firstOrNull() ?: "")
         }
+        host.endsWith(".teamtailor.com") -> "teamtailor" to sub
+        host.endsWith(".career.softgarden.de") -> "softgarden" to sub
+        host.endsWith(".bamboohr.com") -> "bamboohr" to sub
         else -> return null
     }
     // The name becomes part of an address, so allow only harmless characters.
@@ -125,6 +128,9 @@ fun readBoard(
         "recruitee" -> reader.recruitee()
         "workable" -> reader.workable()
         "workday" -> reader.workday(search)
+        "bamboohr" -> reader.bamboohr()
+        "softgarden" -> reader.softgarden()
+        "teamtailor" -> reader.teamtailor()
         else -> throw IOException("unknown job board")
     }
 }
@@ -258,6 +264,51 @@ private class Reader(
             if (jobs.isEmpty() || offset >= minOf(total, WORKDAY_MAX)) return BoardAds(host.substringBefore('.'), total, ads)
             pause()
         }
+    }
+
+    fun bamboohr(): BoardAds {
+        val jobs = JSONObject(get("https://$board.bamboohr.com/careers/list")).list("result")
+        return BoardAds(company.name, jobs.size, jobs.filter { wanted(plain(it.text("jobOpeningName"))) }.map { j ->
+            val loc = j.optJSONObject("location") ?: JSONObject()
+            var where = place(loc.text("city"), loc.text("state"), loc.text("addressCountry").ifEmpty { loc.text("country") })
+            if (where.isEmpty() && (j.optBoolean("isRemote") || loc.optBoolean("isRemote"))) where = "Remote"
+            var text = ""
+            if (!quick) try {
+                val result = JSONObject(get("https://$board.bamboohr.com/careers/${j.text("id")}/detail")).optJSONObject("result")
+                text = plain((result?.optJSONObject("jobOpening")?.text("description") ?: result?.text("description")).orEmpty())
+            } catch (e: Exception) {}
+            ad(j.text("id"), j.text("jobOpeningName"), where, "https://$board.bamboohr.com/careers/${j.text("id")}",
+                j.text("datePosted"), text, j.optBoolean("isRemote") || isRemote(j.text("jobOpeningName") + " " + where))
+        })
+    }
+
+    fun softgarden(): BoardAds {
+        val items = JSONObject(get("https://$board.career.softgarden.de/jobs.feed.json")).list("dataFeedElement").mapNotNull { it.optJSONObject("item") }
+        return BoardAds(items.firstOrNull()?.optJSONObject("hiringOrganization")?.text("name").orEmpty(), items.size,
+            items.filter { wanted(plain(it.text("title"))) }.map { j ->
+                val locObj = j.optJSONObject("jobLocation")
+                    ?: j.optJSONArray("jobLocation")?.let { if (it.length() > 0) it.getJSONObject(0) else null }
+                    ?: JSONObject()
+                val a = locObj.optJSONObject("address") ?: JSONObject()
+                val where = place(a.text("addressLocality"), a.text("addressRegion"), a.text("addressCountry"))
+                val url = j.text("url").ifEmpty { j.text("@id") }
+                val number = j.optJSONObject("identifier")?.text("value").orEmpty().ifEmpty { url.substringAfter("/jobs/").substringBefore("/") }
+                ad(number, j.text("title"), where, url, j.text("datePosted"), plain(j.text("description")), isRemote(j.text("title") + " " + where))
+            })
+    }
+
+    fun teamtailor(): BoardAds {
+        val feed = JSONObject(get("https://$board.teamtailor.com/jobs.json"))
+        val items = feed.list("items")
+        return BoardAds(feed.text("title"), items.size, items.filter { wanted(plain(it.text("title"))) }.map { j ->
+            val jp = j.optJSONObject("_jobposting") ?: JSONObject()
+            val loc = jp.optJSONArray("jobLocation")?.let { if (it.length() > 0) it.getJSONObject(0) else null } ?: jp.optJSONObject("jobLocation")
+            val a = loc?.optJSONObject("address") ?: JSONObject()
+            val where = place(a.text("addressLocality"), a.text("addressRegion"), a.text("addressCountry"))
+            val text = plain(jp.text("description").ifEmpty { j.text("content_html") })
+            ad(j.text("id"), j.text("title"), where, j.text("url"),
+                j.text("date_published").ifEmpty { jp.text("datePosted") }, text, isRemote(j.text("title") + " " + where))
+        })
     }
 }
 
