@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7 (2026-12-23)
+
+- The Android app now adds the broad search of the public server to its own on-device search, so a CV outside of remote tech finds many German, non-remote jobs (through Adzuna). The Adzuna key stays on the server and never reaches the phone.
+
 ## 1.6 (2026-12-23)
 
 - New: a broad job search on **Adzuna** (all industries, Germany and many other countries, by title and country). A CV outside of tech, such as a doctor's or a teacher's, now finds many jobs instead of only remote tech roles. The public test page and the self-hosted tool need ADZUNA_APP_ID and ADZUNA_APP_KEY in their environment.

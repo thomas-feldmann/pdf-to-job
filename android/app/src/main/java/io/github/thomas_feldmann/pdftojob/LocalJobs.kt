@@ -161,7 +161,8 @@ class LocalJobs(
             val rules = Rules(wishes)
             val companies = read { it.companies }
             val counts = mutableMapOf<String, BoardCount>()
-            val sites = sitesFor(wishes.country).map { site ->
+            val broad = Place("Online search", "adzuna:") { readBroadSearch(wishes, post) }
+            val sites = listOf(broad) + sitesFor(wishes.country).map { site ->
                 Place(site.name, site.type + ":") { readSite(site, wishes.title, wishes.country, rules::isWanted, get, pause) }
             } + companies.map { company ->
                 val wait = { ensureActive(); pause() } // A large board needs many requests.

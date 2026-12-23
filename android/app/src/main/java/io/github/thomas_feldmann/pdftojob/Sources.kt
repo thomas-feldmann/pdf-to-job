@@ -17,6 +17,20 @@ data class Ad(
     val posted: String = "", val text: String = "", val remote: Boolean = false,
 )
 
+internal const val BROAD_SEARCH = "https://feldmann-thomas.de/pdf-to-job/api/search"
+
+/** Asks the public PDF-to-Job server for the broad search. It returns Adzuna, whose key stays on the server, so a CV outside of remote tech also finds jobs. */
+internal fun readBroadSearch(wishes: Wishes, post: Poster): Sequence<Ad> = sequence {
+    val body = JSONObject()
+        .put("title", wishes.title).put("titles", JSONArray(wishes.titles)).put("skills", JSONArray(wishes.skills))
+        .put("near", JSONArray(wishes.near)).put("country", wishes.country)
+    for (j in JSONObject(post(BROAD_SEARCH, body.toString())).list("jobs")) {
+        val key = j.text("key")
+        if (!key.startsWith("adzuna:")) continue // The phone already reads the remote boards itself.
+        yield(Ad(key, j.text("title"), j.text("company"), j.text("location"), j.text("url"), j.text("posted"), plain(j.text("text")), j.optInt("remote") == 1))
+    }
+}
+
 /** Returns the body of a web page, or throws an IOException. */
 typealias Getter = (url: String) -> String
 
