@@ -52,6 +52,12 @@ def detect(url):
         elif path and re.fullmatch(r"[a-z]{2}-[A-Z]{2}", path[0]):
             path = path[1:]
         kind, board = "workday", host.removesuffix(".myworkdayjobs.com") + "/" + (path[0] if path else "")
+    elif host.endswith(".teamtailor.com"):
+        kind, board = "teamtailor", sub
+    elif host.endswith(".career.softgarden.de"):
+        kind, board = "softgarden", sub
+    elif host.endswith(".bamboohr.com"):
+        kind, board = "bamboohr", sub
     if not kind or (board or "").lower() in NOT_A_COMPANY or sub == "www":
         return None
     found = {"type": kind, "board": board}

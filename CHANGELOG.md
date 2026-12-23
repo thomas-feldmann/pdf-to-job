@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.6 (2026-12-23)
+
+- New: a broad job search on **Adzuna** (all industries, Germany and many other countries, by title and country). A CV outside of tech, such as a doctor's or a teacher's, now finds many jobs instead of only remote tech roles. The public test page and the self-hosted tool need ADZUNA_APP_ID and ADZUNA_APP_KEY in their environment.
+- New company career feeds, all without a login or a key: **BambooHR** (`<board>.bamboohr.com`), **softgarden** (`<board>.career.softgarden.de`) and **Teamtailor** (`<board>.teamtailor.com`).
 
 - Fill in application forms: the CV page has a bookmark "Fill in with PDF-to-Job". On the application page of a company it fills in name, e-mail, phone, address, profile links and the current job and employer from your CV, marks the fields in green and never sends the form. Tested with forms of Greenhouse, Lever and with German forms without labels. The page after "Apply" points to it.
 - Public test page: prepared uploads can no longer keep it busy. Slow uploads do not block other visitors, every CV is read in a process of its own with limits for time and memory, and bodies with millions of parts and searches with thousands of words are cut short.

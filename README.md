@@ -117,7 +117,7 @@ The app was tested in the iPhone simulator, not yet on a real iPhone, and the IP
 - **Searches job sites worldwide** by job title and country, see [Job sites](#job-sites).
 - **CV editor:** choose one of eight designs, shown with your own CV, change the content, make an adapted version for each job and save it as a PDF.
 - **Start an application with one click:** opens the application page of the company. A bookmark fills in your contact details there, see [Fill in application forms](#fill-in-application-forms). You check the form and send it yourself, and one more click marks the job as applied.
-- Reads the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable and Workday.
+- Reads the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Personio, Recruitee, Workable, Workday, BambooHR, softgarden and Teamtailor.
 - Finds the job board of a company when you paste the address of its careers page.
 - Rates every ad and shows the reasons, for example "+2.5 title: Linux" or "too far away: at most 3 stars".
 - Shows a job that is open in several places only once.
@@ -210,6 +210,7 @@ The search by job title uses sites whose terms I read on 19 December 2026. Every
 
 | Site (`type`) | Covers | Permission |
 |---|---|---|
+| [Adzuna](https://www.adzuna.de) (`adzuna`) | All kinds of jobs in Germany and many countries, by title and country | The [API](https://developer.adzuna.com/) is free; it asks for the credit "Jobs by Adzuna" and a link back, and every ad links to its Adzuna page. Needs ADZUNA_APP_ID and ADZUNA_APP_KEY in the environment |
 | [Himalayas](https://himalayas.app) (`himalayas`) | Remote jobs worldwide, by title and country | The [API terms](https://himalayas.app/terms) allow showing the jobs in an own app without asking first |
 | [Jobicy](https://jobicy.com) (`jobicy`) | Remote jobs worldwide of the last seven days, by title and country | The [API page](https://jobicy.com/jobs-rss-feed) allows use in own products with credit |
 | [Remote OK](https://remoteok.com) (`remoteok`) | The newest 100 remote jobs worldwide | The [API](https://remoteok.com/api) allows it with a link and the name of the site |
@@ -219,6 +220,8 @@ The search by job title uses sites whose terms I read on 19 December 2026. Every
 | [Feina Activa](https://feinaactiva.gencat.cat) (`feinaactiva`) | All kinds of jobs in Catalonia, Spain | Open data of the Generalitat de Catalunya, its [legal notice](https://web.gencat.cat/ca/avis-legal) allows reuse with the source |
 | [Berlin Startup Jobs](https://berlinstartupjobs.com) (`berlinstartupjobs`) | The newest jobs at start-ups in Berlin | Public [RSS feed](https://berlinstartupjobs.com/feed/) of the site, no terms of use for readers found |
 | [Working Nomads](https://www.workingnomads.com) (`workingnomads`) | The newest remote jobs worldwide | Public [API](https://www.workingnomads.com/api/exposed_jobs/) linked on the site, its [terms](https://www.workingnomads.com/terms-and-conditions) do not mention it |
+
+BambooHR (`<board>.bamboohr.com/careers/list`), softgarden (`<board>.career.softgarden.de/jobs.feed.json`) and Teamtailor (`<board>.teamtailor.com/jobs.json`) are read from the public career-site feeds these systems expose, checked on 23 December 2026, with no login and no key; a company can turn its public feed off.
 
 "No terms found" is not a permission. If you run one of these sites and do not want this, please open an [issue](https://github.com/thomas-feldmann/pdf-to-job/issues) and I will remove it. Terms can change, so check them yourself before you use PDF-to-Job for more than your own search.
 

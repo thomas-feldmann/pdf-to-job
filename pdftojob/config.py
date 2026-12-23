@@ -12,9 +12,10 @@ from .countries import COUNTRIES
 SOURCE_TYPES = ("greenhouse", "lever", "lever-eu", "ashby", "smartrecruiters",
                 "personio", "recruitee", "workable", "workday",
                 "himalayas", "jobicy", "remoteok", "workingnomads", "arbetsformedlingen", "germantechjobs", "berlinstartupjobs",
-                "swissdevjobs", "devitjobs-uk", "devitjobs-us", "devitjobs-fr", "devitjobs-nl", "feinaactiva")
-SEARCHES = ("himalayas", "jobicy", "arbetsformedlingen")
-WITH_COUNTRY = ("himalayas", "jobicy", "remoteok", "workingnomads")
+                "swissdevjobs", "devitjobs-uk", "devitjobs-us", "devitjobs-fr", "devitjobs-nl", "feinaactiva",
+                "adzuna", "softgarden", "teamtailor", "bamboohr")
+SEARCHES = ("himalayas", "jobicy", "arbetsformedlingen", "adzuna")
+WITH_COUNTRY = ("himalayas", "jobicy", "remoteok", "workingnomads", "adzuna")
 REMOVED = ("arbeitsagentur", "arbeitnow")  # Readers of earlier versions. Such entries in old files are skipped.
 BOARD = r"[A-Za-z0-9._-]+"
 WORKDAY_BOARD = r"[A-Za-z0-9_-]+\.wd\d+/[A-Za-z0-9._-]+"

@@ -9,6 +9,7 @@ import gzip
 import html
 import io
 import json
+import os
 import re
 import time
 import urllib.parse
@@ -28,7 +29,7 @@ HIMALAYAS_PAGES = 3
 SITES = {"himalayas": "Himalayas", "jobicy": "Jobicy", "remoteok": "Remote OK", "workingnomads": "Working Nomads",
          "arbetsformedlingen": "Arbetsförmedlingen", "germantechjobs": "GermanTechJobs", "berlinstartupjobs": "Berlin Startup Jobs",
          "swissdevjobs": "SwissDevJobs", "devitjobs-uk": "DevITjobs UK", "devitjobs-us": "DevITjobs US", "devitjobs-fr": "DevITjobs FR",
-         "devitjobs-nl": "DevITjobs NL", "feinaactiva": "Feina Activa"}
+         "devitjobs-nl": "DevITjobs NL", "feinaactiva": "Feina Activa", "adzuna": "Adzuna"}
 ENGLISH_SITES = ("himalayas", "jobicy")
 ONLY_IN = {"arbetsformedlingen": "SE", "germantechjobs": "DE", "berlinstartupjobs": "DE", "swissdevjobs": "CH", "devitjobs-uk": "GB",
            "devitjobs-us": "US", "devitjobs-fr": "FR", "devitjobs-nl": "NL", "feinaactiva": "ES"}
@@ -357,16 +358,121 @@ def berlinstartupjobs(board, name, wanted, get):
                           posted=feed_day(item.findtext("pubDate")), text=plain(item.findtext("description")), remote=is_remote(title))
 
 
+
+ADZUNA_COUNTRY = {"DE": "de", "AT": "at", "CH": "ch", "GB": "gb", "US": "us", "FR": "fr", "NL": "nl", "ES": "es", "IT": "it",
+                  "PL": "pl", "BE": "be", "CA": "ca", "AU": "au", "BR": "br", "IN": "in", "MX": "mx", "NZ": "nz", "SG": "sg", "ZA": "za"}
+ADZUNA_CURRENCY = {"de": "EUR", "at": "EUR", "fr": "EUR", "nl": "EUR", "es": "EUR", "it": "EUR", "be": "EUR",
+                   "ch": "CHF", "gb": "GBP", "us": "USD", "pl": "PLN", "ca": "CAD", "au": "AUD"}
+ADZUNA_PAGES = 1  # Free tier returns 503 for rapid paging; one page of 50 is plenty
+
+
+def adzuna(board, name, wanted, get, search="", country=""):
+    """Broad job search on Adzuna, all industries, by title and country. Needs ADZUNA_APP_ID and ADZUNA_APP_KEY."""
+    app_id, app_key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
+    if not app_id or not app_key:
+        raise ValueError("Adzuna needs ADZUNA_APP_ID and ADZUNA_APP_KEY in the environment")
+    cc = ADZUNA_COUNTRY.get((country or "DE").upper(), "de")
+    for page in range(1, ADZUNA_PAGES + 1):
+        query = {"app_id": app_id, "app_key": app_key, "results_per_page": 50, "what": search, "content-type": "application/json"}
+        data = get(f"https://api.adzuna.com/v1/api/jobs/{cc}/search/{page}?" + urllib.parse.urlencode(query))
+        results = data.get("results") or []
+        for j in results:
+            title = plain(j.get("title"))
+            if not title or not wanted(title):
+                continue
+            where = plain((j.get("location") or {}).get("display_name"))
+            yield job("adzuna", board, plain((j.get("company") or {}).get("display_name")), j.get("id"), title,
+                      location=where, url=j.get("redirect_url"), posted=(j.get("created") or "")[:10],
+                      text=plain(j.get("description")), remote=is_remote(title, where),
+                      **salary(j.get("salary_min"), j.get("salary_max"), ADZUNA_CURRENCY.get(cc, "EUR"), True))
+        if len(results) < 50 or page * 50 >= (data.get("count") or 0):
+            return
+        time.sleep(PAUSE)
+
+
+def softgarden(board, name, wanted, get):
+    """Public schema.org job feed of a softgarden career site: https://<board>.career.softgarden.de. No login."""
+    data = get(f"https://{board}.career.softgarden.de/jobs.feed.json")
+    for el in data.get("dataFeedElement") or []:
+        j = el.get("item") or {}
+        title = plain(j.get("title"))
+        if not title or not wanted(title):
+            continue
+        org = (j.get("hiringOrganization") or {}).get("name")
+        loc = j.get("jobLocation") or {}
+        if isinstance(loc, list):
+            loc = loc[0] if loc else {}
+        a = loc.get("address") or {}
+        where = place(a.get("addressLocality"), a.get("addressRegion"), a.get("addressCountry"))
+        ident = j.get("identifier") or {}
+        number = ident.get("value") if isinstance(ident, dict) else ident
+        url = j.get("url") or j.get("@id")
+        if not number:
+            number = (url or "").split("/jobs/")[-1].split("/")[0]
+        yield job("softgarden", board, name or org, number, title, location=where, url=url,
+                  posted=(j.get("datePosted") or "")[:10], text=plain(j.get("description")), remote=is_remote(title, where))
+
+
+def teamtailor(board, name, wanted, get):
+    """Public JSON Feed of a Teamtailor career site: https://<board>.teamtailor.com. No API token."""
+    data = get(f"https://{board}.teamtailor.com/jobs.json")
+    company = plain(data.get("title"))
+    for j in data.get("items") or []:
+        title = plain(j.get("title"))
+        if not title or not wanted(title):
+            continue
+        jp = j.get("_jobposting") or {}
+        org = (jp.get("hiringOrganization") or {}).get("name") or company
+        locs = jp.get("jobLocation") or []
+        if isinstance(locs, dict):
+            locs = [locs]
+        a = (locs[0] or {}).get("address") if locs else {}
+        where = place((a or {}).get("addressLocality"), (a or {}).get("addressRegion"), (a or {}).get("addressCountry"))
+        yield job("teamtailor", board, name or org, j.get("id"), title, location=where, url=j.get("url"),
+                  posted=(j.get("date_published") or jp.get("datePosted") or "")[:10],
+                  text=plain(jp.get("description") or j.get("content_html")), remote=is_remote(title, where))
+
+
+def bamboohr(board, name, wanted, get):
+    """Public careers feed of a BambooHR tenant: https://<board>.bamboohr.com/careers/list. No login."""
+    data = get(f"https://{board}.bamboohr.com/careers/list")
+    for j in data.get("result") or []:
+        title = plain(j.get("jobOpeningName"))
+        if not title or not wanted(title):
+            continue
+        loc = j.get("location") or {}
+        where = place(loc.get("city"), loc.get("state"), loc.get("addressCountry") or loc.get("country"))
+        if not where and (j.get("isRemote") or loc.get("isRemote")):
+            where = "Remote"
+        text = ""
+        try:
+            detail = get(f"https://{board}.bamboohr.com/careers/{j['id']}/detail").get("result") or {}
+            text = plain((detail.get("jobOpening") or {}).get("description") or detail.get("description"))
+        except Exception:
+            pass
+        yield job("bamboohr", board, name, j["id"], title,
+                  location=where, url=f"https://{board}.bamboohr.com/careers/{j['id']}",
+                  posted=(j.get("datePosted") or "")[:10], text=text, remote=is_remote(title, where, j.get("isRemote")))
+
+
+def site_available(kind):
+    """A site that needs credentials is offered only when they are set, so the phone apps (which have none) skip it."""
+    if kind == "adzuna":
+        return bool(os.environ.get("ADZUNA_APP_ID") and os.environ.get("ADZUNA_APP_KEY"))
+    return True
+
+
 def site_searches(title, country=""):
     """The entries of the configuration that look for a job title on all job sites."""
     label = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "search"
     english = cvimport.english_title(title)  # Himalayas and Jobicy list ads in English.
     return [{"type": kind, "board": label if kind in SEARCHES else "newest", "name": name,
              **({"search": english if english and kind in ENGLISH_SITES else title} if kind in SEARCHES else {}), **({"country": country} if country and kind not in ONLY_IN else {})}
-            for kind, name in SITES.items() if not country or ONLY_IN.get(kind, country) == country]
+            for kind, name in SITES.items() if (not country or ONLY_IN.get(kind, country) == country) and site_available(kind)]
 
 
-READERS = {"greenhouse": greenhouse, "lever": lever, "lever-eu": lever_eu,
+READERS = {"adzuna": adzuna, "softgarden": softgarden, "teamtailor": teamtailor, "bamboohr": bamboohr,
+           "greenhouse": greenhouse, "lever": lever, "lever-eu": lever_eu,
            "ashby": ashby, "smartrecruiters": smartrecruiters,
            "personio": personio, "recruitee": recruitee, "workable": workable, "workday": workday,
            "himalayas": himalayas, "jobicy": jobicy, "remoteok": remoteok, "workingnomads": workingnomads,

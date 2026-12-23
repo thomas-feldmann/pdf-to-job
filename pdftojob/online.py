@@ -38,7 +38,7 @@ class Cache:
         self.lock, self.found = threading.Lock(), {}
 
     def get(self, url, **more):
-        if any(word in url for word in ("q=", "tag=")):
+        if any(word in url for word in ("q=", "tag=", "what=")):  # Adzuna searches are per-CV, like q=/tag=, so never cached
             return sources.get_data(url, **more)
         with self.lock:  # Also while reading, so that a large feed is read only once.
             hit = self.found.get(url)

@@ -12,18 +12,35 @@
 #   recruitee        https://<board>.recruitee.com
 #   workable         https://apply.workable.com/<board>
 #   workday          https://company.wd3.myworkdayjobs.com/Careers  is  board = "company.wd3/Careers"
+#   bamboohr         https://<board>.bamboohr.com
+#   softgarden       https://<board>.career.softgarden.de
+#   teamtailor       https://<board>.teamtailor.com
 # workday:           For companies with more than 1000 ads, add for example  search = "Linux"
 #
 # Job sites for all companies, see "Job sites" in the README. The upload of your CV adds them for you.
-#   himalayas, jobicy, arbetsformedlingen  need  search = "Job title"
+#   himalayas, jobicy, arbetsformedlingen, adzuna  need  search = "Job title"
 #   remoteok, workingnomads, germantechjobs, berlinstartupjobs, swissdevjobs, devitjobs-uk, devitjobs-us,
 #   devitjobs-fr, devitjobs-nl, feinaactiva  give their newest ads
-#   himalayas, jobicy, remoteok, workingnomads  also take  country = "DE"  (or any other two letters of a country)
+#   himalayas, jobicy, remoteok, workingnomads, adzuna  also take  country = "DE"  (or any other two letters of a country)
+#   adzuna searches all industries (Germany and many countries); set ADZUNA_APP_ID and ADZUNA_APP_KEY in the environment
 # board is any name of your choice here, for example  board = "linux-admin"
 [[sources]]
 type = "greenhouse"
 board = "your-board"
 name = "Example Company"
+
+# Broad search, all industries (needs ADZUNA_APP_ID and ADZUNA_APP_KEY in the environment):
+#[[sources]]
+#type = "adzuna"
+#board = "search"
+#search = "Nurse"
+#country = "DE"
+
+# A company's own career site, no key:
+#[[sources]]
+#type = "teamtailor"
+#board = "company"   # from https://company.teamtailor.com
+#name = "Example Company"
 
 [rating]
 # Ads with one of these words get 0 stars. In the text, "no night shift" does not count.
