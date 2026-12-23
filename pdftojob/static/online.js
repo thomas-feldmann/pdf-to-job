@@ -6,24 +6,37 @@ const german = navigator.language.toLowerCase().startsWith("de");
 const testing = new URLSearchParams(location.search).has("test"); // Own tests with ?test are not counted.
 let memory = null;
 
+const VPN_WARN = german
+  ? "Suche nicht möglich: Bitte deaktiviere dein VPN und lade die Seite neu."
+  : "Search not possible: please turn off your VPN and reload the page.";
+function showVpnWarning(on) {
+  const el = document.getElementById("vpn-warn");
+  if (!el) return;
+  el.textContent = VPN_WARN;
+  el.hidden = !on;
+}
+
 async function ask(path, body) {
   const options = body && { method: "POST", headers: { "Content-Type": "application/json", ...(testing && { "X-Test": "1" }) }, body: JSON.stringify(body) };
   const response = await fetch(path, options);
   let data = {};
   try { data = await response.json(); } catch { /* An answer of the web server in front, without JSON */ }
   if (response.ok) return data;
-  throw new Error(data.error || (response.status === 429 || response.status === 503 ? "Too many requests. Please try again in a minute"
+  const error = new Error(data.error || (response.status === 429 || response.status === 503 ? "Too many requests. Please try again in a minute"
     : response.status === 413 ? "This file is too large" : `The server answered with ${response.status}`));
+  error.status = response.status;
+  throw error;
 }
 
 function search(wishes) {
   const mine = memory;
+  showVpnWarning(false);
   mine.fetch = { running: true, done: 0, total: 1, errors: [] };
   ask("api/search", wishes).then((found) => {
     mine.jobs = found.jobs.map((job, i) => ({ ...job, id: i + 1, status: "new", closed: 0, places: 1, own_stars: null, note: "", others: [] }));
     mine.words = found.words;
     mine.fetch = { running: false, done: 1, total: 1, errors: found.errors };
-  }, (e) => { mine.fetch = { running: false, done: 0, total: 1, errors: [e.message] }; });
+  }, (e) => { if (e.status === 403) showVpnWarning(true); mine.fetch = { running: false, done: 0, total: 1, errors: [e.message] }; });
 }
 
 function jobOf(id) {
