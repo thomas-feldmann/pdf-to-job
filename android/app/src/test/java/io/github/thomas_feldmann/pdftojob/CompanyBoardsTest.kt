@@ -21,8 +21,25 @@ class CompanyBoardsTest {
     private val get: Getter = { if (answers.has(it)) answers.get(it).toString() else throw IOException("404 $it") }
     private val post: Poster = { url, body ->
         val sent = JSONObject(body)
-        assertEquals(setOf("appliedFacets", "limit", "offset", "searchText"), sent.keys().asSequence().toSet())
-        get("$url ${sent.getInt("offset")}")
+        if (url == BROAD_SEARCH) """{"jobs": []}""" else {
+            assertEquals(setOf("appliedFacets", "limit", "offset", "searchText"), sent.keys().asSequence().toSet())
+            get("$url ${sent.getInt("offset")}")
+        }
+    }
+
+    @Test fun broadSearchSendsOnlyTitleAndCountry() {
+        var sent = JSONObject()
+        val wishes = Wishes("Nurse", listOf("Carer"), listOf("Wound care"), listOf("Bonn"), "DE")
+        val ads = readBroadSearch(wishes) { url, body ->
+            assertEquals(BROAD_SEARCH, url)
+            sent = JSONObject(body)
+            """{"jobs": [{"key": "adzuna:1", "title": "Nurse", "company": "Example", "location": "Bonn", "url": "https://example.com", "posted": "2026-12-01", "text": "Text", "remote": 0}, {"key": "jobicy:2", "title": "Nurse"}]}"""
+        }.toList()
+        assertEquals(listOf("adzuna:1"), ads.map { it.key })
+        assertEquals("Adzuna", siteName(ads[0].key)) // Adzuna asks for this credit.
+        assertEquals("Nurse", sent.getString("title"))
+        assertEquals("DE", sent.getString("country"))
+        for (key in listOf("titles", "skills", "near")) assertEquals(key, 0, sent.getJSONArray(key).length())
     }
 
     private fun found(o: JSONObject) = o.optJSONObject("found")?.let { it.getString("type") to it.getString("board") }

@@ -49,9 +49,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val PRIVACY = "Your CV stays on this phone. The app has no server. It sends only the job title and the country, directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen. From the other job sites (Remote OK, Working Nomads, GermanTechJobs, Berlin Startup Jobs, SwissDevJobs, DevITjobs and Feina Activa) it only fetches their newest ads, without any of your data. If you add companies, it also asks their job boards."
+private const val PRIVACY = "Your CV stays on this phone. The app sends only the job title and the country: directly to Himalayas, Jobicy and, for Sweden and all countries, Arbetsförmedlingen, and for the search on Adzuna to the PDF-to-Job server at feldmann-thomas.de, which passes them on to Adzuna and stores neither. From the other job sites (Remote OK, Working Nomads, GermanTechJobs, Berlin Startup Jobs, SwissDevJobs, DevITjobs and Feina Activa) it only fetches their newest ads, without any of your data. If you add companies, it also asks their job boards."
 private const val ALL = "All countries"
-private const val SOURCES = "The ads come from job sites: Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia)."
+private const val SOURCES = "The ads come from job sites: Adzuna (all kinds of jobs in many countries, Jobs by Adzuna), Himalayas, Jobicy, Remote OK and Working Nomads (remote jobs worldwide), GermanTechJobs and Berlin Startup Jobs (Germany), SwissDevJobs (Switzerland), DevITjobs (UK, USA, France, Netherlands), Arbetsförmedlingen (Sweden) and Feina Activa (Catalonia)."
 
 /** A screen with a title bar and text that scrolls. */
 @Composable

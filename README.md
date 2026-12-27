@@ -69,9 +69,9 @@ You check the fields, attach your CV and send the form yourself. The bookmark ne
 
 Open the APK on your phone and allow the installation from your browser. The app is not in the Play Store. Then choose one of two ways:
 
-**Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, choose the country you want to work from, and tap **Find jobs**. The app asks the [job sites](#job-sites) directly and rates the ads with the same rules as the server. One search loads up to about 5 MB for Germany and more for Spain or all countries, so use WiFi if your data plan is small. Your CV does not leave the phone and the PDF is not stored. Only the job title and the country are sent.
+**Without a server:** Tap **Use your CV** and choose your PDF. The app reads it on the phone and shows what it found: job title, earlier titles and skills. Correct it if needed, choose the country you want to work from, and tap **Find jobs**. The app asks the [job sites](#job-sites) directly and rates the ads with the same rules as the server. One search loads up to about 5 MB for Germany and more for Spain or all countries, so use WiFi if your data plan is small. Your CV does not leave the phone and the PDF is not stored. Only the job title and the country are sent: to the job sites and, for the broad search on Adzuna, to the public PDF-to-Job server at feldmann-thomas.de. It holds the Adzuna key, passes both on to Adzuna and stores neither.
 
-Under **Settings → Choose companies**, you can also add up to 50 companies by the address of their careers page. The phone then reads their job boards directly, with the same [eight providers](#how-the-crawler-works) as the server. Only Workday gets your job title, to search for it.
+Under **Settings → Choose companies**, you can also add up to 50 companies by the address of their careers page. The phone then reads their job boards directly, with the same [eleven providers](#how-the-crawler-works) as the server. Only Workday gets your job title, to search for it.
 
 **With your own server:** You also get your own word rules and the CV editor on the web page.
 

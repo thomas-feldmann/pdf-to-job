@@ -19,11 +19,13 @@ data class Ad(
 
 internal const val BROAD_SEARCH = "https://feldmann-thomas.de/pdf-to-job/api/search"
 
-/** Asks the public PDF-to-Job server for the broad search. It returns Adzuna, whose key stays on the server, so a CV outside of remote tech also finds jobs. */
+/**
+ * Asks the public PDF-to-Job server for the broad search. It returns Adzuna, whose key stays on the server, so a CV outside of remote tech also finds jobs.
+ * Only the job title and the country leave the phone, as PRIVACY says. The phone rates the ads itself, so the server needs no skills, places or earlier titles.
+ */
 internal fun readBroadSearch(wishes: Wishes, post: Poster): Sequence<Ad> = sequence {
     val body = JSONObject()
-        .put("title", wishes.title).put("titles", JSONArray(wishes.titles)).put("skills", JSONArray(wishes.skills))
-        .put("near", JSONArray(wishes.near)).put("country", wishes.country)
+        .put("title", wishes.title).put("titles", JSONArray()).put("skills", JSONArray()).put("near", JSONArray()).put("country", wishes.country)
     for (j in JSONObject(post(BROAD_SEARCH, body.toString())).list("jobs")) {
         val key = j.text("key")
         if (!key.startsWith("adzuna:")) continue // The phone already reads the remote boards itself.
@@ -98,7 +100,7 @@ fun query(site: Site, title: String): String = when (site.type) {
 fun sitesFor(country: String) = Sites.filter { country.isEmpty() || it.onlyIn.isEmpty() || it.onlyIn == country }
 
 /** The name of the site that must be shown with an ad. */
-fun siteName(key: String) = Sites.find { key.startsWith(it.type + ":") }?.name ?: ""
+fun siteName(key: String) = if (key.startsWith("adzuna:")) "Adzuna" else Sites.find { key.startsWith(it.type + ":") }?.name ?: ""
 
 /** Can somebody in this country take a remote job with this location? The same rules as is_open() in pdftojob/countries.py. */
 fun isOpen(location: String, code: String): Boolean {
